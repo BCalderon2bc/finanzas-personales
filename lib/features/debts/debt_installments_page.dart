@@ -28,6 +28,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
   int requestId = 0;
   String get debtId => '${widget.debt['id']}';
   String money(int? n) => formatMoneyCents(n, '${debt['currency']}');
+
   @override
   void initState() {
     super.initState();
@@ -111,7 +112,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
   }
 
   Future<void> configure([Map<String, dynamic>? i]) => run((uid) async {
-    final v = await showDialog<Map<String, dynamic>>(
+    final v = await showDialog(
       context: context,
       barrierDismissible: i == null,
       builder: (_) => DebtInstallmentPlanDialog(
@@ -120,17 +121,17 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
         onSaveEdit: i == null
             ? null
             : (values) async {
-                same(uid);
-                await supabase.rpc(
-                  'update_debt_installment',
-                  params: {
-                    'p_installment_id': i['id'],
-                    'p_amount': values['amount'],
-                    'p_due_date': values['first_due'],
-                    'p_notes': values['notes'],
-                  },
-                );
-              },
+          same(uid);
+          await supabase.rpc(
+            'update_debt_installment',
+            params: {
+              'p_installment_id': i['id'],
+              'p_amount': values['amount'],
+              'p_due_date': values['first_due'],
+              'p_notes': values['notes'],
+            },
+          );
+        },
       ),
     );
     if (v == null || !mounted) {
@@ -152,6 +153,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
     }
     message(i == null ? 'Calendario guardado.' : 'Cuota actualizada.');
   });
+
   int get principalRemaining {
     if (debt['status'] == 'paid') return 0;
     var paid = 0;
@@ -179,15 +181,15 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
     final expenses = (await loadUserTransactions(uid))
         .where(
           (row) =>
-              row['transaction_type'] == 'expense' &&
-              row['source'] == null &&
-              row['currency'] == debt['currency'],
-        )
+      row['transaction_type'] == 'expense' &&
+          row['source'] == null &&
+          row['currency'] == debt['currency'],
+    )
         .toList();
     final accounts = rows
         .where(
           (a) => a['is_active'] == true && a['currency'] == debt['currency'],
-        )
+    )
         .toList();
     if (!mounted) {
       return;
@@ -196,7 +198,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
       message('Necesitas una cuenta activa en ${debt['currency']}.');
       return;
     }
-    final v = await showDialog<Map<String, dynamic>>(
+    final v = await showDialog(
       context: context,
       builder: (_) => DebtPaymentDialog(
         currency: '${debt['currency']}',
@@ -232,7 +234,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
         if (linked != null) 'p_installment_id': linked,
       },
     );
-    if (mounted)
+    if (mounted) {
       await attachFinancialReceipt(
         context,
         receipt,
@@ -240,24 +242,26 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
         'debt_payments',
         saved,
       );
+    }
     message('Abono registrado.');
   });
+
   Future<void> link(Map<String, dynamic> i) => run((uid) async {
     final used = data!.links.map((l) => '${l['payment_id']}').toSet();
     final rows = data!.payments
         .where(
           (p) =>
-              '${p['debt_id']}' == debtId &&
-              p['currency'] == debt['currency'] &&
-              p['is_voided'] != true &&
-              !used.contains('${p['id']}'),
-        )
+      '${p['debt_id']}' == debtId &&
+          p['currency'] == debt['currency'] &&
+          p['is_voided'] != true &&
+          !used.contains('${p['id']}'),
+    )
         .toList();
     if (rows.isEmpty) {
       message('No hay abonos sin asignar para este préstamo.');
       return;
     }
-    final id = await showDialog<String>(
+    final id = await showDialog(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Vincular abono existente'),
@@ -268,11 +272,11 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
             children: rows
                 .map(
                   (p) => ListTile(
-                    title: Text(money(debtPaymentTotalCents(p))),
-                    subtitle: Text(shortStatementDate(p['payment_date'])),
-                    onTap: () => Navigator.pop(c, '${p['id']}'),
-                  ),
-                )
+                title: Text(money(debtPaymentTotalCents(p))),
+                subtitle: Text(shortStatementDate(p['payment_date'])),
+                onTap: () => Navigator.pop(c, '${p['id']}'),
+              ),
+            )
                 .toList(),
           ),
         ),
@@ -293,8 +297,9 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
       params: {'p_installment_id': i['id'], 'p_payment_id': id},
     );
   });
+
   Future<bool> confirm(String text) async =>
-      await showDialog<bool>(
+      await showDialog(
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('Confirmar'),
@@ -311,11 +316,12 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
           ],
         ),
       ) ??
-      false;
+          false;
+
   Future<void> unlink(String id) => run((uid) async {
     if (!await confirm(
-          'El abono seguirá registrado. Solo se quita su aplicación a la cuota.',
-        ) ||
+      'El abono seguirá registrado. Solo se quita su aplicación a la cuota.',
+    ) ||
         !mounted) {
       return;
     }
@@ -325,10 +331,11 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
       params: {'p_payment_id': id},
     );
   });
+
   Future<void> archive() => run((uid) async {
     if (!await confirm(
-          'Se archivará el calendario vigente, conservando sus cuotas y pagos. La deuda y los abonos reales no cambian.',
-        ) ||
+      'Se archivará el calendario vigente, conservando sus cuotas y pagos. La deuda y los abonos reales no cambian.',
+    ) ||
         !mounted) {
       return;
     }
@@ -338,12 +345,13 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
       params: {'p_debt_id': debtId},
     );
   });
+
   Widget installmentCard(Map<String, dynamic> i) {
     final p = data!.progress(i),
         current = i['is_archived'] != true && i['is_voided'] != true;
     final active = ['active', 'overdue'].contains(debt['status']);
     final links = data!.links.where(
-      (l) => '${l['installment_id']}' == '${i['id']}',
+          (l) => '${l['installment_id']}' == '${i['id']}',
     );
     final stateColor = appDueColor(
       DateTime.tryParse('${i['due_date']}'),
@@ -408,7 +416,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                 title: const Text('Abonos vinculados'),
                 children: links.map((l) {
                   final values = data!.payments.where(
-                    (p) => '${p['id']}' == '${l['payment_id']}',
+                        (p) => '${p['id']}' == '${l['payment_id']}',
                   );
                   final tx = values.isEmpty ? null : values.first;
                   return ListTile(
@@ -426,10 +434,10 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                     leading: tx == null
                         ? null
                         : MovementReceiptsButton(
-                            table: 'debt_payments',
-                            record: tx,
-                            iconOnly: true,
-                          ),
+                      table: 'debt_payments',
+                      record: tx,
+                      iconOnly: true,
+                    ),
                     trailing: IconButton(
                       tooltip: 'Quitar vínculo',
                       onPressed: saving
@@ -452,12 +460,13 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
         data?.installments
             .where(
               (i) =>
-                  '${i['debt_id']}' == debtId &&
-                  (history ||
-                      (i['is_archived'] != true && i['is_voided'] != true)),
-            )
+          '${i['debt_id']}' == debtId &&
+              !data!.progress(i).settled &&
+              (history ||
+                  (i['is_archived'] != true && i['is_voided'] != true)),
+        )
             .toList() ??
-        <Map<String, dynamic>>[];
+            List.of(const []);
     rows.sort((a, b) => '${a['due_date']}'.compareTo('${b['due_date']}'));
     return Scaffold(
       appBar: AppBar(
@@ -479,75 +488,75 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                 ? const Center(child: CircularProgressIndicator())
                 : error != null
                 ? ListView(
-                    padding: const EdgeInsets.all(20),
-                    children: [
-                      Text(error!),
-                      TextButton(
-                        onPressed: load,
-                        child: const Text('Reintentar'),
-                      ),
-                    ],
-                  )
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(error!),
+                TextButton(
+                  onPressed: load,
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            )
                 : RefreshIndicator(
-                    onRefresh: load,
-                    child: ListView(
-                      padding: const EdgeInsets.all(12),
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: [
-                        Text(
-                          '${debt['description']}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 21,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'El calendario contiene pagos esperados, no deuda adicional. Cada abono conserva su desglose real de capital, intereses y comisiones.',
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton.icon(
-                          onPressed:
-                              saving ||
-                                  ![
-                                    'active',
-                                    'overdue',
-                                  ].contains(debt['status'])
-                              ? null
-                              : () => configure(),
-                          icon: const Icon(Icons.calendar_month),
-                          label: const Text('Configurar cuotas mensuales'),
-                        ),
-                        CollapsibleFilters(
-                          children: [
-                            SwitchListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: const Text(
-                                'Mostrar calendarios anteriores',
-                              ),
-                              value: history,
-                              onChanged: (v) => setState(() => history = v),
-                            ),
-                          ],
-                        ),
-                        if (rows.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(20),
-                            child: Text('Todavía no hay cuotas configuradas.'),
-                          ),
-                        ...rows.map(installmentCard),
-                        TextButton(
-                          onPressed: saving ? null : archive,
-                          child: const Text('Archivar calendario vigente'),
-                        ),
-                        Text(
-                          'Un abono se vincula completo a una cuota. Vincularlo no descuenta dinero otra vez. Si se anula, deja de cubrirla. '
-                          'Si liquidaste el préstamo anticipadamente, revisa y archiva las cuotas futuras que ya no correspondan.',
-                          style: TextStyle(fontSize: 14, color: appMuted),
-                        ),
-                      ],
+              onRefresh: load,
+              child: ListView(
+                padding: const EdgeInsets.all(12),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  Text(
+                    '${debt['description']}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 21,
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'El calendario contiene pagos esperados, no deuda adicional. Cada abono conserva su desglose real de capital, intereses y comisiones.',
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed:
+                    saving ||
+                        ![
+                          'active',
+                          'overdue',
+                        ].contains(debt['status'])
+                        ? null
+                        : () => configure(),
+                    icon: const Icon(Icons.calendar_month),
+                    label: const Text('Configurar cuotas mensuales'),
+                  ),
+                  CollapsibleFilters(
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Mostrar calendarios anteriores',
+                        ),
+                        value: history,
+                        onChanged: (v) => setState(() => history = v),
+                      ),
+                    ],
+                  ),
+                  if (rows.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text('No hay cuotas pendientes por pagar.'),
+                    ),
+                  ...rows.map(installmentCard),
+                  TextButton(
+                    onPressed: saving ? null : archive,
+                    child: const Text('Archivar calendario vigente'),
+                  ),
+                  Text(
+                    'Un abono se vincula completo a una cuota. Vincularlo no descuenta dinero otra vez. Si se anula, deja de cubrirla. '
+                        'Si liquidaste el préstamo anticipadamente, revisa y archiva las cuotas futuras que ya no correspondan.',
+                    style: TextStyle(fontSize: 14, color: appMuted),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

@@ -7,68 +7,127 @@ import '../../utils/money.dart';
 import 'credit_card_balances.dart';
 import 'zero_plan_form.dart';
 
+typedef _Row = Map<String, dynamic>;
+
 class CreditCardPendingPanel extends StatefulWidget {
   const CreditCardPendingPanel({
     super.key,
     required this.card,
     required this.onChanged,
     required this.onProcessed,
+    this.highlightedHoldId,
   });
-  final Map<String, dynamic> card;
+
+  final _Row card;
   final Future<void> Function() onChanged;
   final VoidCallback onProcessed;
+  final String? highlightedHoldId;
+
   @override
   State<CreditCardPendingPanel> createState() => _CreditCardPendingPanelState();
 }
 
 class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
-  List<Map<String, dynamic>> rows = [];
-  List<Map<String, dynamic>> additions = [];
-  bool busy = false, loading = true;
+  List<_Row> rows = [];
+  List<_Row> additions = [];
+  List<_Row> categories = [];
+  bool busy = false;
+  bool loading = true;
   String? error;
+  String? _activeHighlightId;
+  bool _scrolledToHighlight = false;
+  final Map<String, GlobalKey> _rowKeys = {};
+
   @override
   void initState() {
     super.initState();
+    _activeHighlightId = widget.highlightedHoldId;
     load();
+  }
+
+  @override
+  void didUpdateWidget(covariant CreditCardPendingPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.highlightedHoldId != widget.highlightedHoldId) {
+      _activeHighlightId = widget.highlightedHoldId;
+      _scrolledToHighlight = false;
+      _scheduleHighlightScroll();
+    }
+  }
+
+  GlobalKey _keyForHold(String holdId) =>
+      _rowKeys.putIfAbsent(holdId, () => GlobalKey());
+
+  void _scheduleHighlightScroll() {
+    final targetId = _activeHighlightId;
+    if (targetId == null || targetId.isEmpty || _scrolledToHighlight || loading) {
+      return;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _scrolledToHighlight) return;
+      final key = _rowKeys[targetId];
+      final ctx = key?.currentContext;
+      if (ctx == null) return;
+
+      _scrolledToHighlight = true;
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+        alignment: 0.25,
+      );
+
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (!mounted) return;
+      if (_activeHighlightId == targetId) {
+        setState(() => _activeHighlightId = null);
+      }
+    });
   }
 
   Future<void> load() async {
     try {
       final uid = supabase.auth.currentUser?.id;
       if (uid == null) throw StateError('Inicia sesión nuevamente.');
-      final results = await Future.wait([
+      final results = await Future.wait<List<_Row>>([
         _cardRows('credit_card_holds', uid),
         _cardRows('credit_card_additionals', uid),
+        _expenseCategories(uid),
       ]);
       final all = results[0];
       if (!mounted) return;
-      if (supabase.auth.currentUser?.id != uid)
+      if (supabase.auth.currentUser?.id != uid) {
         throw StateError('La sesión cambió.');
+      }
       final list = all
           .where(
             (r) =>
-                r['credit_card_id'] == widget.card['id'] &&
-                r['status'] == 'active',
-          )
+        r['credit_card_id'] == widget.card['id'] &&
+            r['status'] == 'active',
+      )
           .toList();
       list.sort((a, b) => '${b['hold_date']}'.compareTo('${a['hold_date']}'));
       setState(() {
         additions = results[1];
+        categories = results[2];
         rows = list;
         loading = false;
         error = null;
       });
+      _scheduleHighlightScroll();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           loading = false;
           error = '$e';
         });
+      }
     }
   }
 
-  Future<List<Map<String, dynamic>>> _cardRows(String table, String uid) async {
-    final result = <Map<String, dynamic>>[];
+  Future<List<_Row>> _cardRows(String table, String uid) async {
+    final result = <_Row>[];
     for (var offset = 0; ; offset += 500) {
       var query = supabase
           .from(table)
@@ -77,13 +136,47 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
           .eq('credit_card_id', widget.card['id']);
       if (table == 'credit_card_holds') query = query.eq('status', 'active');
       final page = await query.order('id').range(offset, offset + 499);
-      result.addAll(List<Map<String, dynamic>>.from(page));
+      result.addAll(List<_Row>.from(page));
       if (page.length < 500) break;
     }
     return result;
   }
 
-  String cardLabel(Map<String, dynamic> row) {
+  Future<List<_Row>> _expenseCategories(String uid) async {
+    final result = <_Row>[];
+    for (var offset = 0; ; offset += 500) {
+      final page = await supabase
+          .from('categories')
+          .select('id, name, category_type, is_active')
+          .eq('user_id', uid)
+          .eq('category_type', 'expense')
+          .order('name')
+          .range(offset, offset + 499);
+      result.addAll(List<_Row>.from(page));
+      if (page.length < 500) break;
+    }
+    return result;
+  }
+
+  Map<String, String> _categoryOptions({String? includeId}) {
+    final options = <String, String>{'none': 'Sin categoría'};
+    for (final c in categories) {
+      final id = '${c['id']}';
+      if (c['is_active'] == true || id == includeId) {
+        options[id] = '${c['name']}';
+      }
+    }
+    return options;
+  }
+
+  String categoryLabel(_Row row) {
+    final id = row['category_id']?.toString();
+    if (id == null || id.isEmpty) return '';
+    final cat = categories.where((c) => '${c['id']}' == id).firstOrNull;
+    return cat == null ? '' : '${cat['name']}';
+  }
+
+  String cardLabel(_Row row) {
     final id = row['additional_card_id'];
     if (id == null) return 'Tarjeta titular';
     final a = additions.where((a) => a['id'] == id).firstOrNull;
@@ -100,16 +193,24 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
       await load();
       await widget.onChanged();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('No se pudo completar: $e')));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
-  Future<void> edit([Map<String, dynamic>? row]) async {
+  Future<void> edit([_Row? row]) async {
+    final initialCategoryId = row?['category_id']?.toString();
+    final categoryOptions = _categoryOptions(includeId: initialCategoryId);
+    final defaultCategory =
+    initialCategoryId != null && categoryOptions.containsKey(initialCategoryId)
+        ? initialCategoryId
+        : 'none';
+
     final v = await zeroForm(
       context,
       row == null ? 'Nuevo flotante' : 'Editar flotante',
@@ -134,6 +235,12 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
           type: 'choice',
           options: {'USD': 'Dólares (USD)', 'NIO': r'Córdobas (C$)'},
         ),
+        ZeroField(
+          'category_id',
+          'Categoría (opcional)',
+          type: 'choice',
+          options: categoryOptions,
+        ),
         ZeroField('date', 'Fecha', type: 'date'),
         ZeroField('reference', 'Referencia (opcional)', required: false),
       ],
@@ -141,8 +248,9 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
         'description': row?['description'] ?? 'Compra en proceso',
         'amount': row?['amount'] ?? '',
         'currency': row?['currency'] ?? widget.card['currency'],
+        'category_id': defaultCategory,
         'date':
-            row?['hold_date'] ??
+        row?['hold_date'] ??
             DateTime.now().toIso8601String().substring(0, 10),
         'reference': row?['reference'] ?? '',
         'additional_card_id': row?['additional_card_id'] ?? 'primary',
@@ -150,6 +258,12 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
       attachReceipt: true,
     );
     if (v == null || !mounted) return;
+
+    final selectedCategoryId =
+    v['category_id'] == null || v['category_id'] == 'none'
+        ? null
+        : '${v['category_id']}';
+
     await run(() async {
       final uid = supabase.auth.currentUser!.id;
       final holdId = await supabase.rpc(
@@ -167,9 +281,18 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
           'p_reference': v['reference'] ?? '',
         },
       );
-      if (supabase.auth.currentUser?.id != uid)
+      if (supabase.auth.currentUser?.id != uid) {
         throw StateError('La sesión cambió.');
-      if (mounted)
+      }
+      final targetHoldId = holdId ?? row?['id'];
+      if (targetHoldId != null) {
+        await supabase
+            .from('credit_card_holds')
+            .update({'category_id': selectedCategoryId})
+            .eq('id', targetHoldId)
+            .eq('user_id', uid);
+      }
+      if (mounted) {
         await attachFinancialReceipt(
           context,
           v[receiptDraftKey] as PendingReceipt?,
@@ -177,10 +300,11 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
           'credit_card_holds',
           holdId,
         );
+      }
     });
   }
 
-  Future<void> release(Map<String, dynamic> row) async {
+  Future<void> release(_Row row) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -200,33 +324,55 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
         ],
       ),
     );
-    if (yes == true && mounted)
+    if (yes == true && mounted) {
       await run(() async {
         await supabase.rpc('release_card_hold', params: {'p_id': row['id']});
       });
+    }
   }
 
-  Future<void> process(Map<String, dynamic> row) async {
+  Future<void> process(_Row row) async {
+    final initialCategoryId = row['category_id']?.toString();
+    final categoryOptions = _categoryOptions(includeId: initialCategoryId);
+    final defaultCategory =
+    initialCategoryId != null && categoryOptions.containsKey(initialCategoryId)
+        ? initialCategoryId
+        : 'none';
+
     final v = await zeroForm(
       context,
       'Pasar flotante a procesado',
-      const [
-        ZeroField('description', 'Descripción'),
+      [
+        const ZeroField('description', 'Descripción'),
         ZeroField('amount', 'Monto final', type: 'money'),
+        ZeroField(
+          'category_id',
+          'Categoría (opcional)',
+          type: 'choice',
+          options: categoryOptions,
+        ),
         ZeroField('date', 'Fecha de publicación', type: 'date'),
       ],
       initial: {
         'description': row['description'],
         'amount': row['amount'],
+        'category_id': defaultCategory,
         'date': DateTime.now().toIso8601String().substring(0, 10),
       },
       attachReceipt: true,
       info:
-          'Úsalo cuando el banco publique la compra. Si ya la registraste en Movimientos, cancela y libera este flotante para evitar duplicarla.',
+      'Úsalo cuando el banco publique la compra. Si ya la registraste en Movimientos, cancela y libera este flotante para evitar duplicarla.',
     );
     if (v == null || !mounted) return;
+
+    final selectedCategoryId =
+    v['category_id'] == null || v['category_id'] == 'none'
+        ? null
+        : '${v['category_id']}';
+
     var processedSuccessfully = false;
     await run(() async {
+      final uid = supabase.auth.currentUser!.id;
       final txId = await supabase.rpc(
         'process_card_hold',
         params: {
@@ -236,139 +382,191 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
           'p_description': v['description'],
         },
       );
-      if (mounted)
+      if (txId != null) {
+        await supabase
+            .from('credit_card_transactions')
+            .update({'category_id': selectedCategoryId})
+            .eq('id', txId)
+            .eq('user_id', uid);
+      }
+      if (mounted) {
         await attachFinancialReceipt(
           context,
           v[receiptDraftKey] as PendingReceipt?,
-          supabase.auth.currentUser!.id,
+          uid,
           'credit_card_transactions',
           txId,
         );
+      }
       processedSuccessfully = true;
     });
     if (mounted && processedSuccessfully) widget.onProcessed();
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              Text(
-                'Flotantes · ${rows.length}',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              FilledButton.icon(
-                onPressed: busy || loading ? null : () => edit(),
-                icon: const Icon(Icons.add),
-                label: const Text('Agregar flotante'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Reducen el disponible. Se suman al gasto cuando pasan a procesados.',
-          ),
-          if (loading) const LinearProgressIndicator(),
-          if (error != null) ...[
-            Text(error!),
-            TextButton(onPressed: load, child: const Text('Reintentar')),
-          ],
-          if (!loading && error == null && rows.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('No hay flotantes registrados.'),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Text(
+                  'Flotantes · ${rows.length}',
+                  style: theme.textTheme.titleMedium,
+                ),
+                FilledButton.icon(
+                  onPressed: busy || loading ? null : () => edit(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Agregar flotante'),
+                ),
+              ],
             ),
-          for (final row in rows)
-            LayoutBuilder(
-              builder: (context, constraints) => ExpansionTile(
-                key: ValueKey(row['id']),
-                tilePadding: EdgeInsets.zero,
-                title: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${row['description']}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    if (constraints.maxWidth < 550)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          formatRecordMoneyCents(
-                            moneyCents(row['amount']),
-                            '${row['currency']}',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
+            const SizedBox(height: 8),
+            const Text(
+              'Reducen el disponible. Se suman al gasto cuando pasan a procesados.',
+            ),
+            if (loading) const LinearProgressIndicator(),
+            if (error != null) ...[
+              Text(error!),
+              TextButton(onPressed: load, child: const Text('Reintentar')),
+            ],
+            if (!loading && error == null && rows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('No hay flotantes registrados.'),
+              ),
+            for (final row in rows)
+              Builder(
+                builder: (context) {
+                  final holdId = '${row['id']}';
+                  final isHighlighted =
+                      _activeHighlightId != null &&
+                          _activeHighlightId == holdId;
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final catName = categoryLabel(row);
+                      return AnimatedContainer(
+                        key: _keyForHold(holdId),
+                        duration: const Duration(milliseconds: 300),
+                        margin: const EdgeInsets.symmetric(vertical: 2),
+                        padding: isHighlighted
+                            ? const EdgeInsets.symmetric(horizontal: 8)
+                            : EdgeInsets.zero,
+                        decoration: BoxDecoration(
+                          color: isHighlighted
+                              ? theme.colorScheme.primaryContainer
+                              .withValues(alpha: 0.65)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          border: isHighlighted
+                              ? Border.all(
+                            color: theme.colorScheme.primary,
+                            width: 1.5,
+                          )
+                              : null,
                         ),
-                      ),
-                  ],
-                ),
-                subtitle: Text(
-                  '${cardLabel(row)} · ${row['hold_date']}${'${row['reference']}'.isEmpty ? '' : ' · ${row['reference']}'}',
-                ),
-                trailing: constraints.maxWidth < 550
-                    ? null
-                    : Text(
-                        formatRecordMoneyCents(
-                          moneyCents(row['amount']),
-                          '${row['currency']}',
-                        ),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      TextButton.icon(
-                        onPressed: busy
-                            ? null
-                            : () => showDialog<void>(
-                                context: context,
-                                builder: (_) => PersonReceiptsDialog.movement(
-                                  table: 'credit_card_holds',
-                                  entryId: '${row['id']}',
-                                  writable: true,
+                        child: ExpansionTile(
+                          key: ValueKey('tile_$holdId'),
+                          tilePadding: EdgeInsets.zero,
+                          title: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${row['description']}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                        icon: const Icon(Icons.attach_file),
-                        label: const Text('Comprobantes'),
-                      ),
-                      TextButton(
-                        onPressed: busy ? null : () => edit(row),
-                        child: const Text('Editar'),
-                      ),
-                      TextButton(
-                        onPressed: busy ? null : () => release(row),
-                        child: const Text('Liberar'),
-                      ),
-                      OutlinedButton(
-                        onPressed: busy ? null : () => process(row),
-                        child: const Text('Pasar a procesado'),
-                      ),
-                    ],
-                  ),
-                ],
+                              if (constraints.maxWidth < 550)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    formatRecordMoneyCents(
+                                      moneyCents(row['amount']),
+                                      '${row['currency']}',
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          subtitle: Text(
+                            [
+                              cardLabel(row),
+                              '${row['hold_date']}',
+                              if (catName.isNotEmpty) catName,
+                              if ('${row['reference']}'.isNotEmpty)
+                                '${row['reference']}',
+                            ].join(' · '),
+                          ),
+                          trailing: constraints.maxWidth < 550
+                              ? null
+                              : Text(
+                            formatRecordMoneyCents(
+                              moneyCents(row['amount']),
+                              '${row['currency']}',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: busy
+                                      ? null
+                                      : () => showDialog<void>(
+                                    context: context,
+                                    builder: (_) =>
+                                        PersonReceiptsDialog.movement(
+                                          table: 'credit_card_holds',
+                                          entryId: '$holdId',
+                                          writable: true,
+                                        ),
+                                  ),
+                                  icon: const Icon(Icons.attach_file),
+                                  label: const Text('Comprobantes'),
+                                ),
+                                TextButton(
+                                  onPressed: busy ? null : () => edit(row),
+                                  child: const Text('Editar'),
+                                ),
+                                TextButton(
+                                  onPressed: busy ? null : () => release(row),
+                                  child: const Text('Liberar'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: busy ? null : () => process(row),
+                                  child: const Text('Pasar a procesado'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-            ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

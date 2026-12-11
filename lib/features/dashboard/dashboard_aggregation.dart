@@ -1,5 +1,5 @@
-import '../../data/expense_report_categories.dart';
 import '../../data/card_spending.dart';
+import '../../data/expense_report_categories.dart';
 import '../../data/payment_agenda_labels.dart' show agendaCardLabel;
 import '../../data/period_logic.dart';
 import '../../utils/money.dart';
@@ -20,6 +20,7 @@ DashboardOverview buildDashboardOverview(
     DashboardPeriod period, {
       required List<List<DashboardRecord>> rows,
       required DateTime today,
+      List<DashboardRecord> receivablePayments = const [],
     }) {
   final accounts = rows[0];
   final transactions = rows[1];
@@ -33,7 +34,10 @@ DashboardOverview buildDashboardOverview(
       .toList();
 
   final cardPayments = cardTransactions
-      .where((p) => p['transaction_type'] == 'payment')
+      .where(
+        (p) =>
+    '${p['transaction_type'] ?? ''}'.trim().toLowerCase() == 'payment',
+  )
       .toList();
 
   final balances = calculateBalances(
@@ -48,6 +52,8 @@ DashboardOverview buildDashboardOverview(
     period: period,
   );
   data.transactions = transactions;
+  data.debts = debts;
+  data.debtPayments = debtPayments;
   data.creditCards = cards;
   data.creditCardTransactions = cardTransactions;
   data.cardSpending = cardSpendingForPeriod(
@@ -78,6 +84,24 @@ DashboardOverview buildDashboardOverview(
     return result;
   }
 
+  void addPart(String key, String label, int cents, String currency) {
+    if (cents == 0) return;
+    (data.totalParts[key] ??= []).add(
+      (label: label, cents: cents, currency: currency),
+    );
+  }
+
+  void income(int cents, DateTime date, String currency, String label) {
+    if (cents <= 0) return;
+    final total = metric(currency);
+    if (period.contains(date)) {
+      total.income += cents;
+      addPart('income', label, cents, currency);
+    } else if (previous.contains(date)) {
+      total.previousIncome += cents;
+    }
+  }
+
   void expense(int cents, DateTime date, String currency, dynamic categoryId) {
     if (cents == 0) {
       return;
@@ -97,6 +121,10 @@ DashboardOverview buildDashboardOverview(
       total.expense += cents;
       final key = categoryId?.toString() ?? 'none';
       total.categories[key] = (total.categories[key] ?? 0) + cents;
+      final catLabel = key == 'none'
+          ? 'Sin categoría'
+          : (data.categoryNames[key] ?? 'Categoría');
+      addPart('expense', catLabel, cents, currency);
     } else if (previous.contains(date)) {
       total.previousExpense += cents;
     }
@@ -121,11 +149,21 @@ DashboardOverview buildDashboardOverview(
       continue;
     }
 
-    final balance = balances[account['id'].toString()]!;
-    final total = metric(account['currency'].toString());
+    final id = account['id'].toString();
+    final currency = account['currency'].toString();
+    final balance = balances[id] ?? moneyCents(account['opening_balance']);
+    final total = metric(currency);
 
     total.cash += balance;
     total.activeAccounts++;
+    addPart(
+      'cash',
+      account['name']?.toString().trim().isNotEmpty == true
+          ? account['name'].toString().trim()
+          : 'Cuenta',
+      balance,
+      currency,
+    );
 
     data.accounts.add({...account, 'balance_cents': balance});
   }
@@ -137,11 +175,14 @@ DashboardOverview buildDashboardOverview(
     'deposit': 'Depósito',
     'withdrawal': 'Retiro',
     'adjustment': 'Ajuste',
+    'refund': 'Devolución',
   };
+
+  const positiveAccountTypes = {'income', 'deposit', 'refund'};
 
   for (final tx in transactions) {
     final currency = tx['currency'].toString();
-    final type = tx['transaction_type'].toString();
+    final type = '${tx['transaction_type'] ?? ''}'.trim().toLowerCase();
     final account = accountMap[tx['account_id'].toString()];
 
     if (account == null || account['currency'] != currency) {
@@ -161,29 +202,27 @@ DashboardOverview buildDashboardOverview(
 
     final date = _dashboardDate(tx['transaction_date']);
     final amount = moneyCents(tx['amount']);
+    final description = tx['description']?.toString().trim() ?? '';
+    final label = nativeLabels[type] ?? type;
 
-    if (type == 'income') {
-      if (period.contains(date)) {
-        metric(currency).income += amount;
-      }
-
-      if (previous.contains(date)) {
-        metric(currency).previousIncome += amount;
-      }
+    if (positiveAccountTypes.contains(type)) {
+      income(
+        amount,
+        date,
+        currency,
+        description.isEmpty ? '$label · ${account['name']}' : description,
+      );
     }
 
     if (type == 'expense') {
       expense(amount, date, currency, tx['category_id']);
     }
 
-    final description = tx['description']?.toString().trim() ?? '';
-    final label = nativeLabels[type] ?? type;
-
     final detail = type == 'transfer'
         ? '${account['name']} → ${destination?['name']}'
         : '$label · ${account['name']}';
 
-    final flow = ['income', 'deposit'].contains(type)
+    final flow = positiveAccountTypes.contains(type)
         ? 1
         : ['expense', 'withdrawal'].contains(type)
         ? -1
@@ -201,6 +240,38 @@ DashboardOverview buildDashboardOverview(
         DashboardTarget.transactions,
         null,
         tx['category_id']?.toString(),
+      ),
+    );
+  }
+
+  for (final cobro in receivablePayments) {
+    if (cobro['is_voided'] == true) continue;
+    final currency = '${cobro['currency'] ?? ''}'.trim();
+    if (currency.isEmpty || data.currencies[currency] == null) continue;
+    final amount = moneyCents(
+      cobro['amount'] ??
+          (moneyCents(cobro['principal_amount']) +
+              moneyCents(cobro['interest_amount'])),
+    );
+    if (amount <= 0) continue;
+    final date = _dashboardDate(
+      cobro['payment_date'] ?? cobro['collection_date'] ?? cobro['date'],
+    );
+    final desc = cobro['description']?.toString().trim() ?? '';
+    final partLabel = desc.isEmpty ? 'Cobro de préstamo' : desc;
+    income(amount, date, currency, partLabel);
+    event(
+      DashboardEvent(
+        'receivable:${cobro['id']}',
+        date,
+        partLabel,
+        'Cobro por cobrar',
+        currency,
+        amount,
+        1,
+        DashboardTarget.transactions,
+        cobro['id']?.toString(),
+        null,
       ),
     );
   }
@@ -231,7 +302,7 @@ DashboardOverview buildDashboardOverview(
       throw StateError('Movimiento de tarjeta no válido.');
     }
 
-    final type = tx['transaction_type'].toString();
+    final type = '${tx['transaction_type'] ?? ''}'.trim().toLowerCase();
     final effect = cardEffects[type];
     final amount = moneyCents(tx['amount']);
     final current = cardBalances[id]![currency];
@@ -256,6 +327,15 @@ DashboardOverview buildDashboardOverview(
     final description = tx['description']?.toString().trim() ?? '';
     final label = cardLabels[type] ?? type;
     final cardLabel = agendaCardLabel(card, includeName: false);
+
+    if (type == 'refund') {
+      income(
+        amount,
+        date,
+        currency,
+        description.isEmpty ? '$label · $cardLabel' : description,
+      );
+    }
 
     event(
       DashboardEvent(

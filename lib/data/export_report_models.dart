@@ -1,11 +1,11 @@
 import '../utils/card_cash_advance.dart';
 import '../features/credit_cards/credit_card_balances.dart'
     show
-        cardMovementType,
-        cardPointsRedemption,
-        cardPointsRedemptionLabel,
-        cardRebate,
-        cardRebateLabel;
+    cardMovementType,
+    cardPointsRedemption,
+    cardPointsRedemptionLabel,
+    cardRebate,
+    cardRebateLabel;
 import 'period_logic.dart';
 import '../utils/money.dart';
 import 'card_statement_logic.dart';
@@ -13,17 +13,19 @@ import 'debt_installment_logic.dart';
 
 class MoneyCell {
   const MoneyCell(this.cents, {this.isTotal = false});
+
   final int cents;
   final bool isTotal;
 }
 
 class ReportTable {
   const ReportTable(
-    this.name,
-    this.columns,
-    this.rows, {
-    this.footerRows = const [],
-  });
+      this.name,
+      this.columns,
+      this.rows, {
+        this.footerRows = const [],
+      });
+
   final String name;
   final List<String> columns;
   final List<List<Object?>> rows, footerRows;
@@ -31,6 +33,7 @@ class ReportTable {
 
 class ReportTotal {
   const ReportTotal(this.currency, this.label, this.cents);
+
   final String currency, label;
   final int cents;
 }
@@ -46,6 +49,7 @@ class ExportReport {
     this.showTotalsSummary = true,
     this.scopeLabel,
   });
+
   final String title, period;
   final String? scopeLabel;
   final DateTime generatedAt;
@@ -53,6 +57,7 @@ class ExportReport {
   final List<ReportTotal> totals;
   final List<String> notes;
   final bool showTotalsSummary;
+
   int get rowCount => tables.fold(0, (n, t) => n + t.rows.length);
 }
 
@@ -66,6 +71,7 @@ class ExportMovement {
     required this.expense,
     required this.unknown,
   });
+
   final DateTime date;
   final List<Object?> values;
   final String currency;
@@ -76,19 +82,22 @@ class ExportMovement {
 
 String reportDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
 bool inReportRange(DateTime date, DateTime start, DateTime end) =>
     daysUntil(date, start) >= 0 && daysUntil(date, end) <= 0;
+
 String _lookup(
-  List<Map<String, dynamic>> rows,
-  dynamic id,
-  String key,
-  String fallback,
-) {
+    List<Map<String, dynamic>> rows,
+    dynamic id,
+    String key,
+    String fallback,
+    ) {
   for (final row in rows) {
     if ('${row['id']}' == '$id') {
       return row[key]?.toString() ?? fallback;
     }
   }
+
   return fallback;
 }
 
@@ -102,27 +111,33 @@ List<ExportMovement> normalizeExportMovements({
   required List<Map<String, dynamic>> debts,
 }) {
   final result = <ExportMovement>[];
+
   void add(
-    Map<String, dynamic> row,
-    String type,
-    String account,
-    int amount,
-    int income,
-    int expense, {
-    bool unknown = false,
-    String? description,
-  }) {
+      Map<String, dynamic> row,
+      String type,
+      String account,
+      int amount,
+      int income,
+      int expense, {
+        bool unknown = false,
+        String? description,
+      }) {
     final date = DateTime.tryParse(
       '${row['transaction_date'] ?? row['payment_date']}',
     )?.toLocal();
+
     if (date == null) {
       throw FormatException('Hay un movimiento con fecha inválida.');
     }
+
     final currency = '${row['currency']}';
+
     if (!['NIO', 'USD'].contains(currency)) {
       throw StateError('Moneda no admitida: $currency');
     }
+
     final category = row['category_id']?.toString();
+
     result.add(
       ExportMovement(
         date: date,
@@ -152,6 +167,7 @@ List<ExportMovement> normalizeExportMovements({
     'deposit': 'Depósito',
     'withdrawal': 'Retiro',
   };
+
   for (final tx in accountMovements) {
     if (tx['is_voided'] == true) {
       continue;
@@ -165,8 +181,9 @@ List<ExportMovement> normalizeExportMovements({
     );
     if (type == 'transfer') {
       account +=
-          ' → ${_lookup(accounts, tx['destination_account_id'], 'name', 'Cuenta no disponible')}';
+      ' → ${_lookup(accounts, tx['destination_account_id'], 'name', 'Cuenta no disponible')}';
     }
+    final countsAsIncome = type == 'income' || type == 'deposit';
     add(
       tx,
       tx['expense_kind'] == 'card_insurance'
@@ -174,7 +191,7 @@ List<ExportMovement> normalizeExportMovements({
           : native[type] ?? 'Movimiento por revisar',
       account,
       amount,
-      type == 'income' ? amount : 0,
+      countsAsIncome ? amount : 0,
       type == 'expense' ? amount : 0,
       unknown: !native.containsKey(type),
       description: tx['destination_amount'] == null
@@ -182,6 +199,7 @@ List<ExportMovement> normalizeExportMovements({
           : '${tx['description'] ?? ''} · Recibido: ${formatMoneyCents(moneyCents(tx['destination_amount']), '${tx['destination_currency']}')} · Tasa C\$ ${tx['exchange_rate']} por \$1',
     );
   }
+
   const cardTypes = {
     cardCashAdvance: cardCashAdvanceLabel,
     'purchase': 'Compra con tarjeta',
@@ -193,12 +211,23 @@ List<ExportMovement> normalizeExportMovements({
     'fee': 'Comisión de tarjeta',
     'payment': 'Pago de tarjeta',
   };
+
   for (final tx in cardMovements) {
     if (tx['is_voided'] == true) {
       continue;
     }
-    final type = '${tx['transaction_type']}', amount = moneyCents(tx['amount']);
+
+    final type = '${tx['transaction_type']}';
+    final amount = moneyCents(tx['amount']);
     final funding = tx['is_receivable_funding'] == true;
+
+    // Se utiliza el mismo tipo normalizado para buscar y validar
+    // el movimiento dentro del catálogo cardTypes.
+    final movementType = cardMovementType(
+      type,
+      tx['charge_kind'],
+    );
+
     final expense = funding || type == 'payment'
         ? 0
         : type == 'refund'
@@ -208,87 +237,122 @@ List<ExportMovement> normalizeExportMovements({
         : ['purchase', 'interest', 'fee'].contains(type)
         ? amount
         : 0;
+
     add(
       tx,
       funding
           ? 'Préstamo desde tarjeta'
-          : cardTypes[cardMovementType(type, tx['charge_kind'])] ??
-                'Ajuste de tarjeta por revisar',
-      _lookup(cards, tx['credit_card_id'], 'name', 'Tarjeta no disponible'),
+          : cardTypes[movementType] ?? 'Ajuste de tarjeta por revisar',
+      _lookup(
+        cards,
+        tx['credit_card_id'],
+        'name',
+        'Tarjeta no disponible',
+      ),
       type == 'refund' ? -amount : amount,
       0,
       expense,
-      unknown: !cardTypes.containsKey(type),
+      unknown: !funding && !cardTypes.containsKey(movementType),
       description: isCardCashAdvance(tx)
           ? '${tx['description'] ?? ''} · ${cardCashAdvanceBreakdown(tx)}'
           : type == 'payment' && tx['account_debit_amount'] != null
-          ? '${tx['description'] ?? ''} · Débito de cuenta: ${formatMoneyCents(moneyCents(tx['account_debit_amount']), '${tx['account_debit_currency']}')}'
-                '${tx['payment_exchange_rate'] == null ? '' : ' · Tasa C\$ ${tx['payment_exchange_rate']} por \$1'}'
+          ? '${tx['description'] ?? ''} · Débito de cuenta: '
+          '${formatMoneyCents(
+        moneyCents(tx['account_debit_amount']),
+        '${tx['account_debit_currency']}',
+      )}'
+          '${tx['payment_exchange_rate'] == null ? '' : ' · Tasa C\$ ${tx['payment_exchange_rate']} por \$1'}'
           : null,
     );
   }
+
   for (final p in debtPayments) {
     if (p['is_voided'] == true) {
       continue;
     }
+
     final currency = '${p['currency']}';
-    final capital = moneyCents(p['principal_amount']),
-        interest = moneyCents(p['interest_amount']),
-        fee = moneyCents(p['fee_amount']);
+
+    final capital = moneyCents(p['principal_amount']);
+    final interest = moneyCents(p['interest_amount']);
+    final fee = moneyCents(p['fee_amount']);
+
     final debt = _lookup(
       debts,
       p['debt_id'],
       'description',
       'Préstamo no disponible',
     );
+
     add(
       p,
       'Abono de préstamo',
       p['account_id'] == null
           ? 'Registro manual'
-          : _lookup(accounts, p['account_id'], 'name', 'Cuenta no disponible'),
+          : _lookup(
+        accounts,
+        p['account_id'],
+        'name',
+        'Cuenta no disponible',
+      ),
       capital + interest + fee,
       0,
       interest + fee,
       description:
-          '$debt · Capital: ${formatMoneyCents(capital, currency)}; '
-          'intereses: ${formatMoneyCents(interest, currency)}; seguro: ${formatMoneyCents(moneyCents(p['insurance_amount'] ?? 0), currency)}; otros cargos: ${formatMoneyCents(fee - moneyCents(p['insurance_amount'] ?? 0), currency)}',
+      '$debt · Capital: ${formatMoneyCents(capital, currency)}; '
+          'intereses: ${formatMoneyCents(interest, currency)}; '
+          'seguro: ${formatMoneyCents(moneyCents(p['insurance_amount'] ?? 0), currency)}; '
+          'otros cargos: ${formatMoneyCents(fee - moneyCents(p['insurance_amount'] ?? 0), currency)}',
     );
   }
+
   result.sort((a, b) => b.date.compareTo(a.date));
+
   return result;
 }
 
-enum IncomeExpenseSelection { both, income, expenses }
+enum IncomeExpenseSelection {
+  both,
+  income,
+  expenses,
+}
 
 ExportReport movementsReport(
-  List<ExportMovement> all,
-  DateTime start,
-  DateTime end,
-  String currency,
-  DateTime generatedAt, {
-  IncomeExpenseSelection selection = IncomeExpenseSelection.both,
-}) {
+    List<ExportMovement> all,
+    DateTime start,
+    DateTime end,
+    String currency,
+    DateTime generatedAt, {
+      IncomeExpenseSelection selection = IncomeExpenseSelection.both,
+    }) {
   final rows = all
       .where(
         (m) =>
-            (currency == 'all' || m.currency == currency) &&
-            inReportRange(m.date, start, end) &&
-            ((selection != IncomeExpenseSelection.expenses && m.income != 0) ||
-                (selection != IncomeExpenseSelection.income && m.expense != 0)),
-      )
+    (currency == 'all' || m.currency == currency) &&
+        inReportRange(m.date, start, end) &&
+        ((selection != IncomeExpenseSelection.expenses && m.income != 0) ||
+            (selection != IncomeExpenseSelection.income &&
+                m.expense != 0)),
+  )
       .toList();
+
   final totals = <ReportTotal>[];
+
   for (final c in ['NIO', 'USD']) {
     if (currency != 'all' && currency != c) {
       continue;
     }
+
     final selected = rows.where((m) => m.currency == c);
-    var income = 0, expense = 0;
+
+    var income = 0;
+    var expense = 0;
+
     for (final row in selected) {
       income += row.income;
       expense += row.expense;
     }
+
     totals.addAll([
       if (selection != IncomeExpenseSelection.expenses)
         ReportTotal(c, 'Ingresos', income),
@@ -298,7 +362,9 @@ ExportReport movementsReport(
         ReportTotal(c, 'Ingresos menos gastos', income - expense),
     ]);
   }
+
   rows.sort((a, b) => a.date.compareTo(b.date));
+
   return ExportReport(
     title: switch (selection) {
       IncomeExpenseSelection.both => 'Ingresos y gastos',
@@ -324,11 +390,14 @@ ExportReport movementsReport(
           for (final row in rows)
             [
               ...row.values.take(6),
-              MoneyCell(switch (selection) {
-                IncomeExpenseSelection.both => row.income + row.expense,
-                IncomeExpenseSelection.income => row.income,
-                IncomeExpenseSelection.expenses => row.expense,
-              }),
+              MoneyCell(
+                switch (selection) {
+                  IncomeExpenseSelection.both =>
+                  row.income + row.expense,
+                  IncomeExpenseSelection.income => row.income,
+                  IncomeExpenseSelection.expenses => row.expense,
+                },
+              ),
               row.values[7],
             ],
         ],
@@ -345,12 +414,12 @@ ExportReport movementsReport(
 /// Uses the same normalized source as movements, excluding linked account
 /// entries in the repository so a loan payment appears only once.
 ExportReport consolidatedExpensesReport(
-  List<ExportMovement> all,
-  DateTime start,
-  DateTime end,
-  String currency,
-  DateTime generatedAt,
-) {
+    List<ExportMovement> all,
+    DateTime start,
+    DateTime end,
+    String currency,
+    DateTime generatedAt,
+    ) {
   final expenses = movementsReport(
     all,
     start,
@@ -359,16 +428,19 @@ ExportReport consolidatedExpensesReport(
     generatedAt,
     selection: IncomeExpenseSelection.expenses,
   );
+
   final capital = all
       .where(
         (m) =>
-            m.values[1] == 'Abono de préstamo' &&
-            (currency == 'all' || m.currency == currency) &&
-            inReportRange(m.date, start, end),
-      )
+    m.values[1] == 'Abono de préstamo' &&
+        (currency == 'all' || m.currency == currency) &&
+        inReportRange(m.date, start, end),
+  )
       .toList();
+
   int principal(ExportMovement m) =>
       (m.values[6] as MoneyCell).cents - m.expense;
+
   return ExportReport(
     title: 'Gastos consolidados',
     period: expenses.period,
@@ -378,7 +450,13 @@ ExportReport consolidatedExpensesReport(
       if (capital.isNotEmpty)
         ReportTable(
           'Capital de cuotas y préstamos',
-          const ['Fecha', 'Cuenta', 'Detalle', 'Moneda', 'Capital pagado'],
+          const [
+            'Fecha',
+            'Cuenta',
+            'Detalle',
+            'Moneda',
+            'Capital pagado',
+          ],
           [
             for (final m in capital)
               [
@@ -428,9 +506,15 @@ ExportReport debtsReport({
   required String currency,
   required DateTime generatedAt,
 }) {
-  final rows = <List<Object?>>[], quotas = <List<Object?>>[];
+  final rows = <List<Object?>>[];
+  final quotas = <List<Object?>>[];
   final totals = <ReportTotal>[];
-  final sums = <String, int>{'NIO': 0, 'USD': 0};
+
+  final sums = <String, int>{
+    'NIO': 0,
+    'USD': 0,
+  };
+
   const status = {
     'active': 'Activa',
     'overdue': 'Vencida',
@@ -438,28 +522,43 @@ ExportReport debtsReport({
     'paid': 'Pagada',
     'cancelled': 'Cancelada',
   };
+
   for (final debt in debts) {
     if (currency != 'all' && debt['currency'] != currency) {
       continue;
     }
+
     final c = '${debt['currency']}';
+
     var paid = 0;
+
     for (final p in payments) {
-      if ('${p['debt_id']}' == '${debt['id']}' && p['is_voided'] != true) {
+      if ('${p['debt_id']}' == '${debt['id']}' &&
+          p['is_voided'] != true) {
         if (p['currency'] != c) {
-          throw StateError('Un abono tiene moneda diferente al préstamo.');
+          throw StateError(
+            'Un abono tiene moneda diferente al préstamo.',
+          );
         }
+
         paid += moneyCents(p['principal_amount']);
       }
     }
-    final original = moneyCents(debt['original_amount']),
-        pending = debt['status'] == 'paid' ? 0 : original - paid;
+
+    final original = moneyCents(debt['original_amount']);
+    final pending =
+    debt['status'] == 'paid' ? 0 : original - paid;
+
     if (pending < 0) {
-      throw StateError('Los abonos superan el capital de un préstamo.');
+      throw StateError(
+        'Los abonos superan el capital de un préstamo.',
+      );
     }
+
     if (debt['status'] != 'cancelled') {
       sums[c] = (sums[c] ?? 0) + pending;
     }
+
     rows.add([
       debt['description'] ?? '',
       debt['creditor_name'] ?? '',
@@ -472,8 +571,10 @@ ExportReport debtsReport({
           ? 'Sin fecha'
           : shortStatementDate(debt['due_date']),
     ]);
+
     for (final i in installments.currentFor('${debt['id']}')) {
       final p = installments.progress(i);
+
       quotas.add([
         debt['description'] ?? '',
         i['number'],
@@ -488,38 +589,52 @@ ExportReport debtsReport({
       ]);
     }
   }
+
   for (final c in ['NIO', 'USD']) {
     if (currency == 'all' || currency == c) {
       totals.add(
-        ReportTotal(c, 'Capital pendiente no cancelado', sums[c] ?? 0),
+        ReportTotal(
+          c,
+          'Capital pendiente no cancelado',
+          sums[c] ?? 0,
+        ),
       );
     }
   }
+
   return ExportReport(
     title: 'Deudas y cuotas',
     period: 'Saldos actuales al ${reportDate(generatedAt)}',
     generatedAt: generatedAt,
     tables: [
-      ReportTable('Prestamos', const [
-        'Préstamo',
-        'Acreedor',
-        'Moneda',
-        'Capital original',
-        'Abonado a capital',
-        'Capital pendiente',
-        'Estado',
-        'Vencimiento',
-      ], rows),
-      ReportTable('Cuotas', const [
-        'Préstamo',
-        'Cuota',
-        'Vencimiento',
-        'Moneda',
-        'Programado',
-        'Abonado',
-        'Pendiente',
-        'Estado',
-      ], quotas),
+      ReportTable(
+        'Prestamos',
+        const [
+          'Préstamo',
+          'Acreedor',
+          'Moneda',
+          'Capital original',
+          'Abonado a capital',
+          'Capital pendiente',
+          'Estado',
+          'Vencimiento',
+        ],
+        rows,
+      ),
+      ReportTable(
+        'Cuotas',
+        const [
+          'Préstamo',
+          'Cuota',
+          'Vencimiento',
+          'Moneda',
+          'Programado',
+          'Abonado',
+          'Pendiente',
+          'Estado',
+        ],
+        quotas,
+      ),
       ReportTable(
         'Desglose de abonos',
         const [
@@ -552,7 +667,10 @@ ExportReport debtsReport({
                   moneyCents(p['fee_amount']) -
                       moneyCents(p['insurance_amount'] ?? 0),
                 ),
-                MoneyCell(debtPaymentTotalCents(p), isTotal: true),
+                MoneyCell(
+                  debtPaymentTotalCents(p),
+                  isTotal: true,
+                ),
               ],
         ],
       ),
@@ -573,32 +691,47 @@ ExportReport budgetsReport({
   required String currency,
   required DateTime generatedAt,
 }) {
-  final rows = <List<Object?>>[], totals = <ReportTotal>[];
-  final limits = <String, int>{}, expenses = <String, int>{};
-  final counted = <String>{};
+  final rows = <List<Object?>>[];
+  final totals = <ReportTotal>[];
+
+  final limits = <String, int>{};
+  final expenses = <String, int>{};
+
   for (final b in budgets) {
-    final from = budgetStart(b), until = budgetEnd(b);
+    final from = budgetStart(b);
+    final until = budgetEnd(b);
+
     if (until.isBefore(DateTime(month.year, month.month)) ||
         from.isAfter(DateTime(month.year, month.month + 1, 0)) ||
         (currency != 'all' && b['currency'] != currency)) {
       continue;
     }
-    final c = '${b['currency']}',
-        limit = moneyCents(b['budget_amount']),
-        spent = movements
-            .where(
-              (m) =>
-                  m.categoryId == b['category_id'] &&
-                  m.currency == c &&
-                  includesDay(m.date, from, until),
-            )
-            .fold<int>(0, (total, m) => total + m.expense);
+
+    final c = '${b['currency']}';
+    final limit = moneyCents(b['budget_amount']);
+
+    final spent = movements
+        .where(
+          (m) =>
+      m.categoryId == b['category_id'] &&
+          m.currency == c &&
+          includesDay(m.date, from, until),
+    )
+        .fold<int>(
+      0,
+          (total, m) => total + m.expense,
+    );
+
     limits[c] = (limits[c] ?? 0) + limit;
-    if (counted.add('${b['id']}')) {
-      expenses[c] = (expenses[c] ?? 0) + spent;
-    }
+    expenses[c] = (expenses[c] ?? 0) + spent;
+
     rows.add([
-      _lookup(categories, b['category_id'], 'name', 'Categoría no disponible'),
+      _lookup(
+        categories,
+        b['category_id'],
+        'name',
+        'Categoría no disponible',
+      ),
       '${reportDate(from)} al ${reportDate(until)}',
       c,
       MoneyCell(limit, isTotal: true),
@@ -607,11 +740,20 @@ ExportReport budgetsReport({
       spent > limit ? 'Excedido' : 'Dentro del límite',
     ]);
   }
+
   for (final c in ['NIO', 'USD']) {
     if (currency == 'all' || currency == c) {
       totals.addAll([
-        ReportTotal(c, 'Presupuestado', limits[c] ?? 0),
-        ReportTotal(c, 'Gasto de categorías presupuestadas', expenses[c] ?? 0),
+        ReportTotal(
+          c,
+          'Presupuestado',
+          limits[c] ?? 0,
+        ),
+        ReportTotal(
+          c,
+          'Gasto de categorías presupuestadas',
+          expenses[c] ?? 0,
+        ),
         ReportTotal(
           c,
           'Disponible neto',
@@ -620,20 +762,25 @@ ExportReport budgetsReport({
       ]);
     }
   }
+
   return ExportReport(
     title: 'Presupuestos',
     period: '${month.month.toString().padLeft(2, '0')}/${month.year}',
     generatedAt: generatedAt,
     tables: [
-      ReportTable('Presupuestos', const [
-        'Categoría',
-        'Período',
-        'Moneda',
-        'Límite',
-        'Gasto neto',
-        'Disponible',
-        'Estado',
-      ], rows),
+      ReportTable(
+        'Presupuestos',
+        const [
+          'Categoría',
+          'Período',
+          'Moneda',
+          'Límite',
+          'Gasto neto',
+          'Disponible',
+          'Estado',
+        ],
+        rows,
+      ),
     ],
     totals: totals,
     notes: const [

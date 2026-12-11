@@ -27,6 +27,15 @@ String _formatTwoDecimals(int scaledAmount) {
   return '$sign$integerPart.$decimalPart';
 }
 
+const Map<String, String> _cardTxTypeLabels = {
+  'purchase': 'Compra',
+  'interest': 'Interés',
+  'fee': 'Comisión',
+  'refund': 'Devolución',
+  'adjustment': 'Ajuste',
+  'payment': 'Pago',
+};
+
 class CreditCardExpensesBarChart extends StatefulWidget {
   const CreditCardExpensesBarChart({
     super.key,
@@ -122,6 +131,104 @@ class _CreditCardExpensesBarChartState
     });
   }
 
+  void _showBucketMovements(BuildContext ctx, _BarBucket bucket) {
+    final filtered = _currency == 'BOTH'
+        ? bucket.movements
+        : bucket.movements
+        .where((m) => m.effectiveCurrency == _currency)
+        .toList();
+
+    showModalBottomSheet<void>(
+      context: ctx,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        final maxSheetHeight = MediaQuery.of(sheetCtx).size.height * 0.72;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxSheetHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Movimientos · ${bucket.label}',
+                    style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _currency == 'BOTH'
+                        ? 'USD: ${_formatTwoDecimals(bucket.usdCents)} · NIO: ${_formatTwoDecimals(bucket.nioCents)}'
+                        : 'Total ($_currency): ${_formatTwoDecimals(bucket.singleCents)}',
+                    style: TextStyle(color: appMuted, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 12),
+                  if (filtered.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Text(
+                        'No hay movimientos en este período.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: appMuted),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, index) {
+                          final item = filtered[index];
+                          final isRefund = item.rawType == 'refund';
+                          final amountColor = isRefund
+                              ? const Color(0xFF277354)
+                              : (item.effectiveCurrency == 'USD'
+                              ? _usdBarColor
+                              : const Color(0xFFB14838));
+                          final sign = isRefund ? '-' : '+';
+
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 4,
+                            ),
+                            title: Text(
+                              item.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${isoDay(item.date)} · ${item.cardLabel}'
+                                  '${item.wasConverted ? ' · Orig: ${formatMoneyCents(item.originalCents, item.originalCurrency)}' : ''}',
+                              style: TextStyle(color: appMuted, fontSize: 12),
+                            ),
+                            trailing: Text(
+                              '$sign${formatMoneyCents(item.effectiveCents.abs(), item.effectiveCurrency)}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: amountColor,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _openFullScreenChart(_ChartSeriesResult computed) {
     showDialog<void>(
       context: context,
@@ -151,6 +258,8 @@ class _CreditCardExpensesBarChartState
                         nioColor: _nioBarColor,
                         tier: _tierForWidth(box.maxWidth),
                         forcedHeight: math.max(340, box.maxHeight - 48),
+                        onBucketTap: (bucket) =>
+                            _showBucketMovements(context, bucket),
                       ),
                     ),
                   ),
@@ -255,6 +364,8 @@ class _CreditCardExpensesBarChartState
                     usdColor: _usdBarColor,
                     nioColor: _nioBarColor,
                     tier: tier,
+                    onBucketTap: (bucket) =>
+                        _showBucketMovements(context, bucket),
                   ),
                 const SizedBox(height: 12),
                 _buildFooterNote(computed),
@@ -488,7 +599,7 @@ class _CreditCardExpensesBarChartState
         : null;
 
     final cardDropdown = DropdownButtonFormField<String?>(
-      value: validSelectedId,
+      initialValue: validSelectedId,
       isExpanded: true,
       decoration: const InputDecoration(
         labelText: 'Tarjeta de crédito',
@@ -513,7 +624,7 @@ class _CreditCardExpensesBarChartState
     );
 
     final currencyDropdown = DropdownButtonFormField<String>(
-      value: _currency,
+      initialValue: _currency,
       isExpanded: true,
       decoration: const InputDecoration(
         labelText: 'Moneda',
@@ -642,7 +753,7 @@ class _CreditCardExpensesBarChartState
   Widget _buildFooterNote(_ChartSeriesResult computed) {
     final isBoth = _currency == 'BOTH';
     final notes = <String>[
-      'Incluye compras, intereses y comisiones netas (descontando devoluciones).',
+      'Incluye compras, intereses y comisiones netas (descontando devoluciones). Toca una barra para ver sus movimientos.',
       if (isBoth)
         'En modo Ambos cada moneda se muestra en su valor original.'
       else ...[
@@ -660,6 +771,9 @@ class _CreditCardExpensesBarChartState
   }
 
   _ChartSeriesResult _computeSeries() {
+    final cardMap = <String, CardDataRecord>{
+      for (final card in widget.cards) '${card['id']}': card,
+    };
     final cardRates = <String, ExchangeRate?>{
       for (final card in widget.cards)
         '${card['id']}': ExchangeRate.tryParse(
@@ -675,6 +789,7 @@ class _CreditCardExpensesBarChartState
     final usdTotals = <String, int>{};
     final nioTotals = <String, int>{};
     final singleTotals = <String, int>{};
+    final bucketMovements = <String, List<_BucketMovementDetail>>{};
 
     _seedBuckets(
       start,
@@ -684,6 +799,7 @@ class _CreditCardExpensesBarChartState
       usdTotals,
       nioTotals,
       singleTotals,
+      bucketMovements,
     );
 
     var totalUsdCents = 0;
@@ -717,7 +833,19 @@ class _CreditCardExpensesBarChartState
         usdTotals[key] = 0;
         nioTotals[key] = 0;
         singleTotals[key] = 0;
+        bucketMovements[key] = [];
       }
+
+      final rawType =
+          movement['transaction_type']?.toString().trim().toLowerCase() ?? '';
+      final typeLabel = _cardTxTypeLabels[rawType] ??
+          (rawType.isEmpty ? 'Movimiento' : rawType);
+      final description = movement['description']?.toString().trim() ?? '';
+      final title = description.isEmpty ? typeLabel : '$typeLabel · $description';
+      final card = cardMap[cardId];
+      final cardLabel =
+      card == null ? 'Tarjeta' : _cardBankAndNumber(card);
+      final originalCents = moneyCents(movement['amount']);
 
       if (isBoth) {
         if (txCurrency == 'USD') {
@@ -727,8 +855,22 @@ class _CreditCardExpensesBarChartState
           nioTotals[key] = (nioTotals[key] ?? 0) + rawCents;
           totalNioCents += rawCents;
         }
+        bucketMovements[key]!.add(
+          _BucketMovementDetail(
+            title: title,
+            date: rawDate,
+            cardLabel: cardLabel,
+            rawType: rawType,
+            effectiveCurrency: txCurrency,
+            effectiveCents: rawCents,
+            originalCurrency: txCurrency,
+            originalCents: originalCents,
+            wasConverted: false,
+          ),
+        );
       } else {
         var convertedCents = rawCents;
+        var wasConverted = false;
         if (txCurrency != _currency) {
           final cardRate = cardRates[cardId];
           final effectiveRate = cardRate ?? widget.generalExchangeRate;
@@ -738,9 +880,23 @@ class _CreditCardExpensesBarChartState
           }
           if (cardRate == null) usedGeneralRate = true;
           convertedCents = effectiveRate.convert(rawCents, txCurrency, _currency);
+          wasConverted = true;
         }
         singleTotals[key] = (singleTotals[key] ?? 0) + convertedCents;
         totalSingleCents += convertedCents;
+        bucketMovements[key]!.add(
+          _BucketMovementDetail(
+            title: title,
+            date: rawDate,
+            cardLabel: cardLabel,
+            rawType: rawType,
+            effectiveCurrency: _currency,
+            effectiveCents: convertedCents,
+            originalCurrency: txCurrency,
+            originalCents: originalCents,
+            wasConverted: wasConverted,
+          ),
+        );
       }
     }
 
@@ -751,6 +907,7 @@ class _CreditCardExpensesBarChartState
           usdCents: math.max(0, usdTotals[key] ?? 0),
           nioCents: math.max(0, nioTotals[key] ?? 0),
           singleCents: math.max(0, singleTotals[key] ?? 0),
+          movements: bucketMovements[key] ?? const [],
         ),
     ];
 
@@ -772,6 +929,7 @@ class _CreditCardExpensesBarChartState
       Map<String, int> usdTotals,
       Map<String, int> nioTotals,
       Map<String, int> singleTotals,
+      Map<String, List<_BucketMovementDetail>> bucketMovements,
       ) {
     const monthNames = [
       'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
@@ -784,6 +942,7 @@ class _CreditCardExpensesBarChartState
       usdTotals[key] = 0;
       nioTotals[key] = 0;
       singleTotals[key] = 0;
+      bucketMovements[key] = [];
     }
 
     switch (_granularity) {
@@ -835,18 +994,44 @@ class _CreditCardExpensesBarChartState
   }
 }
 
+class _BucketMovementDetail {
+  const _BucketMovementDetail({
+    required this.title,
+    required this.date,
+    required this.cardLabel,
+    required this.rawType,
+    required this.effectiveCurrency,
+    required this.effectiveCents,
+    required this.originalCurrency,
+    required this.originalCents,
+    required this.wasConverted,
+  });
+
+  final String title;
+  final DateTime date;
+  final String cardLabel;
+  final String rawType;
+  final String effectiveCurrency;
+  final int effectiveCents;
+  final String originalCurrency;
+  final int originalCents;
+  final bool wasConverted;
+}
+
 class _BarBucket {
   const _BarBucket({
     required this.label,
     required this.usdCents,
     required this.nioCents,
     required this.singleCents,
+    required this.movements,
   });
 
   final String label;
   final int usdCents;
   final int nioCents;
   final int singleCents;
+  final List<_BucketMovementDetail> movements;
 }
 
 class _ChartSeriesResult {
@@ -886,6 +1071,7 @@ class _ResponsiveBarCanvas extends StatefulWidget {
     required this.usdColor,
     required this.nioColor,
     required this.tier,
+    required this.onBucketTap,
     this.forcedHeight,
   });
 
@@ -894,6 +1080,7 @@ class _ResponsiveBarCanvas extends StatefulWidget {
   final Color usdColor;
   final Color nioColor;
   final _ViewportTier tier;
+  final ValueChanged<_BarBucket> onBucketTap;
   final double? forcedHeight;
 
   @override
@@ -902,6 +1089,7 @@ class _ResponsiveBarCanvas extends StatefulWidget {
 
 class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
   final ScrollController _scrollController = ScrollController();
+  final Map<int, Rect> _barHitRects = {};
 
   @override
   void dispose() {
@@ -923,6 +1111,17 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
     );
   }
 
+  void _handleTapUp(TapUpDetails details) {
+    final pos = details.localPosition;
+    for (final entry in _barHitRects.entries) {
+      if (entry.value.contains(pos)) {
+        final bucket = widget.buckets[entry.key];
+        widget.onBucketTap(bucket);
+        return;
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isBoth = widget.currencyMode == 'BOTH';
@@ -934,7 +1133,6 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
               _ViewportTier.tablet => 370.0,
               _ViewportTier.desktop => 430.0,
             };
-        // Ancho suficiente por columna para que los 2 decimales quepan completos sin cortarse
         final minSlotWidth = switch (widget.tier) {
           _ViewportTier.mobile => isBoth ? 148.0 : 84.0,
           _ViewportTier.tablet => isBoth ? 160.0 : 92.0,
@@ -946,25 +1144,30 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
           _ViewportTier.desktop => isBoth ? 40.0 : 56.0,
         };
 
-        final sideAxes = isBoth ? 164.0 : 92.0;
+        final sideAxes = isBoth ? 176.0 : 98.0;
         final desiredWidth = math.max(
           constraints.maxWidth,
           sideAxes + widget.buckets.length * minSlotWidth,
         );
         final canScroll = desiredWidth > constraints.maxWidth + 1;
 
-        final canvasWidget = SizedBox(
-          width: desiredWidth,
-          height: chartHeight,
-          child: CustomPaint(
-            painter: _GranularBarsPainter(
-              buckets: widget.buckets,
-              currencyMode: widget.currencyMode,
-              usdColor: widget.usdColor,
-              nioColor: widget.nioColor,
-              maxBarWidth: maxBarWidth,
-              textColor: Theme.of(context).colorScheme.onSurfaceVariant,
-              gridColor: Theme.of(context).dividerColor,
+        final canvasWidget = GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: _handleTapUp,
+          child: SizedBox(
+            width: desiredWidth,
+            height: chartHeight,
+            child: CustomPaint(
+              painter: _GranularBarsPainter(
+                buckets: widget.buckets,
+                currencyMode: widget.currencyMode,
+                usdColor: widget.usdColor,
+                nioColor: widget.nioColor,
+                maxBarWidth: maxBarWidth,
+                textColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                gridColor: Theme.of(context).dividerColor,
+                hitRectsOut: _barHitRects,
+              ),
             ),
           ),
         );
@@ -1030,6 +1233,7 @@ class _GranularBarsPainter extends CustomPainter {
     required this.maxBarWidth,
     required this.textColor,
     required this.gridColor,
+    required this.hitRectsOut,
   });
 
   final List<_BarBucket> buckets;
@@ -1039,6 +1243,7 @@ class _GranularBarsPainter extends CustomPainter {
   final double maxBarWidth;
   final Color textColor;
   final Color gridColor;
+  final Map<int, Rect> hitRectsOut;
 
   void _drawText(
       Canvas canvas,
@@ -1057,11 +1262,12 @@ class _GranularBarsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    hitRectsOut.clear();
     if (buckets.isEmpty) return;
 
     final isBoth = currencyMode == 'BOTH';
-    const left = 78.0;
-    final right = isBoth ? 82.0 : 16.0;
+    final left = isBoth ? 86.0 : 82.0;
+    final right = isBoth ? 90.0 : 16.0;
     const top = 30.0;
     const bottom = 38.0;
 
@@ -1126,69 +1332,82 @@ class _GranularBarsPainter extends CustomPainter {
       const gap = 10.0;
       final barWidth = math.min(maxBarWidth, (slot * 0.72 - gap) / 2);
       final groupWidth = barWidth * 2 + gap;
+      final showBarValueLabels = slot >= 56.0 && barWidth >= 20.0;
       final usdPaint = Paint()..color = usdColor.withAlpha(220);
       final nioPaint = Paint()..color = nioColor.withAlpha(220);
 
       for (var i = 0; i < buckets.length; i++) {
         final bucket = buckets[i];
-        final groupStart = left + slot * i + (slot - groupWidth) / 2;
+        final slotX = left + slot * i;
+        final groupStart = slotX + (slot - groupWidth) / 2;
+        Rect? bucketHit;
 
         if (bucket.usdCents > 0) {
           final h = chartHeight * bucket.usdCents / maxUsd;
           final x = groupStart;
           final y = top + chartHeight - h;
+          final rect = Rect.fromLTWH(x, y, barWidth, math.max(4.0, h));
           canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(x, y, barWidth, math.max(4.0, h)),
-              const Radius.circular(5),
-            ),
+            RRect.fromRectAndRadius(rect, const Radius.circular(5)),
             usdPaint,
           );
-          final label = _formatTwoDecimals(bucket.usdCents);
-          final tp = TextPainter(
-            text: TextSpan(
-              text: label,
-              style: valueStyle.copyWith(color: usdColor),
-            ),
-            textDirection: TextDirection.ltr,
-            maxLines: 1,
-          )..layout();
-          tp.paint(
-            canvas,
-            Offset(
-              x + (barWidth - tp.width) / 2,
-              math.max(2.0, y - 16),
-            ),
-          );
+          bucketHit = rect.inflate(6);
+
+          if (showBarValueLabels) {
+            final label = _formatTwoDecimals(bucket.usdCents);
+            final tp = TextPainter(
+              text: TextSpan(
+                text: label,
+                style: valueStyle.copyWith(color: usdColor),
+              ),
+              textDirection: TextDirection.ltr,
+              maxLines: 1,
+            )..layout();
+            tp.paint(
+              canvas,
+              Offset(
+                x + (barWidth - tp.width) / 2,
+                math.max(2.0, y - 16),
+              ),
+            );
+          }
         }
 
         if (bucket.nioCents > 0) {
           final h = chartHeight * bucket.nioCents / maxNio;
           final x = groupStart + barWidth + gap;
           final y = top + chartHeight - h;
+          final rect = Rect.fromLTWH(x, y, barWidth, math.max(4.0, h));
           canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(x, y, barWidth, math.max(4.0, h)),
-              const Radius.circular(5),
-            ),
+            RRect.fromRectAndRadius(rect, const Radius.circular(5)),
             nioPaint,
           );
-          final label = _formatTwoDecimals(bucket.nioCents);
-          final tp = TextPainter(
-            text: TextSpan(
-              text: label,
-              style: valueStyle.copyWith(color: nioColor),
-            ),
-            textDirection: TextDirection.ltr,
-            maxLines: 1,
-          )..layout();
-          tp.paint(
-            canvas,
-            Offset(
-              x + (barWidth - tp.width) / 2,
-              math.max(2.0, y - 16),
-            ),
-          );
+          final inflated = rect.inflate(6);
+          bucketHit =
+          bucketHit == null ? inflated : bucketHit.expandToInclude(inflated);
+
+          if (showBarValueLabels) {
+            final label = _formatTwoDecimals(bucket.nioCents);
+            final tp = TextPainter(
+              text: TextSpan(
+                text: label,
+                style: valueStyle.copyWith(color: nioColor),
+              ),
+              textDirection: TextDirection.ltr,
+              maxLines: 1,
+            )..layout();
+            tp.paint(
+              canvas,
+              Offset(
+                x + (barWidth - tp.width) / 2,
+                math.max(2.0, y - 16),
+              ),
+            );
+          }
+        }
+
+        if (bucketHit != null) {
+          hitRectsOut[i] = bucketHit;
         }
 
         final labelPainter = TextPainter(
@@ -1199,47 +1418,50 @@ class _GranularBarsPainter extends CustomPainter {
         labelPainter.paint(
           canvas,
           Offset(
-            left + slot * i + (slot - labelPainter.width) / 2,
+            slotX + (slot - labelPainter.width) / 2,
             size.height - bottom + 10,
           ),
         );
       }
     } else {
       final barWidth = math.min(maxBarWidth, slot * 0.62);
+      final showBarValueLabels = slot >= 56.0 && barWidth >= 20.0;
       final activeColor = currencyMode == 'USD' ? usdColor : nioColor;
       final barPaint = Paint()..color = activeColor.withAlpha(215);
 
       for (var i = 0; i < buckets.length; i++) {
         final bucket = buckets[i];
         final barHeight = chartHeight * bucket.singleCents / maxSingle;
-        final x = left + slot * i + (slot - barWidth) / 2;
+        final slotX = left + slot * i;
+        final x = slotX + (slot - barWidth) / 2;
         final y = top + chartHeight - barHeight;
 
         if (bucket.singleCents > 0) {
+          final rect = Rect.fromLTWH(x, y, barWidth, math.max(4.0, barHeight));
           canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(x, y, barWidth, math.max(4.0, barHeight)),
-              const Radius.circular(6),
-            ),
+            RRect.fromRectAndRadius(rect, const Radius.circular(6)),
             barPaint,
           );
+          hitRectsOut[i] = rect.inflate(6);
 
-          final valText = _formatTwoDecimals(bucket.singleCents);
-          final valPainter = TextPainter(
-            text: TextSpan(
-              text: valText,
-              style: valueStyle.copyWith(color: activeColor),
-            ),
-            textDirection: TextDirection.ltr,
-            maxLines: 1,
-          )..layout();
-          valPainter.paint(
-            canvas,
-            Offset(
-              left + slot * i + (slot - valPainter.width) / 2,
-              math.max(2.0, y - 16),
-            ),
-          );
+          if (showBarValueLabels) {
+            final valText = _formatTwoDecimals(bucket.singleCents);
+            final valPainter = TextPainter(
+              text: TextSpan(
+                text: valText,
+                style: valueStyle.copyWith(color: activeColor),
+              ),
+              textDirection: TextDirection.ltr,
+              maxLines: 1,
+            )..layout();
+            valPainter.paint(
+              canvas,
+              Offset(
+                slotX + (slot - valPainter.width) / 2,
+                math.max(2.0, y - 16),
+              ),
+            );
+          }
         }
 
         final labelPainter = TextPainter(
@@ -1250,7 +1472,7 @@ class _GranularBarsPainter extends CustomPainter {
         labelPainter.paint(
           canvas,
           Offset(
-            left + slot * i + (slot - labelPainter.width) / 2,
+            slotX + (slot - labelPainter.width) / 2,
             size.height - bottom + 10,
           ),
         );

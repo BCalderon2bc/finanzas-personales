@@ -21,6 +21,7 @@ DashboardOverview convertDashboard(
   result.cardSpending = source.cardSpending;
   result.creditCards = source.creditCards;
   result.creditCardTransactions = source.creditCardTransactions;
+  result.debtPayments = source.debtPayments;
 
   for (final entry in source.currencies.entries) {
     final c = entry.value;
@@ -49,11 +50,11 @@ DashboardOverview convertDashboard(
           (total.categories[category.key] ?? 0) + convert(category.value);
     }
   }
+
   for (final account in source.accounts) {
     final currency = account['currency'].toString();
     result.accounts.add({
       ...account,
-      // Conservar valores originales para mostrar las cuentas sin conversión.
       'original_currency': currency,
       'original_balance_cents': account['balance_cents'],
       'currency': target,
@@ -82,8 +83,6 @@ DashboardOverview convertDashboard(
       ),
     });
   }
-  // La actividad reciente muestra siempre el monto y la moneda originales.
-  // No convertir los eventos al filtro global ni agregar "Original:" al detalle.
   result.events.addAll(source.events);
   result.accounts.sort(
         (a, b) => (b['balance_cents'] as int).compareTo(a['balance_cents'] as int),

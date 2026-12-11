@@ -54,11 +54,11 @@ class DashboardHeader extends StatelessWidget {
         SegmentedButton<String>(
           style: ButtonStyle(
             backgroundColor: WidgetStateProperty.resolveWith<Color?>(
-              (states) =>
-                  states.contains(WidgetState.selected) ? colors.primary : null,
+                  (states) =>
+              states.contains(WidgetState.selected) ? colors.primary : null,
             ),
             foregroundColor: WidgetStateProperty.resolveWith<Color?>(
-              (states) => states.contains(WidgetState.selected)
+                  (states) => states.contains(WidgetState.selected)
                   ? colors.onPrimary
                   : null,
             ),
@@ -96,10 +96,6 @@ class DashboardHeader extends StatelessWidget {
               children: [dates, const SizedBox(height: 4), options],
             );
           },
-        ),
-        Text(
-          'Comparación: ${period.previous.label}',
-          style: theme.textTheme.bodySmall,
         ),
       ],
     );

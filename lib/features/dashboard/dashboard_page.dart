@@ -1,40 +1,48 @@
-import '../../data/export_report_models.dart';
-import '../../data/export_report_repository.dart';
-import '../reports/consolidated_expenses_panel.dart';
-import '../../core/app_theme.dart' show appMuted;
-import '../../widgets/mobile_navigation.dart';
+import 'package:flutter/material.dart';
+
+import '../../core/app_theme.dart'
+    show
+    appBorder,
+    appMuted,
+    appPrimaryDeep,
+    appSurfaceMuted,
+    appSurfaceSubtle,
+    appText,
+    primaryColor;
+import '../../core/supabase_client.dart';
+import '../../data/exchange_rate.dart';
+import '../../data/financial_settings_repository.dart';
+import '../../utils/money.dart';
 import '../../widgets/adaptive_layout.dart';
+import '../../widgets/category_style.dart';
+import '../../widgets/mobile_navigation.dart';
+import '../accounts/accounts_page.dart';
+import '../auth/change_name_page.dart' show fetchProfileName;
+import '../budgets/budgets_page.dart';
+import '../categories/categories_page.dart';
+import '../credit_cards/card_payment_sheet_page.dart';
+import '../credit_cards/credit_card_movements_page.dart';
+import '../credit_cards/credit_card_statements_page.dart';
+import '../credit_cards/credit_cards_page.dart';
+import '../debts/debt_installments_page.dart';
+import '../debts/debt_payments_page.dart';
+import '../debts/debts_page.dart';
 import '../help/app_help.dart';
 import '../person_accounts/person_accounts_page.dart';
-import 'package:flutter/material.dart';
-import '../../core/supabase_client.dart';
-import '../../data/financial_settings_repository.dart';
-import '../settings/settings_page.dart';
-import 'dashboard_header.dart';
-import 'dashboard_conversion.dart';
-import '../auth/change_name_page.dart' show fetchProfileName;
-import '../accounts/accounts_page.dart';
-import '../accounts/account_cashflow_bar_chart.dart';
-import '../transactions/transactions_page.dart';
-import '../categories/categories_page.dart';
-import '../budgets/budgets_page.dart';
-import '../debts/debts_page.dart';
-import '../debts/debt_payments_page.dart';
-import '../credit_cards/credit_cards_page.dart';
-import '../credit_cards/credit_card_movements_page.dart';
-import '../credit_cards/credit_card_expenses_bar_chart.dart';
-import '../reports/monthly_expenses_page.dart';
-import '../receivable_loans/receivable_loans_page.dart';
 import '../receivable_loans/receivable_loans_dashboard.dart';
-import 'dashboard_overview.dart';
-import 'dashboard_components.dart';
-import 'dashboard_navigation.dart';
-import 'dashboard_financial_health.dart';
-import 'upcoming_payments_panel.dart';
+import '../receivable_loans/receivable_loans_page.dart';
 import '../reports/export_reports_page.dart';
-import '../debts/debt_installments_page.dart';
-import '../credit_cards/credit_card_statements_page.dart';
-import '../credit_cards/card_payment_sheet_page.dart';
+import '../reports/monthly_expenses_page.dart';
+import '../settings/settings_page.dart';
+import '../transactions/transactions_page.dart';
+import 'dashboard_components.dart';
+import 'dashboard_conversion.dart';
+import 'dashboard_financial_health.dart';
+import 'dashboard_header.dart';
+import 'dashboard_navigation.dart';
+import 'upcoming_payments_panel.dart';
+
+typedef _JsonMap = Map<String, dynamic>;
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -45,7 +53,6 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   DashboardOverview? data;
-  List<ExportMovement>? consolidatedMovements;
   DashboardPeriod period = DashboardPeriod.forMonth(DateTime.now());
   String currency = 'NIO';
   FinancialSettings? financialSettings;
@@ -93,15 +100,11 @@ class _DashboardPageState extends State<DashboardPage> {
       final results = await Future.wait<Object?>([
         loadDashboardOverview(selectedPeriod.start, until: selectedPeriod.end),
         readSettings(),
-        loadIncomeExpenseData().then<List<ExportMovement>?>(
-              (value) => value.movements,
-          onError: (Object _) => null,
-        ),
       ]);
       final result = results[0] as DashboardOverview;
       final settingsResult = results[1] as (FinancialSettings?, String?);
       if (supabase.auth.currentUser?.id != userId) {
-        throw StateError('La sesión cambió. Actualiza el inicio.');
+        return;
       }
 
       if (!mounted || request != requestId) {
@@ -110,7 +113,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
       setState(() {
         data = result;
-        consolidatedMovements = results[2] as List<ExportMovement>?;
         financialSettings = settingsResult.$1;
         settingsError = settingsResult.$2;
         loading = false;
@@ -190,6 +192,16 @@ class _DashboardPageState extends State<DashboardPage> {
     };
 
     return pushPage(page);
+  }
+
+  Future<void> openFloatingHold({String? cardId, String? holdId}) {
+    return pushPage(
+      CreditCardsPage(
+        initialCardId: cardId,
+        initialShowPending: true,
+        highlightedHoldId: holdId,
+      ),
+    );
   }
 
   Future<void> openEvent(DashboardEvent event) {
@@ -402,31 +414,11 @@ class _DashboardPageState extends State<DashboardPage> {
                           child: DashboardMetrics(
                             data: presented,
                             currency: currency,
+                            exchangeRate: rate,
+                            onEvent: openEvent,
                           ),
                         ),
-                        if (consolidatedMovements case final movements?) ...[
-                          ConsolidatedExpensesPanel(
-                            movements: movements,
-                            exchangeRate: rate,
-                            start: period.start,
-                            end: period.end,
-                          ),
-                          const SizedBox(height: 12),
-                        ] else ...[
-                          Card(
-                            child: ListTile(
-                              title: const Text(
-                                'No se pudieron cargar los gastos consolidados',
-                              ),
-                              trailing: TextButton(
-                                onPressed: loadData,
-                                child: const Text('Reintentar'),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 8),
                         Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: OutlinedButton.icon(
@@ -459,12 +451,16 @@ class _DashboardPageState extends State<DashboardPage> {
                         DashboardFinancialHealth(
                           data: presented,
                           currency: currency,
+                          onEvent: openEvent,
                           trailingChart: current == null
                               ? null
                               : CreditCardSpendingChart(
                             spending: current.cardSpending,
                             currency: currency,
                             exchangeRate: rate,
+                            events: current.events,
+                            period: current.period,
+                            onEvent: openEvent,
                           ),
                         ),
                       ],
@@ -488,26 +484,14 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        AccountCashflowBarChart(
-                          accounts: current.accounts,
-                          transactions: current.transactions,
-                          generalExchangeRate: rate,
-                        ),
-                        const SizedBox(height: 16),
-                        CreditCardExpensesBarChart(
-                          cards: current.creditCards,
-                          movements: current.creditCardTransactions,
-                          generalExchangeRate: rate,
-                          initialCurrency: 'USD',
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'Actualizado a las '
-                              '${current.loadedAt.hour.toString().padLeft(2, '0')}:'
-                              '${current.loadedAt.minute.toString().padLeft(2, '0')} · '
-                              '${presented.currencies[currency]!.movements} '
-                              'movimientos en el rango',
-                          style: TextStyle(color: appMuted, fontSize: 14),
+                        _DashboardScrollFeedExtras(
+                          current: current,
+                          presented: presented,
+                          currency: currency,
+                          exchangeRate: rate,
+                          refreshToken: current.loadedAt,
+                          onOpenTarget: openTarget,
+                          onOpenFloating: openFloatingHold,
                         ),
                         const SizedBox(height: 28),
                       ],
@@ -518,6 +502,714 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DashboardScrollFeedExtras extends StatefulWidget {
+  const _DashboardScrollFeedExtras({
+    required this.current,
+    required this.presented,
+    required this.currency,
+    this.exchangeRate,
+    required this.refreshToken,
+    required this.onOpenTarget,
+    required this.onOpenFloating,
+  });
+
+  final DashboardOverview current;
+  final DashboardOverview presented;
+  final String currency;
+  final ExchangeRate? exchangeRate;
+  final DateTime refreshToken;
+  final ValueChanged<DashboardTarget> onOpenTarget;
+  final void Function({String? cardId, String? holdId}) onOpenFloating;
+
+  @override
+  State<_DashboardScrollFeedExtras> createState() =>
+      _DashboardScrollFeedExtrasState();
+}
+
+class _DashboardScrollFeedExtrasState
+    extends State<_DashboardScrollFeedExtras> {
+  List<_JsonMap> activeHolds = [];
+  bool loadingHolds = true;
+  String? holdsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHolds();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DashboardScrollFeedExtras oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      _loadHolds();
+    }
+  }
+
+  int _parseAmountToScaledUnits(Object? raw) {
+    if (raw == null) return 0;
+    try {
+      return moneyCents(raw);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  String _formatHoldAmount(int scaledUnits, String curr) {
+    return dashboardMoney(scaledUnits, curr);
+  }
+
+  int _toCeilCents(Object? raw, {bool alreadyCents = true}) {
+    if (raw == null) return 0;
+    if (raw is int) return alreadyCents ? raw : raw * moneyScale;
+    if (raw is double) {
+      return alreadyCents ? raw.ceil() : (raw * moneyScale).ceil();
+    }
+    final parsed = double.tryParse(raw.toString().trim());
+    if (parsed == null) return 0;
+    return alreadyCents ? parsed.ceil() : (parsed * moneyScale).ceil();
+  }
+
+  String _moneyCeil2Decimals(int cents, String curr) {
+    return dashboardMoney(cents.ceil(), curr);
+  }
+
+  int _convertToTargetCents(
+      int cents,
+      String fromCurrency,
+      String targetCurrency,
+      ) {
+    return _convertCentsCeil(
+      cents,
+      fromCurrency: fromCurrency,
+      toCurrency: targetCurrency,
+      rate: widget.exchangeRate,
+    );
+  }
+
+  Future<void> _loadHolds() async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) {
+      if (mounted) setState(() => loadingHolds = false);
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        loadingHolds = true;
+        holdsError = null;
+      });
+    }
+
+    try {
+      final rows = <_JsonMap>[];
+      for (var offset = 0; ; offset += 500) {
+        final page = await supabase
+            .from('credit_card_holds')
+            .select(
+          'id, credit_card_id, amount, currency, description, hold_date, status',
+        )
+            .eq('user_id', uid)
+            .eq('status', 'active')
+            .order('hold_date', ascending: false)
+            .range(offset, offset + 499);
+        rows.addAll(List<_JsonMap>.from(page));
+        if (page.length < 500) break;
+      }
+      if (!mounted) return;
+      setState(() {
+        activeHolds = rows;
+        loadingHolds = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          loadingHolds = false;
+          holdsError = '$e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.presented.currencies[widget.currency]!;
+    final nioSummary = widget.current.currencies['NIO'];
+    final usdSummary = widget.current.currencies['USD'];
+
+    final start = DateTime(
+      widget.presented.period.start.year,
+      widget.presented.period.start.month,
+      widget.presented.period.start.day,
+    );
+    final end = DateTime(
+      widget.presented.period.end.year,
+      widget.presented.period.end.month,
+      widget.presented.period.end.day,
+    );
+    final nowRaw = DateTime.now();
+    final today = DateTime(nowRaw.year, nowRaw.month, nowRaw.day);
+
+    final totalDays = (end.difference(start).inDays + 1).clamp(1, 3660);
+    final elapsedDays = today.isBefore(start)
+        ? 1
+        : today.isAfter(end)
+        ? totalDays
+        : (today.difference(start).inDays + 1).clamp(1, totalDays);
+    final remainingDays = today.isAfter(end)
+        ? 0
+        : today.isBefore(start)
+        ? totalDays
+        : end.difference(today).inDays;
+
+    final dailyExpenseCents = (c.expense / elapsedDays).ceil();
+    final expenseDelta = c.expense - c.previousExpense;
+
+    var holdsNioScaled = 0;
+    var holdsUsdScaled = 0;
+    for (final h in activeHolds) {
+      final curr = '${h['currency'] ?? 'NIO'}'.trim().toUpperCase();
+      final scaled = _parseAmountToScaledUnits(h['amount']);
+      if (curr == 'USD') {
+        holdsUsdScaled += scaled;
+      } else {
+        holdsNioScaled += scaled;
+      }
+    }
+
+    final attentionBudgets = widget.presented.budgets.where((b) {
+      if (b['currency'] != widget.currency) return false;
+      final spent = b['spent_cents'] as int;
+      final limit = b['limit_cents'] as int;
+      if (limit <= 0) return spent > 0;
+      return spent > limit || (spent / limit) >= 0.8;
+    }).toList()
+      ..sort((a, b) {
+        final la = (a['limit_cents'] as int) > 0 ? a['limit_cents'] as int : 1;
+        final lb = (b['limit_cents'] as int) > 0 ? b['limit_cents'] as int : 1;
+        return ((b['spent_cents'] as int) / lb).compareTo(
+          (a['spent_cents'] as int) / la,
+        );
+      });
+
+    var periodDebtPaymentsCents = 0;
+    for (final p in widget.current.debtPayments) {
+      if (p['is_voided'] == true) continue;
+      final rawDate = DateTime.tryParse('${p['payment_date']}')?.toLocal();
+      if (rawDate == null || !widget.presented.period.contains(rawDate)) {
+        continue;
+      }
+      final pCurr = '${p['currency'] ?? widget.currency}';
+      final rawAmount = p['amount'] != null
+          ? _toCeilCents(p['amount'], alreadyCents: false)
+          : _toCeilCents(p['principal_amount'], alreadyCents: false) +
+          _toCeilCents(p['interest_amount'], alreadyCents: false) +
+          _toCeilCents(p['fee_amount'], alreadyCents: false) +
+          _toCeilCents(p['insurance_amount'], alreadyCents: false);
+
+      periodDebtPaymentsCents += _convertToTargetCents(
+        rawAmount,
+        pCurr,
+        widget.currency,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AdaptiveColumns(
+          minColumnWidth: 340,
+          maxColumns: 2,
+          spacing: 16,
+          children: [
+            _FeedCard(
+              title: 'Radar de flotantes en tarjetas',
+              icon: Icons.pending_actions_rounded,
+              actionLabel: 'Ir a tarjetas',
+              onAction: () => widget.onOpenTarget(DashboardTarget.cards),
+              child: loadingHolds
+                  ? const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: LinearProgressIndicator(),
+              )
+                  : holdsError != null
+                  ? Text(
+                'No se pudieron cargar los flotantes.',
+                style: TextStyle(color: appMuted, fontSize: 15),
+              )
+                  : activeHolds.isEmpty
+                  ? Text(
+                'No tienes compras flotantes activas reteniendo disponible.',
+                style: TextStyle(color: appMuted, fontSize: 15),
+              )
+                  : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _StatRowGrid(
+                    boxes: [
+                      _MiniStatBox(
+                        label: 'Flotantes activos',
+                        value: '${activeHolds.length}',
+                        accent: primaryColor,
+                      ),
+                      if (holdsNioScaled > 0)
+                        _MiniStatBox(
+                          label: 'Retenido C\$',
+                          value: _formatHoldAmount(holdsNioScaled, 'NIO'),
+                          accent: appPrimaryDeep,
+                        ),
+                      if (holdsUsdScaled > 0)
+                        _MiniStatBox(
+                          label: 'Retenido US\$',
+                          value: _formatHoldAmount(holdsUsdScaled, 'USD'),
+                          accent: appPrimaryDeep,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  for (final h in activeHolds.take(3))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => widget.onOpenFloating(
+                          cardId: h['credit_card_id']?.toString(),
+                          holdId: h['id']?.toString(),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 6,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${h['description'] ?? 'Compra en proceso'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                _formatHoldAmount(
+                                  _parseAmountToScaledUnits(h['amount']),
+                                  '${h['currency'] ?? 'NIO'}',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: appMuted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            _FeedCard(
+              title: 'Ritmo de gasto del período',
+              icon: Icons.speed_rounded,
+              actionLabel: 'Ver reporte',
+              onAction: () => widget.onOpenTarget(DashboardTarget.reports),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _StatRowGrid(
+                    boxes: [
+                      _MiniStatBox(
+                        label: 'Promedio diario',
+                        value: _moneyCeil2Decimals(
+                          dailyExpenseCents,
+                          widget.currency,
+                        ),
+                        accent: primaryColor,
+                      ),
+                      _MiniStatBox(
+                        label: 'Avance del rango',
+                        value: '$elapsedDays de $totalDays días',
+                        accent: appText,
+                      ),
+                      _MiniStatBox(
+                        label: 'Días restantes',
+                        value: '$remainingDays',
+                        accent: remainingDays <= 5
+                            ? const Color(0xFF946200)
+                            : const Color(0xFF397455),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    expenseDelta == 0
+                        ? 'Mismo nivel de gasto que el período anterior.'
+                        : expenseDelta < 0
+                        ? 'Vas ${_moneyCeil2Decimals(expenseDelta.abs(), widget.currency)} por debajo del período anterior.'
+                        : 'Vas ${_moneyCeil2Decimals(expenseDelta, widget.currency)} por encima del período anterior.',
+                    style: TextStyle(
+                      color: expenseDelta <= 0
+                          ? const Color(0xFF397455)
+                          : const Color(0xFFB13D32),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        AdaptiveColumns(
+          minColumnWidth: 340,
+          maxColumns: 2,
+          spacing: 16,
+          children: [
+            _FeedCard(
+              title: 'Liquidez y saldos NIO / USD',
+              icon: Icons.account_balance_wallet_outlined,
+              actionLabel: 'Ver cuentas',
+              onAction: () => widget.onOpenTarget(DashboardTarget.accounts),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _StatRowGrid(
+                    boxes: [
+                      _MiniStatBox(
+                        label: 'Saldo en C\$',
+                        value: _moneyCeil2Decimals(
+                          nioSummary?.cash ?? 0,
+                          'NIO',
+                        ),
+                        accent: const Color(0xFF397455),
+                      ),
+                      _MiniStatBox(
+                        label: 'Saldo en US\$',
+                        value: _moneyCeil2Decimals(
+                          usdSummary?.cash ?? 0,
+                          'USD',
+                        ),
+                        accent: primaryColor,
+                      ),
+                      _MiniStatBox(
+                        label: 'Cuentas activas',
+                        value: '${c.activeAccounts}',
+                        accent: appText,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    c.overdue > 0 || c.dueToday > 0
+                        ? 'Compromisos hoy/vencidos (${widget.currency}): ${_moneyCeil2Decimals(c.overdue + c.dueToday, widget.currency)}'
+                        : 'Sin vencimientos críticos hoy en ${widget.currency}.',
+                    style: TextStyle(
+                      color: c.overdue > 0 || c.dueToday > 0
+                          ? const Color(0xFFB13D32)
+                          : appMuted,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _FeedCard(
+              title: 'Tarjetas, deudas y abonos',
+              icon: Icons.credit_score_rounded,
+              actionLabel: 'Ver deudas',
+              onAction: () => widget.onOpenTarget(DashboardTarget.debts),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _StatRowGrid(
+                    boxes: [
+                      _MiniStatBox(
+                        label: 'Disponible tarjetas',
+                        value: c.cardKnown
+                            ? _moneyCeil2Decimals(
+                          c.cardAvailable ?? 0,
+                          widget.currency,
+                        )
+                            : 'Revisar',
+                        accent: primaryColor,
+                      ),
+                      _MiniStatBox(
+                        label: 'Deuda tarjetas',
+                        value: c.cardKnown
+                            ? _moneyCeil2Decimals(c.cardDebt, widget.currency)
+                            : 'Revisar',
+                        accent: const Color(0xFFB13D32),
+                      ),
+                      _MiniStatBox(
+                        label: 'Abonos período',
+                        value: _moneyCeil2Decimals(
+                          periodDebtPaymentsCents,
+                          widget.currency,
+                        ),
+                        accent: const Color(0xFF397455),
+                      ),
+                    ],
+                  ),
+                  if (c.cardKnown && c.cardCredit > 0) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Saldo a favor en tarjetas: ${_moneyCeil2Decimals(c.cardCredit, widget.currency)}',
+                      style: const TextStyle(
+                        color: Color(0xFF397455),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (attentionBudgets.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _FeedCard(
+            title: 'Presupuestos que requieren atención',
+            icon: Icons.warning_amber_rounded,
+            actionLabel: 'Presupuestos',
+            onAction: () => widget.onOpenTarget(DashboardTarget.budgets),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final b in attentionBudgets.take(3)) ...[
+                  Builder(
+                    builder: (context) {
+                      final spent = b['spent_cents'] as int;
+                      final limit = b['limit_cents'] as int;
+                      final exceeded = spent > limit;
+                      final ratio = limit > 0 ? spent / limit : 1.0;
+                      final barColor = exceeded
+                          ? const Color(0xFFB13D32)
+                          : const Color(0xFF946200);
+                      final style =
+                      widget.presented.categoryStyles['${b['category_id']}'];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  categoryIcon(style?['icon']),
+                                  size: 20,
+                                  color: barColor,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${b['name']}',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${_moneyCeil2Decimals(spent, widget.currency)} / ${_moneyCeil2Decimals(limit, widget.currency)}',
+                                  style: TextStyle(
+                                    color: barColor,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: LinearProgressIndicator(
+                                value: ratio.clamp(0.0, 1.0).toDouble(),
+                                minHeight: 8,
+                                color: barColor,
+                                backgroundColor: appSurfaceMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  int _convertCentsCeil(
+      int cents, {
+        required String fromCurrency,
+        required String toCurrency,
+        ExchangeRate? rate,
+      }) {
+    final from = fromCurrency.trim().toUpperCase();
+    final to = toCurrency.trim().toUpperCase();
+    if (from.isEmpty || from == to || rate == null) {
+      return cents.ceil();
+    }
+    return rate.convert(cents, from, to).ceil();
+  }
+}
+
+class _StatRowGrid extends StatelessWidget {
+  const _StatRowGrid({required this.boxes});
+
+  final List<Widget> boxes;
+
+  @override
+  Widget build(BuildContext context) {
+    if (boxes.isEmpty) return const SizedBox.shrink();
+    return AdaptiveColumns(
+      minColumnWidth: 145,
+      maxColumns: boxes.length,
+      spacing: 12,
+      children: boxes,
+    );
+  }
+}
+
+class _FeedCard extends StatelessWidget {
+  const _FeedCard({
+    required this.title,
+    required this.icon,
+    required this.actionLabel,
+    required this.onAction,
+    required this.child,
+  });
+
+  final String title;
+  final IconData icon;
+  final String actionLabel;
+  final VoidCallback onAction;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: appBorder),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: appSurfaceSubtle,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: primaryColor, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onAction,
+                  child: Text(
+                    actionLabel,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Divider(height: 24, color: appBorder),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniStatBox extends StatelessWidget {
+  const _MiniStatBox({
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
+
+  final String label;
+  final String value;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: appSurfaceSubtle,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: appBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: appMuted,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: accent,
+                fontWeight: FontWeight.w800,
+                fontSize: 19,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

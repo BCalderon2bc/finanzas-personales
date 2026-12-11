@@ -17,6 +17,8 @@ import '../../widgets/void_payment_dialog.dart';
 import 'receivable_loan_dialogs.dart';
 import 'receivable_loans_summary.dart';
 
+typedef _Row = Map<String, dynamic>;
+
 class ReceivableLoansPage extends StatefulWidget {
   const ReceivableLoansPage({super.key});
   @override
@@ -24,15 +26,13 @@ class ReceivableLoansPage extends StatefulWidget {
 }
 
 class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
-  List<Map<String, dynamic>> loans = [],
-      payments = [],
-      accounts = [],
-      creditCards = [];
+  List<_Row> loans = [], payments = [], accounts = [], creditCards = [];
   final search = TextEditingController();
   bool loading = true, saving = false;
   String? error;
   String filter = 'pending';
   int requestId = 0;
+
   @override
   void initState() {
     super.initState();
@@ -72,7 +72,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
         throw StateError('Debes iniciar sesión nuevamente.');
       }
       final data = await loadReceivableLoanData(user.id);
-      final accountRows = <Map<String, dynamic>>[];
+      final accountRows = <_Row>[];
       for (var offset = 0; ; offset += 500) {
         final result = await supabase
             .from('accounts')
@@ -80,13 +80,13 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
             .eq('user_id', user.id)
             .order('id')
             .range(offset, offset + 499);
-        final page = List<Map<String, dynamic>>.from(result);
+        final page = List.of(result.map((e) => _Row.from(e)));
         accountRows.addAll(page);
         if (page.length < 500) {
           break;
         }
       }
-      final cardRows = <Map<String, dynamic>>[];
+      final cardRows = <_Row>[];
       for (var offset = 0; ; offset += 500) {
         final result = await supabase
             .from('credit_cards')
@@ -94,7 +94,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
             .eq('user_id', user.id)
             .order('id')
             .range(offset, offset + 499);
-        final page = List<Map<String, dynamic>>.from(result);
+        final page = List.of(result.map((e) => _Row.from(e)));
         cardRows.addAll(page);
         if (page.length < 500) {
           break;
@@ -135,7 +135,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
     }
     setState(() => saving = true);
     try {
-      final data = await showDialog<Map<String, dynamic>>(
+      final data = await showDialog<_Row>(
         context: context,
         builder: (_) => ReceivableLoanFormDialog(
           accounts: accounts,
@@ -168,8 +168,9 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
         } catch (_) {
           id = null;
         }
-        if (mounted)
+        if (mounted) {
           await attachFinancialReceipt(context, receipt, user.id, table, id);
+        }
       }
       if (!mounted) {
         return;
@@ -187,7 +188,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
     }
   }
 
-  Future<void> collect(Map<String, dynamic> loan) async {
+  Future<void> collect(_Row loan) async {
     if (loading || saving || loan['is_voided'] == true) {
       return;
     }
@@ -196,20 +197,14 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
       message('Debes iniciar sesión nuevamente.');
       return;
     }
-    final available = accounts
-        .where(
-          (a) => a['is_active'] == true && a['currency'] == loan['currency'],
-        )
-        .toList();
+    final available = accounts.where((a) => a['is_active'] == true).toList();
     if (available.isEmpty) {
-      message(
-        'Necesitas una cuenta activa en ${loan['currency']} para recibir el cobro.',
-      );
+      message('Necesitas una cuenta activa para recibir el cobro.');
       return;
     }
     setState(() => saving = true);
     try {
-      final data = await showDialog<Map<String, dynamic>>(
+      final data = await showDialog<_Row>(
         context: context,
         builder: (_) => ReceivableLoanPaymentDialog(
           loan: loan,
@@ -226,7 +221,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
         'register_receivable_loan_payment',
         params: data,
       );
-      if (mounted)
+      if (mounted) {
         await attachFinancialReceipt(
           context,
           receipt,
@@ -234,6 +229,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
           'receivable_loan_payments',
           saved,
         );
+      }
       if (!mounted) {
         return;
       }
@@ -250,10 +246,64 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
     }
   }
 
-  Future<void> voidRecord({
-    Map<String, dynamic>? loan,
-    Map<String, dynamic>? payment,
-  }) async {
+  Future<void> editPayment(_Row loan, _Row payment) async {
+    if (loading ||
+        saving ||
+        loan['is_voided'] == true ||
+        payment['is_voided'] == true) {
+      return;
+    }
+    final user = supabase.auth.currentUser;
+    if (user == null) {
+      message('Debes iniciar sesión nuevamente.');
+      return;
+    }
+    final available = accounts.where((a) => a['is_active'] == true).toList();
+    if (available.isEmpty) {
+      message('Necesitas una cuenta activa para recibir el cobro.');
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      final cleanPayment = _Row.from(payment)..remove('_action');
+      final data = await showDialog<_Row>(
+        context: context,
+        builder: (_) => ReceivableLoanPaymentDialog(
+          loan: loan,
+          pendingCents: receivablePending(loan, payments),
+          accounts: available,
+          initialPayment: cleanPayment,
+        ),
+      );
+      if (data == null || !mounted) {
+        return;
+      }
+      checkSession(user.id);
+      data.remove(receiptDraftKey);
+      await supabase.rpc(
+        'edit_receivable_loan_payment',
+        params: {
+          'p_payment_id': cleanPayment['id'],
+          ...data,
+        },
+      );
+      if (!mounted) {
+        return;
+      }
+      message('Cobro actualizado.');
+      await loadData();
+    } on PostgrestException catch (e) {
+      message(e.message);
+    } catch (e) {
+      message('No se pudo actualizar: $e');
+    } finally {
+      if (mounted) {
+        setState(() => saving = false);
+      }
+    }
+  }
+
+  Future<void> voidRecord({_Row? loan, _Row? payment}) async {
     if (loading || saving) {
       return;
     }
@@ -270,7 +320,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
           payment != null
               ? 'Se retirará el capital y los intereses recibidos de la cuenta. El capital volverá a quedar pendiente.'
               : 'Se anula el registro por error. Se retira el descuento de la cuenta o el cargo vinculado en la tarjeta. '
-                    'No uses esta opción para registrar una deuda que no te pagaron.',
+              'No uses esta opción para registrar una deuda que no te pagaron.',
         ),
         actions: [
           TextButton(
@@ -325,7 +375,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
     }
   }
 
-  Future<void> deleteLoan(Map<String, dynamic> loan) async {
+  Future<void> deleteLoan(_Row loan) async {
     if (loading || saving) return;
     if (loan['is_voided'] != true) {
       message('Primero anula el préstamo antes de eliminarlo definitivamente.');
@@ -379,21 +429,21 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
     return 'Tarjeta no disponible';
   }
 
-  Future<void> history(Map<String, dynamic> loan) async {
+  Future<void> history(_Row loan) async {
     final rows =
-        payments
-            .where((p) => p['loan_id'].toString() == loan['id'].toString())
-            .toList()
-          ..sort(
+    payments
+        .where((p) => p['loan_id'].toString() == loan['id'].toString())
+        .toList()
+      ..sort(
             (a, b) => DateTime.parse(
-              b['payment_date'].toString(),
-            ).compareTo(DateTime.parse(a['payment_date'].toString())),
-          );
+          b['payment_date'].toString(),
+        ).compareTo(DateTime.parse(a['payment_date'].toString())),
+      );
     final currency = loan['currency'].toString();
     final uid = supabase.auth.currentUser?.id;
     Map<String, int>? counts;
     var filter = ReceiptFilter.all;
-    int countFor(Map<String, dynamic> row) =>
+    int countFor(_Row row) =>
         counts?['receivable_loan_payments/${row['id']}'] ?? 0;
     Future<void> refreshCounts() async {
       if (uid == null) return;
@@ -410,7 +460,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
 
     await refreshCounts();
     if (!mounted || supabase.auth.currentUser?.id != uid) return;
-    final selected = await showDialog<Map<String, dynamic>>(
+    final selected = await showDialog<_Row>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) => AlertDialog(
@@ -421,81 +471,106 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
             child: rows.isEmpty
                 ? const Center(child: Text('Todavía no registras cobros.'))
                 : ListView(
+              children: [
+                if (counts != null)
+                  CollapsibleFilters(
                     children: [
-                      if (counts != null)
-                        CollapsibleFilters(
-                          children: [
-                            ReceiptFilterField(
-                              value: filter,
-                              onChanged: (value) =>
-                                  update(() => filter = value),
-                            ),
-                          ],
-                        ),
-                      ...rows
-                          .where(
-                            (p) =>
-                                counts == null || filter.matches(countFor(p)),
-                          )
-                          .map((p) {
-                            final voided = p['is_voided'] == true;
-                            return Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      '${receivableDate(DateTime.parse(p['payment_date'].toString()).toLocal())}${voided ? ' · Anulado' : ''}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Capital: ${receivableMoney(moneyCents(p['principal_amount']), currency)}',
-                                    ),
-                                    Text(
-                                      'Intereses: ${receivableMoney(moneyCents(p['interest_amount']), currency)}',
-                                    ),
-                                    Text(
-                                      'Cuenta: ${accountName(p['account_id'])}',
-                                    ),
-                                    if ((p['reference']?.toString() ?? '')
-                                        .isNotEmpty)
-                                      SelectableText(
-                                        'Referencia: ${p['reference']}',
-                                      ),
-                                    MovementReceiptsButton(
-                                      table: 'receivable_loan_payments',
-                                      record: p,
-                                      count: countFor(p),
-                                      onClosed: () async {
-                                        await refreshCounts();
-                                        if (ctx.mounted) update(() {});
-                                      },
-                                    ),
-                                    if (voided)
-                                      Text('Motivo: ${p['void_reason']}'),
-                                    if (!voided)
-                                      Align(
-                                        alignment: Alignment.centerRight,
-                                        child: TextButton.icon(
-                                          onPressed: () =>
-                                              Navigator.pop(ctx, p),
-                                          icon: const Icon(
-                                            Icons.cancel_outlined,
-                                          ),
-                                          label: const Text('Anular cobro'),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }),
+                      ReceiptFilterField(
+                        value: filter,
+                        onChanged: (value) =>
+                            update(() => filter = value),
+                      ),
                     ],
                   ),
+                ...rows
+                    .where(
+                      (p) =>
+                  counts == null || filter.matches(countFor(p)),
+                )
+                    .map((p) {
+                  final voided = p['is_voided'] == true;
+                  final payCurrency =
+                  (p['currency']?.toString() ?? '').isEmpty
+                      ? currency
+                      : p['currency'].toString();
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment:
+                        CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            '${receivableDate(DateTime.parse(p['payment_date'].toString()).toLocal())}${voided ? ' · Anulado' : ''}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Capital abonado: ${receivableMoney(moneyCents(p['principal_amount']), payCurrency)}',
+                          ),
+                          if (p['applied_principal_amount'] != null)
+                            Text(
+                              'Aplicado al préstamo: ${receivableMoney(moneyCents(p['applied_principal_amount']), currency)}',
+                            ),
+                          Text(
+                            'Intereses: ${receivableMoney(moneyCents(p['interest_amount']), payCurrency)}',
+                          ),
+                          if (p['exchange_rate'] != null)
+                            Text('Tasa: ${p['exchange_rate']}'),
+                          Text(
+                            'Cuenta: ${accountName(p['account_id'])}',
+                          ),
+                          if ((p['reference']?.toString() ?? '')
+                              .isNotEmpty)
+                            SelectableText(
+                              'Referencia: ${p['reference']}',
+                            ),
+                          MovementReceiptsButton(
+                            table: 'receivable_loan_payments',
+                            record: p,
+                            count: countFor(p),
+                            onClosed: () async {
+                              await refreshCounts();
+                              if (ctx.mounted) update(() {});
+                            },
+                          ),
+                          if (voided)
+                            Text('Motivo: ${p['void_reason']}'),
+                          if (!voided)
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => Navigator.pop(ctx, {
+                                    ...p,
+                                    '_action': 'edit',
+                                  }),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                  ),
+                                  label: const Text('Editar'),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () => Navigator.pop(ctx, {
+                                    ...p,
+                                    '_action': 'void',
+                                  }),
+                                  icon: const Icon(
+                                    Icons.cancel_outlined,
+                                  ),
+                                  label: const Text('Anular cobro'),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -507,11 +582,16 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
       ),
     );
     if (selected != null && mounted) {
-      await voidRecord(payment: selected);
+      final action = selected['_action']?.toString();
+      if (action == 'edit') {
+        await editPayment(loan, selected);
+      } else if (action == 'void') {
+        await voidRecord(payment: selected);
+      }
     }
   }
 
-  Widget loanCard(Map<String, dynamic> loan) {
+  Widget loanCard(_Row loan) {
     final currency = loan['currency'].toString();
     final pending = receivablePending(loan, payments);
     final original = moneyCents(loan['principal_amount']);
@@ -526,8 +606,8 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
         : appDueColor(DateTime.tryParse('${loan['due_date']}'));
     final due = DateTime.tryParse('${loan['due_date']}');
     final hasPayments = payments.any(
-      (p) =>
-          p['loan_id'].toString() == loan['id'].toString() &&
+          (p) =>
+      p['loan_id'].toString() == loan['id'].toString() &&
           p['is_voided'] != true,
     );
     return Card(
@@ -622,11 +702,17 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
               'Fecha: ${receivableDate(DateTime.parse(loan['loan_date'].toString()).toLocal())}',
             ),
             if (due != null) Text('Vence: ${receivableDate(due)}'),
+            if (loan['exchange_rate'] != null)
+              Text('Tasa configurada: ${loan['exchange_rate']}'),
             Text(
               loan['is_historical'] == true
                   ? 'Préstamo anterior · sin cargo nuevo'
+                  : loan['is_sale_receivable'] == true
+                  ? 'Venta / cobro pendiente · sin salida de cuenta'
                   : loan['credit_card_id'] != null
                   ? 'Origen: crédito · ${creditCardName(loan['credit_card_id'])}'
+                  : loan['account_id'] == null
+                  ? 'Sin cuenta de origen'
                   : 'Origen: cuenta / débito · ${accountName(loan['account_id'])}',
               style: TextStyle(color: appMuted, fontSize: 14),
             ),
@@ -676,36 +762,36 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
   Widget build(BuildContext context) {
     final query = search.text.trim().toLowerCase();
     final visible =
-        loans.where((l) {
-          if (query.isNotEmpty &&
-              !'${l['borrower_name']} ${l['description'] ?? ''}'
-                  .toLowerCase()
-                  .contains(query)) {
-            return false;
-          }
-          final voided = l['is_voided'] == true;
-          if (filter == 'voided') {
-            return voided;
-          }
-          if (voided) {
-            return false;
-          }
-          final pending = receivablePending(l, payments);
-          if (filter == 'pending') {
-            return pending > 0;
-          }
-          if (filter == 'paid') {
-            return pending == 0;
-          }
-          if (filter == 'overdue') {
-            return receivableOverdue(l, pending, DateTime.now());
-          }
-          return true;
-        }).toList()..sort(
+    loans.where((l) {
+      if (query.isNotEmpty &&
+          !'${l['borrower_name']} ${l['description'] ?? ''}'
+              .toLowerCase()
+              .contains(query)) {
+        return false;
+      }
+      final voided = l['is_voided'] == true;
+      if (filter == 'voided') {
+        return voided;
+      }
+      if (voided) {
+        return false;
+      }
+      final pending = receivablePending(l, payments);
+      if (filter == 'pending') {
+        return pending > 0;
+      }
+      if (filter == 'paid') {
+        return pending == 0;
+      }
+      if (filter == 'overdue') {
+        return receivableOverdue(l, pending, DateTime.now());
+      }
+      return true;
+    }).toList()..sort(
           (a, b) => a['borrower_name'].toString().toLowerCase().compareTo(
-            b['borrower_name'].toString().toLowerCase(),
-          ),
-        );
+        b['borrower_name'].toString().toLowerCase(),
+      ),
+    );
     return GuideScope(
       topic: 'receivables',
       ready: !loading && error == null,
@@ -726,134 +812,134 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
         ),
         bottomNavigationBar: compactLayout(context)
             ? GuideAnchor(
-                id: 'add',
-                child: CompactActionBar(
-                  label: saving ? 'Guardando...' : 'Dinero que presté',
-                  onPressed: loading || saving || error != null
-                      ? null
-                      : createLoan,
-                ),
-              )
+          id: 'add',
+          child: CompactActionBar(
+            label: saving ? 'Guardando...' : 'Dinero que presté',
+            onPressed: loading || saving || error != null
+                ? null
+                : createLoan,
+          ),
+        )
             : null,
         floatingActionButton: compactLayout(context)
             ? null
             : GuideAnchor(
-                id: 'add',
-                child: FloatingActionButton.extended(
-                  onPressed: loading || saving || error != null
-                      ? null
-                      : createLoan,
-                  icon: const Icon(Icons.add),
-                  label: Text(saving ? 'Guardando...' : 'Dinero que presté'),
-                ),
-              ),
+          id: 'add',
+          child: FloatingActionButton.extended(
+            onPressed: loading || saving || error != null
+                ? null
+                : createLoan,
+            icon: const Icon(Icons.add),
+            label: Text(saving ? 'Guardando...' : 'Dinero que presté'),
+          ),
+        ),
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : error != null
             ? Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('No se pudieron cargar los préstamos.'),
+                SelectableText(error!),
+                TextButton(
+                  onPressed: loadData,
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          ),
+        )
+            : Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1050),
+            child: RefreshIndicator(
+              onRefresh: loadData,
+              child: ListView(
+                physics: const ClampingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  compactLayout(context) ? 24 : 110,
+                ),
+                children: [
+                  GuideAnchor(
+                    id: 'summary',
+                    child: ReceivableLoansSummary(
+                      loans: loans,
+                      payments: payments,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  CollapsibleFilters(
                     children: [
-                      const Text('No se pudieron cargar los préstamos.'),
-                      SelectableText(error!),
-                      TextButton(
-                        onPressed: loadData,
-                        child: const Text('Reintentar'),
+                      GuideAnchor(
+                        id: 'search',
+                        child: TextField(
+                          controller: search,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Buscar persona o descripción',
+                            prefixIcon: Icon(Icons.search),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: filter,
+                        decoration: const InputDecoration(
+                          labelText: 'Mostrar',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'pending',
+                            child: Text('Pendientes'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'overdue',
+                            child: Text('Vencidos'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'paid',
+                            child: Text('Capital recuperado'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'all',
+                            child: Text('Todos los vigentes'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'voided',
+                            child: Text('Anulados'),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() => filter = v);
+                          }
+                        },
                       ),
                     ],
                   ),
-                ),
-              )
-            : Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1050),
-                  child: RefreshIndicator(
-                    onRefresh: loadData,
-                    child: ListView(
-                      physics: const ClampingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
+                  const SizedBox(height: 16),
+                  if (visible.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(30),
+                      child: Text(
+                        'No hay préstamos para este filtro.',
+                        textAlign: TextAlign.center,
                       ),
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        16,
-                        16,
-                        compactLayout(context) ? 24 : 110,
-                      ),
-                      children: [
-                        GuideAnchor(
-                          id: 'summary',
-                          child: ReceivableLoansSummary(
-                            loans: loans,
-                            payments: payments,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        CollapsibleFilters(
-                          children: [
-                            GuideAnchor(
-                              id: 'search',
-                              child: TextField(
-                                controller: search,
-                                onChanged: (_) => setState(() {}),
-                                decoration: const InputDecoration(
-                                  labelText: 'Buscar persona o descripción',
-                                  prefixIcon: Icon(Icons.search),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            DropdownButtonFormField<String>(
-                              initialValue: filter,
-                              decoration: const InputDecoration(
-                                labelText: 'Mostrar',
-                              ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'pending',
-                                  child: Text('Pendientes'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'overdue',
-                                  child: Text('Vencidos'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'paid',
-                                  child: Text('Capital recuperado'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'all',
-                                  child: Text('Todos los vigentes'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'voided',
-                                  child: Text('Anulados'),
-                                ),
-                              ],
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setState(() => filter = v);
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        if (visible.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(30),
-                            child: Text(
-                              'No hay préstamos para este filtro.',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ...visible.map(loanCard),
-                      ],
                     ),
-                  ),
-                ),
+                  ...visible.map(loanCard),
+                ],
               ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -861,7 +947,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
 
 class DeleteReceivableLoanDialog extends StatefulWidget {
   const DeleteReceivableLoanDialog({super.key, required this.loan});
-  final Map<String, dynamic> loan;
+  final _Row loan;
   @override
   State<DeleteReceivableLoanDialog> createState() =>
       _DeleteReceivableLoanDialogState();

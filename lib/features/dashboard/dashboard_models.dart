@@ -84,6 +84,8 @@ class DashboardOverview {
   final categoryStyles = <String, DashboardRecord>{};
   List<CardSpending> cardSpending = const [];
   List<DashboardRecord> transactions = const [];
+  List<DashboardRecord> debts = const [];
+  List<DashboardRecord> debtPayments = const [];
   List<DashboardRecord> creditCards = const [];
   List<DashboardRecord> creditCardTransactions = const [];
   final Map<String, List<TotalPart>> totalParts = {};

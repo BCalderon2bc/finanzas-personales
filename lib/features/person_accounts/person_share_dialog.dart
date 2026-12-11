@@ -75,11 +75,12 @@ class _PersonShareDialogState extends State<PersonShareDialog> {
       if (!mounted) return;
       Navigator.pop(context);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           error = '$e';
           busy = false;
         });
+      }
     }
   }
 
@@ -122,6 +123,7 @@ class _PersonShareDialogState extends State<PersonShareDialog> {
                   labelText: 'Correo en Mi Billete',
                 ),
               ),
+              const SizedBox(height: 6),
               if (share != null)
                 Text(
                   share!['member_id'] == null
@@ -132,7 +134,9 @@ class _PersonShareDialogState extends State<PersonShareDialog> {
                 const Text(
                   'La invitación aparecerá en la app de la otra persona.',
                 ),
-              const Text('Siempre puede ver el saldo y el historial.'),
+              const Text(
+                'Siempre puede ver el saldo y el historial, y gestionar notas y adjuntos.',
+              ),
               CheckboxListTile(
                 title: const Text('Agregar movimientos'),
                 value: add,

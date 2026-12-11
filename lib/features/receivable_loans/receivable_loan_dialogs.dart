@@ -4,10 +4,15 @@ import '../person_accounts/receipt_draft_field.dart';
 import 'package:flutter/material.dart';
 import '../../data/receivable_loan_logic.dart';
 
+typedef _Row = Map<String, dynamic>;
+typedef _StringKey = String;
+
 String receivableDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
 String receivableTimestamp(DateTime date) =>
     DateTime(date.year, date.month, date.day, 12).toUtc().toIso8601String();
+
 String? receivableAmountValidator(String? value) {
   final text = (value ?? '').trim();
   final amount = double.tryParse(text.replaceAll(',', '.'));
@@ -19,8 +24,26 @@ String? receivableAmountValidator(String? value) {
       : 'Usa máximo seis decimales, sin separadores de miles';
 }
 
+String? receivableRateValidator(String? value) {
+  final text = (value ?? '').trim();
+  if (text.isEmpty) return null;
+  final rate = double.tryParse(text.replaceAll(',', '.'));
+  if (rate == null || !rate.isFinite || rate <= 0 || rate > 1000000) {
+    return 'Introduce una tasa positiva válida';
+  }
+  return RegExp(r'^\d+([.,]\d{1,6})?$').hasMatch(text)
+      ? null
+      : 'Usa máximo seis decimales, sin separadores de miles';
+}
+
 double receivableNumber(TextEditingController controller) =>
     double.parse(controller.text.trim().replaceAll(',', '.'));
+
+String _formatEditableAmount(int cents) {
+  final value = cents / moneyScale;
+  final fixed = value.toStringAsFixed(6);
+  return fixed.replaceFirst(RegExp(r'\.?0+$'), '');
+}
 
 class ReceivableLoanFormDialog extends StatefulWidget {
   const ReceivableLoanFormDialog({
@@ -28,7 +51,7 @@ class ReceivableLoanFormDialog extends StatefulWidget {
     required this.accounts,
     required this.creditCards,
   });
-  final List<Map<String, dynamic>> accounts, creditCards;
+  final List<_Row> accounts, creditCards;
   @override
   State<ReceivableLoanFormDialog> createState() =>
       _ReceivableLoanFormDialogState();
@@ -37,18 +60,23 @@ class ReceivableLoanFormDialog extends StatefulWidget {
 class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
   final _receipt = ReceiptDraft();
   final formKey = GlobalKey<FormState>();
-  final borrower = TextEditingController(), amount = TextEditingController();
-  final description = TextEditingController(),
+  final borrower = TextEditingController(),
+      amount = TextEditingController(),
+      exchangeRate = TextEditingController(),
+      description = TextEditingController(),
       reference = TextEditingController();
   String currency = 'NIO';
   String? sourceId;
   bool historical = false;
+  bool pendingSale = false;
   DateTime date = DateTime.now();
   DateTime? due;
+
   @override
   void dispose() {
     borrower.dispose();
     amount.dispose();
+    exchangeRate.dispose();
     description.dispose();
     reference.dispose();
     super.dispose();
@@ -59,18 +87,25 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
     if (!formKey.currentState!.validate()) {
       return;
     }
-    Navigator.pop(context, <String, dynamic>{
+    final rateText = exchangeRate.text.trim();
+    final rate = rateText.isEmpty ? null : receivableNumber(exchangeRate);
+    final noAccountDeduction = historical || pendingSale;
+    Navigator.pop(context, <_StringKey, dynamic>{
       ..._receipt.fields,
       'p_borrower_name': borrower.text.trim(),
       'p_principal_amount': receivableNumber(amount),
       'p_currency': currency,
-      'p_account_id': !historical && sourceId?.startsWith('account:') == true
+      'p_exchange_rate': rate,
+      'p_account_id':
+      !noAccountDeduction && sourceId?.startsWith('account:') == true
           ? sourceId!.substring(8)
           : null,
-      'p_credit_card_id': !historical && sourceId?.startsWith('credit:') == true
+      'p_credit_card_id':
+      !noAccountDeduction && sourceId?.startsWith('credit:') == true
           ? sourceId!.substring(7)
           : null,
       'p_is_historical': historical,
+      'p_is_sale_receivable': pendingSale,
       'p_loan_date': receivableTimestamp(date),
       'p_due_date': due == null
           ? null
@@ -85,14 +120,15 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
     final available = widget.accounts
         .where((a) => a['is_active'] == true && a['currency'] == currency)
         .toList();
-    final sources = <String, String>{
+    final sources = <_StringKey, String>{
       for (final a in available)
         'account:${a['id']}': 'Cuenta / débito · ${a['name']} ($currency)',
       for (final c in widget.creditCards.where((c) => c['is_active'] == true))
         'credit:${c['id']}':
-            'Crédito · ${c['name']}${(c['card_reference']?.toString() ?? '').isEmpty ? '' : ' · ${c['card_reference']}'}',
+        'Crédito · ${c['name']}${(c['card_reference']?.toString() ?? '').isEmpty ? '' : ' · ${c['card_reference']}'}',
     };
     final creditSource = sourceId?.startsWith('credit:') == true;
+    final noAccountDeduction = historical || pendingSale;
     return AlertDialog(
       title: const Text('Dinero que presté'),
       content: SizedBox(
@@ -109,12 +145,27 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                   textCapitalization: TextCapitalization.words,
                   autofocus: true,
                   decoration: const InputDecoration(
-                    labelText: 'Persona a quien prestaste',
+                    labelText: 'Persona o cliente que te debe',
                   ),
                   validator: (v) =>
-                      (v ?? '').trim().isEmpty ? 'Escribe el nombre' : null,
+                  (v ?? '').trim().isEmpty ? 'Escribe el nombre' : null,
                 ),
                 const SizedBox(height: 12),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: pendingSale,
+                  title: const Text('Venta / cobro pendiente sin salida de caja'),
+                  subtitle: const Text(
+                    'No descuenta saldo de tus cuentas ni crea cargos en tarjeta.',
+                  ),
+                  onChanged: (v) => setState(() {
+                    pendingSale = v;
+                    if (v) {
+                      historical = false;
+                      sourceId = null;
+                    }
+                  }),
+                ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   value: historical,
@@ -122,7 +173,13 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                   subtitle: const Text(
                     'No descuenta cuentas ni crea cargos nuevos de tarjeta.',
                   ),
-                  onChanged: (v) => setState(() => historical = v),
+                  onChanged: (v) => setState(() {
+                    historical = v;
+                    if (v) {
+                      pendingSale = false;
+                      sourceId = null;
+                    }
+                  }),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -146,6 +203,20 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  controller: exchangeRate,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: receivableRateValidator,
+                  decoration: const InputDecoration(
+                    labelText: 'Tasa de cambio (C\$ por \$ 1, opcional)',
+                    helperText:
+                    'Se tomará como tasa inicial al abonar en otra moneda.',
+                    helperMaxLines: 2,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
                   controller: amount,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -153,9 +224,13 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                   decoration: InputDecoration(
                     labelText: historical
                         ? 'Capital que todavía te deben'
+                        : pendingSale
+                        ? 'Monto pendiente por cobrar'
                         : 'Capital prestado',
                     helperText: historical
                         ? 'Registra solo lo pendiente al comenzar este historial.'
+                        : pendingSale
+                        ? 'Queda por cobrar sin descontar ninguna cuenta.'
                         : creditSource
                         ? 'Se crea un cargo vinculado en tu tarjeta, en la moneda seleccionada.'
                         : 'Sale de tu cuenta, sin contarse como gasto.',
@@ -171,7 +246,7 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                         : null;
                   },
                 ),
-                if (!historical) ...[
+                if (!noAccountDeduction) ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     key: ValueKey('source-$currency'),
@@ -183,13 +258,13 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     items: sources.entries
                         .map(
                           (e) => DropdownMenuItem(
-                            value: e.key,
-                            child: Text(
-                              e.value,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
+                        value: e.key,
+                        child: Text(
+                          e.value,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
                         .toList(),
                     validator: (v) => v == null || !sources.containsKey(v)
                         ? 'Selecciona una cuenta o tarjeta activa'
@@ -203,7 +278,7 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     ),
                   if (creditSource)
                     Padding(
-                      padding: EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         'No registres otra compra manual por este mismo préstamo. El cargo se crea al guardar.',
                         style: TextStyle(color: appMuted, fontSize: 14),
@@ -288,10 +363,12 @@ class ReceivableLoanPaymentDialog extends StatefulWidget {
     required this.loan,
     required this.pendingCents,
     required this.accounts,
+    this.initialPayment,
   });
-  final Map<String, dynamic> loan;
+  final _Row loan;
   final int pendingCents;
-  final List<Map<String, dynamic>> accounts;
+  final List<_Row> accounts;
+  final _Row? initialPayment;
   @override
   State<ReceivableLoanPaymentDialog> createState() =>
       _ReceivableLoanPaymentDialogState();
@@ -302,40 +379,144 @@ class _ReceivableLoanPaymentDialogState
   final _receipt = ReceiptDraft();
   final formKey = GlobalKey<FormState>();
   final capital = TextEditingController(text: '0.00'),
-      interest = TextEditingController(text: '0.00');
-  final reference = TextEditingController();
+      interest = TextEditingController(text: '0.00'),
+      rateController = TextEditingController(),
+      reference = TextEditingController();
   String? accountId;
   DateTime date = DateTime.now();
   String? error;
+
+  bool get isEditing => widget.initialPayment != null;
+
+  int get maxAllowedPendingCents {
+    final existing = widget.initialPayment;
+    if (existing == null) return widget.pendingCents;
+    final currentApplied = moneyCents(
+      existing['applied_principal_amount'] ?? existing['principal_amount'],
+    );
+    return widget.pendingCents + currentApplied;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.initialPayment;
+    if (existing != null) {
+      accountId = existing['account_id']?.toString();
+      capital.text = _formatEditableAmount(
+        moneyCents(existing['principal_amount']),
+      );
+      interest.text = _formatEditableAmount(
+        moneyCents(existing['interest_amount']),
+      );
+      final payRate = receivableRate(
+        existing['exchange_rate'] ?? widget.loan['exchange_rate'],
+      );
+      if (payRate != null) {
+        rateController.text = payRate.toString();
+      }
+      final parsedDate = DateTime.tryParse('${existing['payment_date']}');
+      if (parsedDate != null) {
+        date = parsedDate.toLocal();
+      }
+      reference.text = (existing['reference']?.toString() ?? '');
+    } else {
+      final initialRate = receivableRate(widget.loan['exchange_rate']);
+      if (initialRate != null) {
+        rateController.text = initialRate.toString();
+      }
+      if (widget.accounts.isNotEmpty) {
+        accountId = widget.accounts.first['id'].toString();
+      }
+    }
+  }
+
   @override
   void dispose() {
     capital.dispose();
     interest.dispose();
+    rateController.dispose();
     reference.dispose();
     super.dispose();
   }
 
+  _Row? get selectedAccount {
+    for (final a in widget.accounts) {
+      if (a['id'].toString() == accountId) return a;
+    }
+    return null;
+  }
+
+  String get loanCurrency => widget.loan['currency'].toString();
+
+  String get accountCurrency =>
+      selectedAccount?['currency']?.toString() ?? loanCurrency;
+
+  bool get needsRate => accountCurrency != loanCurrency;
+
+  double? get activeRate {
+    if (!needsRate) return null;
+    return receivableRate(rateController.text);
+  }
+
+  /// Capital descontado del préstamo (en moneda del préstamo).
+  int? get appliedPrincipalCents {
+    final cap = double.tryParse(capital.text.trim().replaceAll(',', '.'));
+    if (cap == null || !cap.isFinite || cap < 0) return null;
+    final capCents = (cap * moneyScale).round();
+    if (!needsRate) return capCents;
+    final rate = activeRate;
+    if (rate == null) return null;
+    return convertReceivableCents(capCents, accountCurrency, loanCurrency, rate);
+  }
+
   void save() {
     if (_receipt.picking) return;
+    setState(() => error = null);
     if (!formKey.currentState!.validate()) {
       return;
     }
     final principal = receivableNumber(capital),
         fees = receivableNumber(interest);
-    if ((principal * moneyScale).round() > widget.pendingCents) {
-      setState(() => error = 'El capital cobrado supera lo pendiente.');
+    final appliedCents = appliedPrincipalCents;
+    if (appliedCents == null) {
+      setState(() => error = 'Ingresa una tasa de cambio válida.');
+      return;
+    }
+    if (appliedCents > maxAllowedPendingCents) {
+      setState(
+            () => error = 'El capital abonado supera lo pendiente del préstamo.',
+      );
       return;
     }
     if (principal + fees <= 0) {
       setState(() => error = 'El total debe ser mayor que cero.');
       return;
     }
-    Navigator.pop(context, <String, dynamic>{
+    final appliedPrincipal = appliedCents / moneyScale;
+    final rate = needsRate ? activeRate : null;
+    final accountPrincipal = needsRate ? principal : appliedPrincipal;
+    final accountInterest = needsRate && rate != null
+        ? (convertReceivableCents(
+      (fees * moneyScale).round(),
+      loanCurrency,
+      accountCurrency,
+      rate,
+    ) ??
+        (fees * moneyScale).round()) /
+        moneyScale
+        : fees;
+    Navigator.pop(context, <_StringKey, dynamic>{
       ..._receipt.fields,
       'p_loan_id': widget.loan['id'],
       'p_account_id': accountId,
+      'p_currency': accountCurrency,
+      'p_loan_currency': loanCurrency,
+      'p_exchange_rate': rate,
+      'p_applied_principal_amount': appliedPrincipal,
       'p_principal_amount': principal,
       'p_interest_amount': fees,
+      'p_account_amount': accountPrincipal + accountInterest,
       'p_payment_date': receivableTimestamp(date),
       'p_reference': reference.text.trim(),
     });
@@ -343,13 +524,15 @@ class _ReceivableLoanPaymentDialogState
 
   @override
   Widget build(BuildContext context) {
-    final currency = widget.loan['currency'].toString();
     final loanDate = DateTime.parse(
       widget.loan['loan_date'].toString(),
     ).toLocal();
     final firstDate = DateTime(loanDate.year, loanDate.month, loanDate.day);
+    final applied = appliedPrincipalCents;
     return AlertDialog(
-      title: const Text('Registrar dinero recibido'),
+      title: Text(
+        isEditing ? 'Editar cobro recibido' : 'Registrar dinero recibido',
+      ),
       content: SizedBox(
         width: 430,
         child: SingleChildScrollView(
@@ -365,38 +548,7 @@ class _ReceivableLoanPaymentDialogState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Capital pendiente: ${receivableMoney(widget.pendingCents, currency)}',
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: capital,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  validator: receivableAmountValidator,
-                  decoration: InputDecoration(
-                    labelText: 'Capital devuelto ($currency)',
-                    helperText: 'No se cuenta como ingreso.',
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => setState(
-                    () => capital.text = (widget.pendingCents / moneyScale)
-                        .toStringAsFixed(6),
-                  ),
-                  child: const Text('Cobrar todo el capital pendiente'),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: interest,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  validator: receivableAmountValidator,
-                  decoration: InputDecoration(
-                    labelText: 'Intereses cobrados ($currency)',
-                    helperText: 'Sí se cuentan como ingreso.',
-                  ),
+                  'Capital pendiente: ${receivableMoney(widget.pendingCents, loanCurrency)}',
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -408,16 +560,97 @@ class _ReceivableLoanPaymentDialogState
                   items: widget.accounts
                       .map(
                         (a) => DropdownMenuItem(
-                          value: a['id'].toString(),
-                          child: Text(
-                            a['name'].toString(),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      )
+                      value: a['id'].toString(),
+                      child: Text(
+                        '${a['name']} (${a['currency']})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
                       .toList(),
                   validator: (v) => v == null ? 'Selecciona una cuenta' : null,
-                  onChanged: (v) => setState(() => accountId = v),
+                  onChanged: (v) => setState(() {
+                    accountId = v;
+                    error = null;
+                  }),
+                ),
+                if (needsRate) ...[
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: rateController,
+                    onChanged: (_) => setState(() => error = null),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Tasa de cambio (C\$ por \$ 1)',
+                      helperText:
+                      'Tomada del préstamo si la configuraste; puedes ajustarla.',
+                      helperMaxLines: 2,
+                    ),
+                    validator: (v) {
+                      final err = receivableRateValidator(v);
+                      if (err != null) return err;
+                      if ((v ?? '').trim().isEmpty) {
+                        return 'Requerida para convertir $accountCurrency a $loanCurrency';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: capital,
+                  onChanged: (_) => setState(() => error = null),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: receivableAmountValidator,
+                  decoration: InputDecoration(
+                    labelText: 'Capital devuelto ($accountCurrency)',
+                    helperText: 'No se cuenta como ingreso.',
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () {
+                      final targetCents = needsRate
+                          ? (convertReceivableCents(
+                        maxAllowedPendingCents,
+                        loanCurrency,
+                        accountCurrency,
+                        activeRate,
+                      ) ??
+                          maxAllowedPendingCents)
+                          : maxAllowedPendingCents;
+                      setState(() {
+                        capital.text = _formatEditableAmount(targetCents);
+                        error = null;
+                      });
+                    },
+                    child: const Text('Cobrar todo el capital pendiente'),
+                  ),
+                ),
+                if (needsRate && applied != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Descuenta del préstamo: ${receivableMoney(applied, loanCurrency)}',
+                      style: TextStyle(color: appMuted, fontSize: 13),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                TextFormField(
+                  controller: interest,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: receivableAmountValidator,
+                  decoration: InputDecoration(
+                    labelText: 'Intereses cobrados ($accountCurrency)',
+                    helperText: 'Sí se cuentan como ingreso.',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
@@ -458,12 +691,15 @@ class _ReceivableLoanPaymentDialogState
         ),
       ),
       actions: [
-        ReceiptDraftField(draft: _receipt),
+        if (!isEditing) ReceiptDraftField(draft: _receipt),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancelar'),
         ),
-        FilledButton(onPressed: save, child: const Text('Registrar cobro')),
+        FilledButton(
+          onPressed: save,
+          child: Text(isEditing ? 'Guardar cambios' : 'Registrar cobro'),
+        ),
       ],
     );
   }

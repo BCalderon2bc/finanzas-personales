@@ -14,6 +14,7 @@ import '../../utils/money.dart';
 import 'person_account_form_dialog.dart';
 import 'person_entry_dialog.dart';
 import 'person_entry_changes_dialog.dart';
+import 'person_note_dialog.dart';
 import 'person_share_dialog.dart';
 import 'person_receipts_dialog.dart';
 
@@ -29,19 +30,29 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
   late Map<String, dynamic> account;
   List<Map<String, dynamic>> entries = [];
   List<Map<String, dynamic>> closures = [];
+  List<Map<String, dynamic>> notes = [];
   bool loading = true, saving = false, showVoided = false;
   String? error, viewerId;
   Map<String, dynamic>? access;
+
   bool get isOwner => viewerId != null && account['user_id'] == viewerId;
   bool get canAdd => isOwner || access?['can_add'] == true;
+  bool get canManageNotes => account['is_active'] == true;
+
+  bool get hasAnyWritePermission =>
+      canAdd ||
+          access?['can_edit_own'] == true ||
+          access?['can_edit_all'] == true ||
+          canManageNotes;
+
   String get otherName => isOwner
       ? '${account['name']}'
       : '${access?['owner_email'] ?? 'Titular de la cuenta'}';
 
   bool canEdit(Map<String, dynamic> entry) =>
       isOwner ||
-      access?['can_edit_all'] == true ||
-      (access?['can_edit_own'] == true && entry['created_by'] == viewerId);
+          access?['can_edit_all'] == true ||
+          (access?['can_edit_own'] == true && entry['created_by'] == viewerId);
 
   Map<String, dynamic> fromViewer(Map<String, dynamic> entry) => isOwner
       ? entry
@@ -63,8 +74,9 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
   }
 
   void message(String s) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
+    }
   }
 
   ReceiptFilter receiptFilter = ReceiptFilter.all;
@@ -74,21 +86,25 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
   String receiptFolder(Map<String, dynamic> row) =>
       '${account['id']}/${row['id']}';
 
+  String noteAttachmentFolder(Map<String, dynamic> note) =>
+      '${account['id']}/note_${note['id']}';
+
   Future<void> refreshReceiptCounts() async {
     final request = ++receiptRequest;
     final uid = viewerId;
     if (uid == null) return;
     try {
-      final counts = await loadReceiptCounts(
-        uid,
-        'person-receipts',
-        entries.map(receiptFolder),
-      );
-      if (mounted && request == receiptRequest)
+      final counts = await loadReceiptCounts(uid, 'person-receipts', [
+        ...entries.map(receiptFolder),
+        ...notes.map(noteAttachmentFolder),
+      ]);
+      if (mounted && request == receiptRequest) {
         setState(() => receiptCounts = counts);
+      }
     } catch (_) {
-      if (mounted && request == receiptRequest)
+      if (mounted && request == receiptRequest) {
         setState(() => receiptCounts = null);
+      }
     }
   }
 
@@ -119,6 +135,12 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
           includeShared: true,
         ),
         personShares(uid, accountId: '${account['id']}'),
+        personRows(
+          'person_account_notes',
+          uid,
+          accountId: '${account['id']}',
+          includeShared: true,
+        ),
       ]);
       checkPersonSession(uid);
       if (!mounted || req != requestId) return;
@@ -128,27 +150,38 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         return byDate != 0
             ? byDate
             : '${b['created_at']}:${b['id']}'.compareTo(
-                '${a['created_at']}:${a['id']}',
-              );
+          '${a['created_at']}:${a['id']}',
+        );
       });
+      final noteRows = List<Map<String, dynamic>>.from(results[4] as List)
+        ..sort((a, b) {
+          final aPin = a['is_pinned'] == true ? 1 : 0;
+          final bPin = b['is_pinned'] == true ? 1 : 0;
+          if (aPin != bPin) return bPin - aPin;
+          return '${b['updated_at'] ?? b['created_at']}'.compareTo(
+            '${a['updated_at'] ?? a['created_at']}',
+          );
+        });
       personAccountBalance(rows);
       setState(() {
         viewerId = uid;
         account = Map<String, dynamic>.from(results[0] as Map);
-        access = (results[3] as List<Map<String, dynamic>>).firstOrNull;
+        access = List<Map<String, dynamic>>.from(results[3] as List).firstOrNull;
         entries = rows;
         closures = List<Map<String, dynamic>>.from(
           results[2] as List,
         )..sort((a, b) => '${b['until_date']}'.compareTo('${a['until_date']}'));
+        notes = noteRows;
         loading = false;
       });
       await refreshReceiptCounts();
     } catch (e) {
-      if (mounted && req == requestId)
+      if (mounted && req == requestId) {
         setState(() {
           error = '$e';
           loading = false;
         });
+      }
     }
   }
 
@@ -163,6 +196,108 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
     } finally {
       if (mounted) setState(() => saving = false);
     }
+  }
+
+  Future<void> editNote([Map<String, dynamic>? note]) => run((uid) async {
+    if (!canManageNotes) return;
+    final draft = await showDialog<PersonNoteDraft>(
+      context: context,
+      builder: (_) => PersonNoteDialog(
+        note: note,
+        accountId: '${account['id']}',
+        canEdit: canManageNotes,
+      ),
+    );
+    if (draft == null || !mounted) return;
+    checkPersonSession(uid);
+    if (note == null) {
+      final accountId = '${account['id']}';
+      final insert = supabase.from('person_account_notes').insert({
+        ...draft.values,
+        'person_account_id': accountId,
+        'user_id': account['user_id'],
+        'created_by': uid,
+      });
+      final attachment = draft.attachment;
+      if (attachment == null) {
+        await insert;
+        message('Nota agregada.');
+      } else {
+        final saved = await insert.select('id').single();
+        if (!mounted) return;
+        final uploaded = await uploadSavedReceipt(
+          context,
+          receipt: attachment,
+          uid: uid,
+          folder: '$accountId/note_${saved['id']}',
+          person: true,
+        );
+        message(
+          uploaded
+              ? 'Nota y archivo adjunto guardados.'
+              : 'Nota agregada.',
+        );
+      }
+    } else {
+      await supabase
+          .from('person_account_notes')
+          .update({
+        ...draft.values,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      })
+          .eq('id', note['id'])
+          .eq('person_account_id', account['id'])
+          .select('id')
+          .single();
+      message('Nota actualizada.');
+    }
+  });
+
+  Future<void> deleteNote(Map<String, dynamic> note) => run((uid) async {
+    if (!canManageNotes) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Eliminar nota'),
+        content: const Text(
+          'Esta nota se eliminará de la cuenta compartida para ambos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(c).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    checkPersonSession(uid);
+    await supabase
+        .from('person_account_notes')
+        .delete()
+        .eq('id', note['id'])
+        .eq('person_account_id', account['id']);
+    message('Nota eliminada.');
+  });
+
+  Future<void> openNoteAttachments(Map<String, dynamic> note) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => PersonReceiptsDialog(
+        accountId: '${account['id']}',
+        entryId: 'note_${note['id']}',
+        canAdd: canManageNotes,
+        canRemove: canManageNotes,
+      ),
+    );
+    if (mounted) await refreshReceiptCounts();
   }
 
   Future<void> deleteAccount() async {
@@ -188,10 +323,10 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
     try {
       final preview = Map<String, dynamic>.from(
         await supabase.rpc(
-              'person_account_delete_preview',
-              params: {'p_account_id': id},
-            )
-            as Map,
+          'person_account_delete_preview',
+          params: {'p_account_id': id},
+        )
+        as Map,
       );
       checkPersonSession(uid);
       if (!mounted) return;
@@ -220,7 +355,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                     const SizedBox(height: 8),
                     Text(
                       'Se borrarán la cuenta, sus ${preview['entry_count']} movimientos (incluidos los anulados) '
-                      'y sus ${preview['closure_count']} cierres acordados.',
+                          'y sus ${preview['closure_count']} cierres acordados.',
                     ),
                     const SizedBox(height: 8),
                     const Text(
@@ -272,8 +407,6 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
       checkPersonSession(uid);
       finish();
     } catch (e) {
-      // Si se perdió la respuesta del servidor, verificar antes de mostrar un
-      // fallo de una cuenta que realmente ya fue eliminada.
       if (requested && supabase.auth.currentUser?.id == uid) {
         try {
           final existing = await supabase
@@ -287,9 +420,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
             finish();
             return;
           }
-        } catch (_) {
-          /* Se podrá actualizar o volver a intentar. */
-        }
+        } catch (_) {}
       }
       message('No se pudo eliminar: $e');
     } finally {
@@ -312,6 +443,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         .select('id')
         .single();
   });
+
   Future<void> toggle() => run((uid) async {
     final active = account['is_active'] != true;
     final confirm = await showDialog<bool>(
@@ -345,16 +477,16 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         .select('id')
         .single();
   });
+
   Future<void> editEntry([Map<String, dynamic>? entry]) => run((uid) async {
     if (account['is_active'] != true ||
-        (entry == null ? !canAdd : !canEdit(entry)))
+        (entry == null ? !canAdd : !canEdit(entry))) {
       return;
+    }
     ExchangeRate? defaultRate;
     try {
       defaultRate = (await loadFinancialSettings())?.rate;
-    } catch (_) {
-      /* La tasa puede introducirse manualmente en el formulario. */
-    }
+    } catch (_) {}
     checkPersonSession(uid);
     if (!mounted) return;
     final draft = await showDialog<PersonEntryDraft>(
@@ -406,6 +538,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
       entry == null ? 'Movimiento registrado.' : 'Movimiento actualizado.',
     );
   });
+
   Future<void> voidEntry(Map<String, dynamic> entry) => run((uid) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -437,6 +570,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         .select('id')
         .single();
   });
+
   String dateText(dynamic value) {
     final d = DateTime.tryParse('$value');
     return d == null
@@ -445,7 +579,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
   }
 
   bool isClosed(Map<String, dynamic> row) => closures.any(
-    (c) => '${row['entry_date']}'.compareTo('${c['until_date']}') <= 0,
+        (c) => '${row['entry_date']}'.compareTo('${c['until_date']}') <= 0,
   );
 
   Future<void> openClosures() async {
@@ -464,6 +598,144 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
       accountId: '${account['id']}',
       isOwner: isOwner,
       entryId: entryId,
+    ),
+  );
+
+  Widget sharedNotesSection() => Card(
+    margin: const EdgeInsets.only(top: 12),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.sticky_note_2_outlined, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Notas (${notes.length})',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              if (canManageNotes)
+                FilledButton.tonalIcon(
+                  onPressed: saving ? null : () => editNote(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Nota'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (notes.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Sin notas compartidas aún.',
+                style: TextStyle(fontSize: 14),
+              ),
+            )
+          else
+            for (final note in notes)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (note['is_pinned'] == true)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 6, top: 2),
+                            child: Icon(Icons.push_pin, size: 16),
+                          ),
+                        Expanded(
+                          child: '${note['title'] ?? ''}'.trim().isNotEmpty
+                              ? Text(
+                            '${note['title']}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )
+                              : Text(
+                            'Por ${entryAuthor(note)} · ${dateText(note['updated_at'] ?? note['created_at'])}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        if (canManageNotes)
+                          PopupMenuButton<String>(
+                            tooltip: 'Opciones de la nota',
+                            enabled: !saving,
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
+                            onSelected: (action) {
+                              if (action == 'edit') {
+                                editNote(note);
+                              } else if (action == 'files') {
+                                openNoteAttachments(note);
+                              } else if (action == 'delete') {
+                                deleteNote(note);
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Editar'),
+                              ),
+                              PopupMenuItem(
+                                value: 'files',
+                                child: Text('Archivos adjuntos'),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Eliminar'),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text('${note['body'] ?? ''}'),
+                    if ('${note['title'] ?? ''}'.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Por ${entryAuthor(note)} · ${dateText(note['updated_at'] ?? note['created_at'])}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.attach_file, size: 18),
+                        label: Text(
+                          (receiptCounts?[noteAttachmentFolder(note)] ?? 0) == 0
+                              ? 'Adjuntos'
+                              : 'Adjuntos (${receiptCounts![noteAttachmentFolder(note)]})',
+                        ),
+                        onPressed: saving
+                            ? null
+                            : () => openNoteAttachments(note),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
     ),
   );
 
@@ -562,26 +834,26 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                         onPressed: saving
                             ? null
                             : () async {
-                                final writable =
-                                    !voided &&
-                                    account['is_active'] == true &&
-                                    !isClosed(row);
-                                final editable = writable && canEdit(row);
-                                await showDialog<void>(
-                                  context: context,
-                                  builder: (_) => PersonReceiptsDialog(
-                                    accountId: '${account['id']}',
-                                    entryId: '${row['id']}',
-                                    canAdd:
-                                        editable ||
-                                        (writable &&
-                                            canAdd &&
-                                            row['created_by'] == viewerId),
-                                    canRemove: editable,
-                                  ),
-                                );
-                                if (mounted) await refreshReceiptCounts();
-                              },
+                          final writable =
+                              !voided &&
+                                  account['is_active'] == true &&
+                                  !isClosed(row);
+                          final editable = writable && canEdit(row);
+                          await showDialog<void>(
+                            context: context,
+                            builder: (_) => PersonReceiptsDialog(
+                              accountId: '${account['id']}',
+                              entryId: '${row['id']}',
+                              canAdd:
+                              editable ||
+                                  (writable &&
+                                      canAdd &&
+                                      row['created_by'] == viewerId),
+                              canRemove: editable,
+                            ),
+                          );
+                          if (mounted) await refreshReceiptCounts();
+                        },
                       ),
                     ),
                   ],
@@ -676,9 +948,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
               const Text('Saldo actual en córdobas'),
               if (!isOwner)
                 Text(
-                  canAdd ||
-                          access?['can_edit_own'] == true ||
-                          access?['can_edit_all'] == true
+                  hasAnyWritePermission
                       ? 'Cuenta compartida'
                       : 'Cuenta compartida · Solo ver',
                 ),
@@ -728,13 +998,14 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Text('${account['notes']}'),
         ),
+      sharedNotesSection(),
     ],
   );
 
   Widget movementHistory(
-    Iterable<Map<String, dynamic>> visibleHistory,
-    Map<String, int> running,
-  ) => Column(
+      Iterable<Map<String, dynamic>> visibleHistory,
+      Map<String, int> running,
+      ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
@@ -792,13 +1063,11 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
     final gutter = pageGutter(context);
     final label = saving ? 'Guardando...' : 'Nuevo movimiento';
     final VoidCallback? add =
-        loading || saving || error != null || account['is_active'] != true
+    loading || saving || error != null || account['is_active'] != true
         ? null
         : () => editEntry();
     var balance = 0;
     final running = <String, int>{};
-    // El saldo por movimiento sigue su fecha contable, aunque el historial
-    // se muestre por fecha de registro.
     for (final row in entries.reversed) {
       balance += personAccountBalance([fromViewer(row)]);
       running['${row['id']}'] = balance;
@@ -818,8 +1087,8 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         return byDate != 0 ? byDate : '${b['id']}'.compareTo('${a['id']}');
       });
     final visibleHistory = history.where(
-      (row) =>
-          (showVoided || row['is_voided'] != true) &&
+          (row) =>
+      (showVoided || row['is_voided'] != true) &&
           (receiptCounts == null ||
               receiptFilter.matches(receiptCounts?[receiptFolder(row)] ?? 0)),
     );
@@ -869,16 +1138,17 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
               PopupMenuButton<String>(
                 enabled: !loading && !saving && error == null,
                 onSelected: (v) {
-                  if (v == 'share')
+                  if (v == 'share') {
                     shareAccount();
-                  else if (v == 'export')
+                  } else if (v == 'export') {
                     exportAccount();
-                  else if (v == 'closures')
+                  } else if (v == 'closures') {
                     openClosures();
-                  else if (v == 'edit')
+                  } else if (v == 'edit') {
                     editAccount();
-                  else
+                  } else {
                     toggle();
+                  }
                 },
                 itemBuilder: (_) => [
                   if (compact) ...[
@@ -913,19 +1183,19 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         ),
         bottomNavigationBar: compact && canAdd
             ? GuideAnchor(
-                id: 'add',
-                child: CompactActionBar(label: label, onPressed: add),
-              )
+          id: 'add',
+          child: CompactActionBar(label: label, onPressed: add),
+        )
             : null,
         floatingActionButton: !compact && canAdd
             ? GuideAnchor(
-                id: 'add',
-                child: FloatingActionButton.extended(
-                  onPressed: add,
-                  icon: const Icon(Icons.add),
-                  label: Text(label),
-                ),
-              )
+          id: 'add',
+          child: FloatingActionButton.extended(
+            onPressed: add,
+            icon: const Icon(Icons.add),
+            label: Text(label),
+          ),
+        )
             : null,
         body: SafeArea(
           top: false,
@@ -936,53 +1206,53 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                   ? const Center(child: CircularProgressIndicator())
                   : error != null
                   ? ListView(
-                      padding: const EdgeInsets.all(24),
-                      children: [
-                        SelectableText(error!),
-                        TextButton(
-                          onPressed: load,
-                          child: const Text('Reintentar'),
-                        ),
-                      ],
-                    )
+                padding: const EdgeInsets.all(24),
+                children: [
+                  SelectableText(error!),
+                  TextButton(
+                    onPressed: load,
+                    child: const Text('Reintentar'),
+                  ),
+                ],
+              )
                   : RefreshIndicator(
-                      onRefresh: load,
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                          gutter,
-                          16,
-                          gutter,
-                          compact ? 24 : 110,
-                        ),
-                        children: [
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final wide = constraints.maxWidth >= 880;
-                              return Wrap(
-                                spacing: 24,
-                                runSpacing: 18,
-                                children: [
-                                  SizedBox(
-                                    width: wide ? 300 : constraints.maxWidth,
-                                    child: accountSummary(balance, color),
-                                  ),
-                                  SizedBox(
-                                    width: wide
-                                        ? constraints.maxWidth - 324
-                                        : constraints.maxWidth,
-                                    child: movementHistory(
-                                      visibleHistory,
-                                      running,
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ],
-                      ),
+                onRefresh: load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    gutter,
+                    16,
+                    gutter,
+                    compact ? 24 : 110,
+                  ),
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final wide = constraints.maxWidth >= 880;
+                        return Wrap(
+                          spacing: 24,
+                          runSpacing: 18,
+                          children: [
+                            SizedBox(
+                              width: wide ? 300 : constraints.maxWidth,
+                              child: accountSummary(balance, color),
+                            ),
+                            SizedBox(
+                              width: wide
+                                  ? constraints.maxWidth - 324
+                                  : constraints.maxWidth,
+                              child: movementHistory(
+                                visibleHistory,
+                                running,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

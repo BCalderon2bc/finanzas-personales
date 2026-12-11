@@ -1,15 +1,20 @@
-import '../../data/transaction_repository.dart';
+import 'dart:async' as dart_async;
+
 import '../../core/supabase_client.dart';
-import 'dashboard_models.dart';
+import '../../data/transaction_repository.dart';
 import 'dashboard_aggregation.dart';
+import 'dashboard_models.dart';
+
 export 'dashboard_models.dart';
 
-Future<List<Map<String, dynamic>>> _dashboardRows(
-  String table,
-  String columns,
-  String userId,
-) async {
-  final rows = <Map<String, dynamic>>[];
+typedef _Row = Map<String, dynamic>;
+
+dart_async.Future<List<_Row>> _dashboardRows(
+    String table,
+    String columns,
+    String userId,
+    ) async {
+  final rows = <_Row>[];
 
   for (var offset = 0; ; offset += 500) {
     final result = await supabase
@@ -19,7 +24,7 @@ Future<List<Map<String, dynamic>>> _dashboardRows(
         .order('id')
         .range(offset, offset + 499);
 
-    final page = List<Map<String, dynamic>>.from(result);
+    final page = List<_Row>.from(result);
     rows.addAll(page);
 
     if (page.length < 500) {
@@ -30,10 +35,10 @@ Future<List<Map<String, dynamic>>> _dashboardRows(
   return rows;
 }
 
-Future<DashboardOverview> loadDashboardOverview(
-  DateTime month, {
-  DateTime? until,
-}) async {
+dart_async.Future<DashboardOverview> loadDashboardOverview(
+    DateTime month, {
+      DateTime? until,
+    }) async {
   final period = until == null
       ? DashboardPeriod.forMonth(month)
       : DashboardPeriod(month, until);
@@ -43,7 +48,7 @@ Future<DashboardOverview> loadDashboardOverview(
     throw StateError('Debes iniciar sesión nuevamente.');
   }
 
-  final rows = await Future.wait([
+  final rows = await dart_async.Future.wait([
     _dashboardRows(
       'accounts',
       'id, name, account_type, currency, opening_balance, is_active',
@@ -88,5 +93,11 @@ Future<DashboardOverview> loadDashboardOverview(
     throw StateError('La sesión cambió. Actualiza el panel.');
   }
 
-  return buildDashboardOverview(period, rows: rows, today: DateTime.now());
+  return buildDashboardOverview(
+    period,
+    rows: [
+      for (final r in rows) List<_Row>.from(r as Iterable),
+    ],
+    today: DateTime.now(),
+  );
 }

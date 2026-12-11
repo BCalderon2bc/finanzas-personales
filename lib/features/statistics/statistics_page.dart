@@ -1,4 +1,5 @@
 import '../accounts/account_cashflow_bar_chart.dart';
+import '../debts/debt_and_card_payments_bar_chart.dart';
 import '../reports/consolidated_expenses_panel.dart';
 import '../../core/supabase_client.dart';
 import '../../data/card_spending.dart';
@@ -44,6 +45,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Map<String, String> categories = {};
   bool loading = true;
   bool failed = false;
+  bool _accountsLoaded = false;
+  bool _obligationsLoaded = false;
   int request = 0;
 
   @override
@@ -73,6 +76,58 @@ class _StatisticsPageState extends State<StatisticsPage> {
     return (List<AccountDataRecord>.from(accountsRes), txs);
   }
 
+  Future<void> _ensureTabData(_StatisticsView targetView) async {
+    if (targetView == _StatisticsView.debts) {
+      if (_obligationsLoaded) return;
+      try {
+        final data = await loadObligationData();
+        if (!mounted) return;
+        setState(() {
+          obligations = data;
+          _obligationsLoaded = true;
+        });
+      } catch (_) {}
+      return;
+    }
+
+    final needAccounts = !_accountsLoaded;
+    final needObligations = !_obligationsLoaded;
+    if (!needAccounts && !needObligations) return;
+
+    try {
+      final (accountData, obligationData) = await (
+      needAccounts
+          ? _loadAccountCashflowData().then<
+          (List<AccountDataRecord>, List<AccountDataRecord>)?
+      >(
+            (data) => data,
+        onError: (Object _) => null,
+      )
+          : Future<
+          (List<AccountDataRecord>, List<AccountDataRecord>)?
+      >.value((accounts, accountTransactions)),
+      needObligations
+          ? loadObligationData().then<ObligationData?>(
+            (data) => data,
+        onError: (Object _) => null,
+      )
+          : Future<ObligationData?>.value(obligations),
+      ).wait;
+      if (!mounted) return;
+      setState(() {
+        if (needAccounts && accountData != null) {
+          accounts = accountData.$1;
+          accountTransactions = accountData.$2;
+          _accountsLoaded = true;
+        }
+        if (needObligations && obligationData != null) {
+          obligations = obligationData;
+          _obligationsLoaded = true;
+        }
+      });
+    } catch (_) {}
+  }
+
   Future<void> load() async {
     final id = ++request;
     setState(() {
@@ -80,27 +135,46 @@ class _StatisticsPageState extends State<StatisticsPage> {
       failed = false;
     });
     try {
+      final needObligations = view == _StatisticsView.debts;
+      final needAccounts = view != _StatisticsView.debts;
+
       final (result, settings, obligationData, accountData) = await (
       loadIncomeExpenseData(),
       loadFinancialSettings(),
-      loadObligationData().then<ObligationData?>(
+      needObligations
+          ? loadObligationData().then<ObligationData?>(
             (data) => data,
         onError: (Object _) => null,
-      ),
-      _loadAccountCashflowData().then<
+      )
+          : Future<ObligationData?>.value(null),
+      needAccounts
+          ? _loadAccountCashflowData().then<
           (List<AccountDataRecord>, List<AccountDataRecord>)?
       >(
             (data) => data,
         onError: (Object _) => null,
-      ),
+      )
+          : Future<
+          (List<AccountDataRecord>, List<AccountDataRecord>)?
+      >.value(null),
       ).wait;
       if (!mounted || id != request) return;
       setState(() {
         movements = result.movements;
         rate = settings?.rate;
-        obligations = obligationData;
-        accounts = accountData?.$1 ?? const [];
-        accountTransactions = accountData?.$2 ?? const [];
+        if (needObligations) {
+          obligations = obligationData;
+          _obligationsLoaded = obligationData != null;
+        } else {
+          _obligationsLoaded = false;
+        }
+        if (needAccounts) {
+          accounts = accountData?.$1 ?? const [];
+          accountTransactions = accountData?.$2 ?? const [];
+          _accountsLoaded = accountData != null;
+        } else {
+          _accountsLoaded = false;
+        }
         categories = {
           for (final category in result.categories)
             '${category['id']}': '${category['name']}',
@@ -166,7 +240,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     label: Text(label),
                     selected: view == option,
                     onSelected: (selected) {
-                      if (selected) setState(() => view = option);
+                      if (selected) {
+                        setState(() => view = option);
+                        _ensureTabData(option);
+                      }
                     },
                   ),
               ],
@@ -192,9 +269,20 @@ class _StatisticsPageState extends State<StatisticsPage> {
               else ...[
                   Text('Tasa configurada: \$ 1 = C\$ ${rate!.decimal}'),
                   const SizedBox(height: 12),
-                  if (view == _StatisticsView.debts)
-                    obligationPanels(rate!)
-                  else
+                  if (view == _StatisticsView.debts) ...[
+                    obligationPanels(rate!),
+                    if (obligations case final data?) ...[
+                      const SizedBox(height: 12),
+                      DebtAndCardPaymentsBarChart(
+                        debts: data.debts,
+                        debtPayments: data.debtPayments,
+                        cards: data.cards,
+                        cardMovements: data.cardMovements,
+                        generalExchangeRate: rate,
+                        initialCurrency: 'BOTH',
+                      ),
+                    ],
+                  ] else
                     ...statistics(rate!),
                 ],
             if (!loading && !failed && view != _StatisticsView.debts) ...[
@@ -217,14 +305,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   exchangeRate: rate,
                 ),
                 const SizedBox(height: 12),
-              ] else ...[
-                panel(
-                  'Gasto por tarjeta',
-                  const Text(
-                    'No se pudieron cargar los movimientos de tarjeta.',
-                  ),
-                ),
-                const SizedBox(height: 12),
               ],
               AccountCashflowBarChart(
                 accounts: accounts,
@@ -237,7 +317,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   cards: data.cards,
                   movements: data.cardMovements,
                   generalExchangeRate: rate,
-                  initialCurrency: 'USD',
+                  initialCurrency: 'BOTH',
                 ),
                 const SizedBox(height: 12),
               ],

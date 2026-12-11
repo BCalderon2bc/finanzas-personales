@@ -212,7 +212,6 @@ class Assets {
   static const String dashboardDashboardOverview = 'lib/features/dashboard/dashboard_overview.dart';
   static const String dashboardDashboardPage = 'lib/features/dashboard/dashboard_page.dart';
   static const String dashboardDashboardPeriod = 'lib/features/dashboard/dashboard_period.dart';
-  static const String dashboardDashboardRepository = 'lib/features/dashboard/dashboard_repository.dart';
   static const String dashboardDashboardSummary = 'lib/features/dashboard/dashboard_summary.dart';
   static const String dashboardDashboardSummaryWidgets = 'lib/features/dashboard/dashboard_summary_widgets.dart';
   static const String dashboardUpcomingPaymentsPanel = 'lib/features/dashboard/upcoming_payments_panel.dart';
@@ -254,6 +253,7 @@ class Assets {
   static const String dataZeroInstallmentCharges = 'lib/data/zero_installment_charges.dart';
   static const String dataZeroPlanLogic = 'lib/data/zero_plan_logic.dart';
   static const String dataZeroPlanRepository = 'lib/data/zero_plan_repository.dart';
+  static const String debtsDebtAndCardPaymentsBarChart = 'lib/features/debts/debt_and_card_payments_bar_chart.dart';
   static const String debtsDebtCard = 'lib/features/debts/debt_card.dart';
   static const String debtsDebtDueStatus = 'lib/features/debts/debt_due_status.dart';
   static const String debtsDebtEditDialog = 'lib/features/debts/debt_edit_dialog.dart';
@@ -301,6 +301,7 @@ class Assets {
   static const String personAccountsPersonClosuresPage = 'lib/features/person_accounts/person_closures_page.dart';
   static const String personAccountsPersonEntryChangesDialog = 'lib/features/person_accounts/person_entry_changes_dialog.dart';
   static const String personAccountsPersonEntryDialog = 'lib/features/person_accounts/person_entry_dialog.dart';
+  static const String personAccountsPersonNoteDialog = 'lib/features/person_accounts/person_note_dialog.dart';
   static const String personAccountsPersonReceiptsDialog = 'lib/features/person_accounts/person_receipts_dialog.dart';
   static const String personAccountsPersonShareDialog = 'lib/features/person_accounts/person_share_dialog.dart';
   static const String personAccountsReceiptDraftField = 'lib/features/person_accounts/receipt_draft_field.dart';

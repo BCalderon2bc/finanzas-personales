@@ -3,9 +3,11 @@ import '../../data/card_spending.dart';
 import '../../data/exchange_rate.dart';
 import '../../core/app_theme.dart'
     show appBorder, appMuted, appSurfaceMuted, primaryColor;
+import '../../widgets/category_style.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'dashboard_overview.dart';
+import 'dashboard_models.dart';
 
 Color get _blue => primaryColor;
 const _green = Color(0xFF397455);
@@ -20,13 +22,254 @@ class DashboardFinancialHealth extends StatelessWidget {
     required this.data,
     required this.currency,
     this.trailingChart,
+    this.onEvent,
   });
 
   final Widget? trailingChart;
   final DashboardOverview data;
   final String currency;
+  final ValueChanged<DashboardEvent>? onEvent;
 
   String money(int value) => dashboardMoney(value, currency);
+
+  void _openCategoryMovementsDialog(
+      BuildContext context, {
+        required String title,
+        required int netCents,
+        required int totalCents,
+        required Color accentColor,
+        required List<String> categoryIds,
+        String? cardIdFilter,
+      }) {
+    final startDay = DateTime(
+      data.period.start.year,
+      data.period.start.month,
+      data.period.start.day,
+    );
+    final endDay = DateTime(
+      data.period.end.year,
+      data.period.end.month,
+      data.period.end.day,
+      23,
+      59,
+      59,
+      999,
+    );
+
+    bool inPeriod(DashboardEvent e) =>
+        !e.date.isBefore(startDay) && !e.date.isAfter(endDay);
+
+    bool matchesEvent(DashboardEvent e) {
+      if (cardIdFilter != null) {
+        return e.target == DashboardTarget.cards &&
+            e.entityId == cardIdFilter;
+      }
+
+      for (final catId in categoryIds) {
+        if (catId == 'none') {
+          if (e.categoryId == null ||
+              e.categoryId!.isEmpty ||
+              e.categoryId == 'none') {
+            return true;
+          }
+          continue;
+        }
+
+        if (e.categoryId == catId) return true;
+
+        final catName = (data.categoryNames[catId] ?? '').trim().toLowerCase();
+        final resolvedEventCatName = e.categoryId == null
+            ? ''
+            : (data.categoryNames[e.categoryId!] ?? '').trim().toLowerCase();
+
+        if (catName.isNotEmpty &&
+            resolvedEventCatName.isNotEmpty &&
+            catName == resolvedEventCatName) {
+          return true;
+        }
+
+        if (catName == 'abonos de deuda' &&
+            e.target == DashboardTarget.debts) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    var filtered = data.events
+        .where(
+          (e) =>
+      matchesEvent(e) &&
+          (e.currency.isEmpty || e.currency == currency) &&
+          inPeriod(e),
+    )
+        .toList();
+
+    if (filtered.isEmpty) {
+      filtered = data.events
+          .where((e) => matchesEvent(e) && inPeriod(e))
+          .toList();
+    }
+
+    if (filtered.isEmpty && cardIdFilter == null && categoryIds.length == 1) {
+      final targetName = title.trim().toLowerCase();
+      filtered = data.events
+          .where(
+            (e) =>
+        inPeriod(e) &&
+            (e.title.toLowerCase().contains(targetName) ||
+                e.detail.toLowerCase().contains(targetName)),
+      )
+          .toList();
+    }
+
+    filtered.sort((a, b) => b.date.compareTo(a.date));
+
+    final shareLabel = netCents > 0 && totalCents > 0
+        ? '${((netCents / totalCents) * 100).toStringAsFixed(1)}%'
+        : '0.0%';
+
+    final singleId = categoryIds.length == 1 ? categoryIds.first : null;
+    final style = singleId != null ? data.categoryStyles[singleId] : null;
+    final headerIcon = cardIdFilter != null
+        ? Icons.credit_card_outlined
+        : singleId == 'none'
+        ? Icons.help_outline_rounded
+        : style != null
+        ? categoryIcon(style['icon'])
+        : Icons.donut_large_outlined;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: accentColor.withAlpha(18),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(headerIcon, color: accentColor, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Neto: ${money(netCents)} ($shareLabel) · ${filtered.length} ${filtered.length == 1 ? 'movimiento' : 'movimientos'}',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 540,
+          height: MediaQuery.sizeOf(ctx).height * 0.55,
+          child: filtered.isEmpty
+              ? Center(
+            child: Text(
+              'No se encontraron movimientos individuales en este rango.',
+              style: TextStyle(color: _muted),
+              textAlign: TextAlign.center,
+            ),
+          )
+              : ListView.separated(
+            itemCount: filtered.length,
+            separatorBuilder: (_, __) => Divider(height: 1, color: _border),
+            itemBuilder: (_, idx) {
+              final e = filtered[idx];
+              final evCurrency = e.currency.isEmpty ? currency : e.currency;
+              final flowColor = e.flow > 0
+                  ? _green
+                  : e.flow < 0
+                  ? _red
+                  : _blue;
+              final prefix = e.flow > 0
+                  ? '+'
+                  : e.flow < 0
+                  ? '−'
+                  : '';
+              final catName = e.categoryId != null
+                  ? data.categoryNames[e.categoryId!]
+                  : null;
+
+              return ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 6,
+                  horizontal: 4,
+                ),
+                onTap: onEvent == null
+                    ? null
+                    : () {
+                  Navigator.pop(ctx);
+                  onEvent!(e);
+                },
+                title: Text(
+                  e.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  [
+                    '${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year}',
+                    if (categoryIds.length > 1 &&
+                        catName != null &&
+                        catName.isNotEmpty)
+                      catName,
+                    if (e.detail.isNotEmpty) e.detail,
+                  ].join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$prefix${dashboardMoney(e.cents, evCurrency)}',
+                      style: TextStyle(
+                        color: flowColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (onEvent != null) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: _muted,
+                        size: 18,
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cerrar'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,19 +279,19 @@ class DashboardFinancialHealth extends StatelessWidget {
     final savingsBalance = data.accounts
         .where(
           (a) =>
-              a['currency'] == currency &&
-              a['account_type'] == 'savings' &&
-              a['is_active'] == true,
-        )
+      a['currency'] == currency &&
+          a['account_type'] == 'savings' &&
+          a['is_active'] == true,
+    )
         .fold<int>(0, (sum, a) => sum + (a['balance_cents'] as int));
 
     final savings = math.max(0, savingsBalance);
 
     final positiveCategories =
-        c.categories.entries.where((e) => e.value > 0).toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
+    c.categories.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
 
-    final palette = [
+    var palette = [
       _blue,
       Color(0xFF796A9C),
       Color(0xFF4F8291),
@@ -68,23 +311,31 @@ class DashboardFinancialHealth extends StatelessWidget {
               : data.categoryNames[entry.key] ?? 'Categoría no disponible',
           entry.value,
           palette[i],
+          categoryIds: [entry.key],
         ),
       );
     }
 
-    final otherCategories = positiveCategories
-        .skip(5)
-        .fold<int>(0, (sum, e) => sum + e.value);
+    final remainingEntries = positiveCategories.skip(5).toList();
+    final otherCategories = remainingEntries.fold<int>(
+      0,
+          (sum, e) => sum + e.value,
+    );
 
     if (otherCategories > 0) {
       categorySlices.add(
-        _Slice('Otras categorías', otherCategories, palette.last),
+        _Slice(
+          'Otras categorías',
+          otherCategories,
+          palette.last,
+          categoryIds: remainingEntries.map((e) => e.key).toList(),
+        ),
       );
     }
 
     final positiveCategoryTotal = positiveCategories.fold<int>(
       0,
-      (sum, e) => sum + e.value,
+          (sum, e) => sum + e.value,
     );
 
     final hasNegativeCategories = c.categories.values.any((value) => value < 0);
@@ -135,10 +386,10 @@ class DashboardFinancialHealth extends StatelessWidget {
           builder: (context, box) {
             final scaledWidth =
                 box.maxWidth /
-                (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
-                  1.0,
-                  1.8,
-                );
+                    (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
+                      1.0,
+                      1.8,
+                    );
             final columns = trailingChart != null && scaledWidth >= 780 ? 2 : 1;
             final width = (box.maxWidth - 16 * (columns - 1)) / columns;
 
@@ -160,13 +411,21 @@ class DashboardFinancialHealth extends StatelessWidget {
                     slice.label,
                     '${money(slice.value)} · ${percentage.toStringAsFixed(0)}%',
                     slice.color,
+                    onTap: () => _openCategoryMovementsDialog(
+                      context,
+                      title: slice.label,
+                      netCents: slice.value,
+                      totalCents: positiveCategoryTotal,
+                      accentColor: slice.color,
+                      categoryIds: slice.categoryIds,
+                    ),
                   );
                 }).toList(),
                 footer: hasNegativeCategories
                     ? 'Las categorías con devoluciones netas negativas no '
-                          'participan en este gráfico. Sí se incluyen en el gasto neto del período.'
+                    'participan en este gráfico. Sí se incluyen en el gasto neto del período.'
                     : 'Incluye categorías con gasto neto positivo. '
-                          'Los porcentajes corresponden a su suma.',
+                    'Los porcentajes corresponden a su suma.',
               ),
               if (trailingChart != null) trailingChart!,
             ];
@@ -178,9 +437,9 @@ class DashboardFinancialHealth extends StatelessWidget {
                 for (final (index, panel) in panels.indexed)
                   SizedBox(
                     width:
-                        columns == 2 &&
-                            panels.length.isOdd &&
-                            index == panels.length - 1
+                    columns == 2 &&
+                        panels.length.isOdd &&
+                        index == panels.length - 1
                         ? box.maxWidth
                         : width,
                     child: panel,
@@ -241,10 +500,10 @@ class DashboardFinancialHealth extends StatelessWidget {
 
     final description = deficit
         ? 'La diferencia es de ${money(-c.net)}. '
-              'Revisa las categorías con mayor gasto para identificar dónde ajustar.'
+        'Revisa las categorías con mayor gasto para identificar dónde ajustar.'
         : hasMonthlyActivity
         ? 'Ingresos menos gastos: ${money(c.net)}. '
-              'Este resultado incluye los movimientos registrados del rango seleccionado.'
+        'Este resultado incluye los movimientos registrados del rango seleccionado.'
         : 'Al registrar ingresos y gastos podrás ver cómo evoluciona el período.';
 
     final savingsText = debt == null
@@ -254,7 +513,7 @@ class DashboardFinancialHealth extends StatelessWidget {
         : savings >= debt
         ? 'Tus ahorros registrados alcanzan para cubrir la deuda de esta moneda.'
         : 'Tus ahorros cubren ${(savings / debt * 100).toStringAsFixed(0)}% '
-              'de la deuda registrada en esta moneda.';
+        'de la deuda registrada en esta moneda.';
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -310,19 +569,33 @@ class DashboardFinancialHealth extends StatelessWidget {
 }
 
 class _Slice {
-  const _Slice(this.label, this.value, this.color);
+  const _Slice(
+      this.label,
+      this.value,
+      this.color, {
+        this.categoryIds = const [],
+        this.cardId,
+      });
 
   final String label;
   final int value;
   final Color color;
+  final List<String> categoryIds;
+  final String? cardId;
 }
 
 class _Legend {
-  const _Legend(this.label, this.value, this.color);
+  const _Legend(
+      this.label,
+      this.value,
+      this.color, {
+        this.onTap,
+      });
 
   final String label;
   final String value;
   final Color color;
+  final VoidCallback? onTap;
 }
 
 class _ChartPanel extends StatelessWidget {
@@ -344,6 +617,106 @@ class _ChartPanel extends StatelessWidget {
   final Color centerColor;
   final List<_Slice> slices;
   final List<_Legend> legend;
+
+  Widget _buildLegendItem(_Legend item, {required bool compact}) {
+    final row = compact
+        ? Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          margin: const EdgeInsets.only(top: 5),
+          decoration: BoxDecoration(
+            color: item.color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.label,
+                style: TextStyle(fontSize: 14, color: _muted),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                item.value,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (item.onTap != null)
+          Icon(Icons.chevron_right_rounded, size: 18, color: _muted),
+      ],
+    )
+        : Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          margin: const EdgeInsets.only(top: 4),
+          decoration: BoxDecoration(
+            color: item.color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 5,
+          child: Text(
+            item.label,
+            style: const TextStyle(fontSize: 14),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          flex: 6,
+          child: Text(
+            item.value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        if (item.onTap != null) ...[
+          const SizedBox(width: 4),
+          Icon(Icons.chevron_right_rounded, size: 18, color: _muted),
+        ],
+      ],
+    );
+
+    if (item.onTap == null) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: compact ? 6 : 7),
+        child: row,
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: compact ? 2 : 2),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: item.onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: compact ? 5 : 6,
+            horizontal: 4,
+          ),
+          child: row,
+        ),
+      ),
+    );
+  }
 
   Widget compactPanel(BuildContext context) {
     final hasValues = slices.any((slice) => slice.value > 0);
@@ -393,45 +766,7 @@ class _ChartPanel extends StatelessWidget {
     final values = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: legend
-          .map(
-            (item) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.only(top: 5),
-                    decoration: BoxDecoration(
-                      color: item.color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.label,
-                          style: TextStyle(fontSize: 14, color: _muted),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          item.value,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
+          .map((item) => _buildLegendItem(item, compact: true))
           .toList(),
     );
     return Container(
@@ -465,10 +800,10 @@ class _ChartPanel extends StatelessWidget {
           LayoutBuilder(
             builder: (context, box) {
               if (box.maxWidth /
-                      (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
-                        1.0,
-                        1.8,
-                      ) <
+                  (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
+                    1.0,
+                    1.8,
+                  ) <
                   510) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -606,43 +941,7 @@ class _ChartPanel extends StatelessWidget {
           ],
           const SizedBox(height: 22),
           for (final item in legend)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 9,
-                    height: 9,
-                    margin: const EdgeInsets.only(top: 4),
-                    decoration: BoxDecoration(
-                      color: item.color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 5,
-                    child: Text(
-                      item.label,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    flex: 6,
-                    child: Text(
-                      item.value,
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildLegendItem(item, compact: false),
           const Divider(height: 26),
           Text(
             footer,
@@ -704,11 +1003,17 @@ class CreditCardSpendingChart extends StatelessWidget {
     required this.spending,
     required this.currency,
     this.exchangeRate,
+    this.events = const [],
+    this.period,
+    this.onEvent,
   });
 
   final List<CardSpending> spending;
   final String currency;
   final ExchangeRate? exchangeRate;
+  final List<DashboardEvent> events;
+  final DashboardPeriod? period;
+  final ValueChanged<DashboardEvent>? onEvent;
 
   static const _red = Color(0xFFC5223A);
   static const _gold = Color(0xFFA66D00);
@@ -740,7 +1045,6 @@ class CreditCardSpendingChart extends StatelessWidget {
     final colors = <String, Color>{};
     final used = <Color>{};
 
-    // Give every card a chance to use its tier color before bank colors.
     for (final id in ids) {
       final tierColor = switch (cards[id]!.tier) {
         'gold' => _gold,
@@ -774,7 +1078,6 @@ class CreditCardSpendingChart extends StatelessWidget {
         continue;
       }
 
-      // Extend the palette for wallets with more cards than base colors.
       var key = (colors.length * 0x9E3779) & 0xFFFFFF;
       var variant = Color(0xFF000000 | key);
       while (!used.add(variant)) {
@@ -784,6 +1087,181 @@ class CreditCardSpendingChart extends StatelessWidget {
       colors[id] = variant;
     }
     return colors;
+  }
+
+  void _openCardMovementsDialog(
+      BuildContext context, {
+        required String cardId,
+        required String cardLabel,
+        required int netCents,
+        required int totalPositiveCents,
+        required Color accentColor,
+      }) {
+    final startDay = period == null
+        ? null
+        : DateTime(period!.start.year, period!.start.month, period!.start.day);
+    final endDay = period == null
+        ? null
+        : DateTime(
+      period!.end.year,
+      period!.end.month,
+      period!.end.day,
+      23,
+      59,
+      59,
+      999,
+    );
+
+    bool inPeriod(DashboardEvent e) {
+      if (startDay == null || endDay == null) return true;
+      return !e.date.isBefore(startDay) && !e.date.isAfter(endDay);
+    }
+
+    var filtered = events
+        .where(
+          (e) =>
+      e.target == DashboardTarget.cards &&
+          e.entityId == cardId &&
+          inPeriod(e),
+    )
+        .toList();
+
+    if (filtered.isEmpty) {
+      filtered = events
+          .where((e) => e.target == DashboardTarget.cards && e.entityId == cardId)
+          .toList();
+    }
+
+    filtered.sort((a, b) => b.date.compareTo(a.date));
+
+    final shareLabel = netCents > 0 && totalPositiveCents > 0
+        ? '${((netCents / totalPositiveCents) * 100).toStringAsFixed(0)}%'
+        : '0%';
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: accentColor.withAlpha(18),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.credit_card_outlined,
+                color: accentColor,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    cardLabel,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Neto: ${dashboardMoney(netCents, currency)} ($shareLabel) · ${filtered.length} ${filtered.length == 1 ? 'movimiento' : 'movimientos'}',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 540,
+          height: MediaQuery.sizeOf(ctx).height * 0.55,
+          child: filtered.isEmpty
+              ? Center(
+            child: Text(
+              'No hay movimientos registrados para esta tarjeta en el rango.',
+              style: TextStyle(color: _muted),
+              textAlign: TextAlign.center,
+            ),
+          )
+              : ListView.separated(
+            itemCount: filtered.length,
+            separatorBuilder: (_, __) => Divider(height: 1, color: _border),
+            itemBuilder: (_, idx) {
+              final e = filtered[idx];
+              final evCurrency = e.currency.isEmpty ? currency : e.currency;
+              final flowColor = e.flow > 0
+                  ? _green
+                  : e.flow < 0
+                  ? _red
+                  : _blue;
+              final prefix = e.flow > 0
+                  ? '+'
+                  : e.flow < 0
+                  ? '−'
+                  : '';
+
+              return ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 6,
+                  horizontal: 4,
+                ),
+                onTap: onEvent == null
+                    ? null
+                    : () {
+                  Navigator.pop(ctx);
+                  onEvent!(e);
+                },
+                title: Text(
+                  e.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  '${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} · ${e.detail}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$prefix${dashboardMoney(e.cents, evCurrency)}',
+                      style: TextStyle(
+                        color: flowColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (onEvent != null) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: _muted,
+                        size: 18,
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cerrar'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -804,8 +1282,8 @@ class CreditCardSpendingChart extends StatelessWidget {
         cents = rate.convert(cents, part.currency, currency);
       }
       totals[part.cardId] = (
-        label: part.label,
-        cents: (totals[part.cardId]?.cents ?? 0) + cents,
+      label: part.label,
+      cents: (totals[part.cardId]?.cents ?? 0) + cents,
       );
     }
     final sorted = totals.entries.toList()
@@ -815,7 +1293,12 @@ class CreditCardSpendingChart extends StatelessWidget {
       });
     final slices = [
       for (final item in sorted)
-        _Slice(item.value.label, item.value.cents, colors[item.key]!),
+        _Slice(
+          item.value.label,
+          item.value.cents,
+          colors[item.key]!,
+          cardId: item.key,
+        ),
     ];
     final total = slices
         .where((slice) => slice.value > 0)
@@ -834,8 +1317,18 @@ class CreditCardSpendingChart extends StatelessWidget {
           _Legend(
             slice.label,
             '${dashboardMoney(slice.value, currency)}'
-            '${slice.value > 0 ? ' · ${(100 * slice.value / total).toStringAsFixed(0)}%' : ''}',
+                '${slice.value > 0 ? ' · ${(100 * slice.value / total).toStringAsFixed(0)}%' : ''}',
             slice.color,
+            onTap: slice.cardId == null
+                ? null
+                : () => _openCardMovementsDialog(
+              context,
+              cardId: slice.cardId!,
+              cardLabel: slice.label,
+              netCents: slice.value,
+              totalPositiveCents: total,
+              accentColor: slice.color,
+            ),
           ),
       ],
       footer: [
