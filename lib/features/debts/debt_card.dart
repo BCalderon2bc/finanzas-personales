@@ -79,7 +79,7 @@ class DebtCard extends StatelessWidget {
     final border = appBorder;
     final original = moneyCents(debt['original_amount']);
     final pending = debt['status'] == 'paid' ? 0 : original - paidCents;
-    final status = debt['status']?.toString() ?? '';
+    final status = debt['status']?.toString().trim().toLowerCase() ?? '';
     final creditor = debt['creditor_name']?.toString().trim() ?? '';
     final due = debtDueStatus(debt, paidCents, DateTime.now());
     final date = DateTime.tryParse('${debt['due_date']}');
@@ -193,7 +193,7 @@ class DebtCard extends StatelessWidget {
                     if (date != null)
                       badge(
                         '${date.day.toString().padLeft(2, '0')}/'
-                        '${date.month.toString().padLeft(2, '0')}/${date.year}',
+                            '${date.month.toString().padLeft(2, '0')}/${date.year}',
                         Icons.event_outlined,
                         muted,
                       ),
@@ -325,7 +325,7 @@ class DebtCard extends StatelessWidget {
                       ),
                     if (['active', 'overdue'].contains(status))
                       FilledButton.icon(
-                        onPressed: pending < 0 ? null : onPayment,
+                        onPressed: onPayment,
                         icon: const Icon(Icons.add_rounded, size: 19),
                         label: const Text('Abonar'),
                       ),

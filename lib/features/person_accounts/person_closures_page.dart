@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
@@ -56,6 +58,9 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
   }
 
   Future<void> create() async {
+
+    // debugger();
+
     if (busy || loading) return;
     setState(() => busy = true);
     final notes = TextEditingController();

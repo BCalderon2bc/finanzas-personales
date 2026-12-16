@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/page_intro.dart';
 import '../../widgets/date_period_field.dart';
@@ -119,6 +121,9 @@ class _BudgetsPageState extends State<BudgetsPage> {
   }
 
   Future<void> editBudget([Map<String, dynamic>? budget]) async {
+
+    // debugger();
+
     if (loading || saving) return;
     final available = categories
         .where(

@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
+import '../../utils/money.dart';
 
 class DebtEditDialog extends StatefulWidget {
-  const DebtEditDialog({super.key, required this.debt});
+  const DebtEditDialog({
+    super.key,
+    required this.debt,
+    this.principalPaidCents = 0,
+  });
   final Map<String, dynamic> debt;
+  final int principalPaidCents;
   @override
   State<DebtEditDialog> createState() => _DebtEditDialogState();
 }
 
 class _DebtEditDialogState extends State<DebtEditDialog> {
   final formKey = GlobalKey<FormState>();
-  late final TextEditingController description, creditor;
+  late final TextEditingController description, creditor, originalAmount;
   DateTime? dueDate;
   String status = 'active';
 
@@ -22,6 +28,9 @@ class _DebtEditDialogState extends State<DebtEditDialog> {
     creditor = TextEditingController(
       text: widget.debt['creditor_name']?.toString() ?? '',
     );
+    originalAmount = TextEditingController(
+      text: '${widget.debt['original_amount']}',
+    );
     dueDate = DateTime.tryParse('${widget.debt['due_date']}');
     status = widget.debt['status']?.toString() ?? 'active';
   }
@@ -30,6 +39,7 @@ class _DebtEditDialogState extends State<DebtEditDialog> {
   void dispose() {
     description.dispose();
     creditor.dispose();
+    originalAmount.dispose();
     super.dispose();
   }
 
@@ -40,6 +50,9 @@ class _DebtEditDialogState extends State<DebtEditDialog> {
     if (!formKey.currentState!.validate()) return;
     final date = dueDate;
     Navigator.pop(context, <String, dynamic>{
+      if (moneyCents(originalAmount.text.trim()) !=
+          moneyCents(widget.debt['original_amount']))
+        'original_amount': moneyCents(originalAmount.text.trim()) / moneyScale,
       'description': description.text.trim(),
       'creditor_name': creditor.text.trim().isEmpty
           ? null
@@ -79,6 +92,38 @@ class _DebtEditDialogState extends State<DebtEditDialog> {
                 ),
               ),
               const SizedBox(height: 12),
+              TextFormField(
+                controller: originalAmount,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Capital original (${widget.debt['currency']})',
+                  helperText: 'Hasta 6 decimales, sin separadores de miles.',
+                ),
+                validator: (value) {
+                  try {
+                    final amount = moneyCents((value ?? '').trim());
+                    if (amount <= 0 || amount > 1000000000 * moneyScale) {
+                      return 'Escribe un monto mayor que cero, hasta 1,000,000,000.';
+                    }
+                    if (amount < widget.principalPaidCents) {
+                      return 'No puede ser menor que el capital ya abonado.';
+                    }
+                    return null;
+                  } catch (_) {
+                    return 'Escribe un monto válido con hasta 6 decimales.';
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Capital ya abonado: ${formatRecordMoneyCents(widget.principalPaidCents, '${widget.debt['currency']}')}',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Cambiar el capital no modifica tus cuentas ni los abonos registrados. Si tienes cuotas programadas, revisa su calendario por separado.',
+              ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: status,

@@ -10,10 +10,10 @@ export 'dashboard_models.dart';
 typedef _Row = Map<String, dynamic>;
 
 dart_async.Future<List<_Row>> _dashboardRows(
-    String table,
-    String columns,
-    String userId,
-    ) async {
+  String table,
+  String columns,
+  String userId,
+) async {
   final rows = <_Row>[];
 
   for (var offset = 0; ; offset += 500) {
@@ -36,9 +36,9 @@ dart_async.Future<List<_Row>> _dashboardRows(
 }
 
 dart_async.Future<DashboardOverview> loadDashboardOverview(
-    DateTime month, {
-      DateTime? until,
-    }) async {
+  DateTime month, {
+  DateTime? until,
+}) async {
   final period = until == null
       ? DashboardPeriod.forMonth(month)
       : DashboardPeriod(month, until);
@@ -69,7 +69,7 @@ dart_async.Future<DashboardOverview> loadDashboardOverview(
     _dashboardRows(
       'debt_payments',
       'id, debt_id, account_id, principal_amount, interest_amount, '
-          'fee_amount, insurance_amount, currency, payment_date, is_voided',
+          'fee_amount, insurance_amount, currency, payment_date, is_voided, linked_transaction_id',
       user.id,
     ),
     _dashboardRows(
@@ -95,9 +95,7 @@ dart_async.Future<DashboardOverview> loadDashboardOverview(
 
   return buildDashboardOverview(
     period,
-    rows: [
-      for (final r in rows) List<_Row>.from(r as Iterable),
-    ],
+    rows: [for (final r in rows) List<_Row>.from(r as Iterable)],
     today: DateTime.now(),
   );
 }

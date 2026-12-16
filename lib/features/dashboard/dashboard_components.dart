@@ -32,18 +32,46 @@ const _red = Color(0xFFB13D32);
 Color get _muted => appMuted;
 Color get _border => appBorder;
 
-int _convertCentsCeil(
+double? _parsePositiveRate(dynamic raw) {
+  if (raw == null) return null;
+  final val = switch (raw) {
+    num n => n.toDouble(),
+    String s => double.tryParse(s.replaceAll(',', '.').trim()),
+    _ => null,
+  };
+  if (val == null || !val.isFinite || val <= 0) return null;
+  return val;
+}
+
+int _convertCentsWithRate(
     int cents, {
       required String fromCurrency,
       required String toCurrency,
-      ExchangeRate? rate,
+      ExchangeRate? appRate,
+      double? movementRate,
     }) {
   final from = fromCurrency.trim().toUpperCase();
   final to = toCurrency.trim().toUpperCase();
-  if (from.isEmpty || from == to || rate == null) {
+  if (from.isEmpty || from == to) {
     return cents.ceil();
   }
-  return rate.convert(cents, from, to).ceil();
+
+  if (appRate != null) {
+    return appRate.convert(cents, from, to).ceil();
+  }
+
+  final fallbackRate = _parsePositiveRate(movementRate);
+  if (fallbackRate == null) {
+    return cents.ceil();
+  }
+
+  if (from == 'USD' && to == 'NIO') {
+    return (cents * fallbackRate).ceil();
+  }
+  if (from == 'NIO' && to == 'USD') {
+    return (cents / fallbackRate).ceil();
+  }
+  return cents.ceil();
 }
 
 String _formatMoneyCeil2(int cents, String curr) {
@@ -97,13 +125,38 @@ class DashboardMetrics extends StatelessWidget {
               detailLower.startsWith('devolución'));
     }
 
+    bool isExpenseEvent(DashboardEvent e) {
+      if (!inPeriod(e)) return false;
+      return e.flow < 0 ||
+          (e.target == DashboardTarget.debts && e.categoryId == 'debt_costs');
+    }
+
+    // Busca tasa de conversión en el evento si existe, o en las transacciones de tarjeta
+    // del dashboard como respaldo cuando la app no tiene tasa configurada.
+    double? movementRateForEvent(DashboardEvent e) {
+      if (e.entityId != null && e.target == DashboardTarget.cards) {
+        for (final tx in data.creditCardTransactions) {
+          if ('${tx['id'] ?? ''}' == e.entityId) {
+            final r = _parsePositiveRate(
+              tx['payment_exchange_rate'] ??
+                  tx['exchange_rate'] ??
+                  tx['conversion_rate'],
+            );
+            if (r != null) return r;
+          }
+        }
+      }
+      return null;
+    }
+
     int convertedCents(DashboardEvent e) {
       final evCurr = e.currency.isEmpty ? currency : e.currency;
-      return _convertCentsCeil(
+      return _convertCentsWithRate(
         e.cents,
         fromCurrency: evCurr,
         toCurrency: currency,
-        rate: exchangeRate,
+        appRate: exchangeRate,
+        movementRate: movementRateForEvent(e),
       );
     }
 
@@ -118,18 +171,11 @@ class DashboardMetrics extends StatelessWidget {
         }
 
         if (kind == 'expense') {
-          return evCurr == currency &&
-              (e.flow < 0 ||
-                  (e.target == DashboardTarget.debts &&
-                      e.categoryId == 'debt_costs'));
+          return isExpenseEvent(e);
         }
 
         if (kind == 'net') {
-          return isIncomeEvent(e) ||
-              (evCurr == currency &&
-                  (e.flow < 0 ||
-                      (e.target == DashboardTarget.debts &&
-                          e.categoryId == 'debt_costs')));
+          return isIncomeEvent(e) || isExpenseEvent(e);
         }
 
         return evCurr == currency;
@@ -156,9 +202,16 @@ class DashboardMetrics extends StatelessWidget {
     )
         : c.income.ceil();
 
-    final totalExpenseCeilCents = c.expense.ceil();
+    final expenseEventsAllCurrencies = movementsFor('expense');
+    final totalExpenseConvertedCents = expenseEventsAllCurrencies.isNotEmpty
+        ? expenseEventsAllCurrencies.fold<int>(
+      0,
+          (sum, e) => sum + convertedCents(e),
+    )
+        : c.expense.ceil();
+
     final totalNetConvertedCents =
-        totalIncomeConvertedCents - totalExpenseCeilCents;
+        totalIncomeConvertedCents - totalExpenseConvertedCents;
 
     String delta(int amount) =>
         '${amount > 0 ? '+' : ''}${_formatMoneyCeil2(amount, currency)} vs período anterior';
@@ -375,12 +428,13 @@ class DashboardMetrics extends StatelessWidget {
           String? partLabel,
         }) {
       final filtered = movementsFor(kind, partLabel: partLabel);
+      final includesAllCurrencies =
+          kind == 'income' || kind == 'expense' || kind == 'net';
       final scopeText =
-          (kind == 'income'
-              ? '${data.period.start.toIso8601String().split('T').first} a ${data.period.end.toIso8601String().split('T').first} · Todas las monedas → $currency'
-              : '${data.period.start.toIso8601String().split('T').first} a ${data.period.end.toIso8601String().split('T').first} · $currency') +
-              (partLabel != null ? ' · $partLabel' : '') +
-              data.rateNote;
+          '${data.period.start.toIso8601String().split('T').first} a ${data.period.end.toIso8601String().split('T').first} · '
+          '${includesAllCurrencies ? 'Todas las monedas → $currency' : currency}'
+          '${partLabel != null ? ' · $partLabel' : ''}'
+          '${data.rateNote}';
 
       final accent = kind == 'income'
           ? _green
@@ -589,9 +643,9 @@ class DashboardMetrics extends StatelessWidget {
         onDetails: () => openMovementsDialog(
           'expense',
           'Gastos del período',
-          totalExpenseCeilCents,
+          totalExpenseConvertedCents,
         ),
-        amount: _formatMoneyCeil2(totalExpenseCeilCents, currency),
+        amount: _formatMoneyCeil2(totalExpenseConvertedCents, currency),
         footer: delta(c.expense.ceil() - c.previousExpense.ceil()),
         icon: Icons.north_east,
         iconColor: const Color(0xFFA45F48),
@@ -1953,3 +2007,4 @@ dart_async.Future<DashboardOverview> loadDashboardOverview(
     today: DateTime.now(),
   );
 }
+

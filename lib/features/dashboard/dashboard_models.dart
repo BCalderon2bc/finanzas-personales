@@ -20,6 +20,9 @@ class DashboardCurrency {
   int cash = 0;
   int income = 0;
   int expense = 0;
+  int accountIncome = 0;
+  int accountExpense = 0;
+  int get accountNet => accountIncome - accountExpense;
   int previousIncome = 0;
   int previousExpense = 0;
   int loans = 0;
@@ -45,17 +48,17 @@ class DashboardCurrency {
 
 class DashboardEvent {
   const DashboardEvent(
-      this.id,
-      this.date,
-      this.title,
-      this.detail,
-      this.currency,
-      this.cents,
-      this.flow,
-      this.target, [
-        this.entityId,
-        this.categoryId,
-      ]);
+    this.id,
+    this.date,
+    this.title,
+    this.detail,
+    this.currency,
+    this.cents,
+    this.flow,
+    this.target, [
+    this.entityId,
+    this.categoryId,
+  ]);
 
   final String id;
   final DateTime date;
@@ -71,8 +74,8 @@ class DashboardEvent {
 
 class DashboardOverview {
   DashboardOverview(this.month, {DashboardPeriod? period, DateTime? loadedAt})
-      : period = period ?? DashboardPeriod.forMonth(month),
-        loadedAt = loadedAt ?? DateTime.now();
+    : period = period ?? DashboardPeriod.forMonth(month),
+      loadedAt = loadedAt ?? DateTime.now();
 
   final DateTime month;
   final DateTime loadedAt;

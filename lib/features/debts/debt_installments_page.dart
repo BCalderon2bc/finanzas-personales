@@ -23,16 +23,26 @@ class DebtInstallmentsPage extends StatefulWidget {
 class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
   DebtInstallmentData? data;
   late Map<String, dynamic> debt;
-  bool loading = true, saving = false, history = false;
+  bool loading = true,
+      saving = false,
+      history = false,
+      pastInstallments = false;
   String? error;
   int requestId = 0;
+
   String get debtId => '${widget.debt['id']}';
   String money(int? n) => formatMoneyCents(n, '${debt['currency']}');
+
+  String _normalizeStatus(Object? raw) =>
+      raw?.toString().trim().toLowerCase() ?? '';
+
+  bool get _isDebtActive =>
+      ['active', 'overdue'].contains(_normalizeStatus(debt['status']));
 
   @override
   void initState() {
     super.initState();
-    debt = widget.debt;
+    debt = Map<String, dynamic>.from(widget.debt);
     load();
   }
 
@@ -112,6 +122,10 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
   }
 
   Future<void> configure([Map<String, dynamic>? i]) => run((uid) async {
+    if (!_isDebtActive) {
+      message('La deuda no admite cambios en su estado actual.');
+      return;
+    }
     final v = await showDialog(
       context: context,
       barrierDismissible: i == null,
@@ -155,7 +169,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
   });
 
   int get principalRemaining {
-    if (debt['status'] == 'paid') return 0;
+    if (_normalizeStatus(debt['status']) == 'paid') return 0;
     var paid = 0;
     for (final p in data!.payments) {
       if ('${p['debt_id']}' == debtId && p['is_voided'] != true) {
@@ -169,6 +183,12 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
   }
 
   Future<void> pay(Map<String, dynamic> i) => run((uid) async {
+
+    if (!_isDebtActive) {
+      message('La deuda no admite abonos en su estado actual.');
+      return;
+    }
+
     final remaining = principalRemaining;
     if (remaining < 0) {
       throw StateError('Los abonos superan el capital original.');
@@ -216,6 +236,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
     same(uid);
     final linked = v['installment_id'];
     final receipt = v.remove(receiptDraftKey) as PendingReceipt?;
+
     final saved = await supabase.rpc(
       v['transaction_id'] == null
           ? 'register_debt_payment_breakdown'
@@ -346,10 +367,22 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
     );
   });
 
+  DateTime _dateOnly(DateTime d) {
+    final local = d.isUtc ? d.toLocal() : d;
+    return DateTime(local.year, local.month, local.day);
+  }
+
+  bool _isPastInstallment(Map<String, dynamic> i, DateTime todayStart) {
+    if (data!.progress(i).settled) return true;
+    final due = DateTime.tryParse('${i['due_date'] ?? ''}');
+    if (due == null) return false;
+    return _dateOnly(due).isBefore(todayStart);
+  }
+
   Widget installmentCard(Map<String, dynamic> i) {
     final p = data!.progress(i),
         current = i['is_archived'] != true && i['is_voided'] != true;
-    final active = ['active', 'overdue'].contains(debt['status']);
+    final active = _isDebtActive;
     final links = data!.links.where(
           (l) => '${l['installment_id']}' == '${i['id']}',
     );
@@ -456,18 +489,24 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final rows =
-        data?.installments
-            .where(
-              (i) =>
-          '${i['debt_id']}' == debtId &&
-              !data!.progress(i).settled &&
-              (history ||
-                  (i['is_archived'] != true && i['is_voided'] != true)),
-        )
-            .toList() ??
-            List.of(const []);
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+
+    final rows = data?.installments.where((i) {
+      if ('${i['debt_id']}' != debtId) return false;
+
+      final isArchivedOrVoided =
+          i['is_archived'] == true || i['is_voided'] == true;
+      if (!history && isArchivedOrVoided) return false;
+
+      final isPast = _isPastInstallment(i, todayStart);
+      if (!pastInstallments && isPast) return false;
+
+      return true;
+    }).toList() ??
+        List.of(const []);
     rows.sort((a, b) => '${a['due_date']}'.compareTo('${b['due_date']}'));
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Cuotas del préstamo'),
@@ -516,12 +555,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed:
-                    saving ||
-                        ![
-                          'active',
-                          'overdue',
-                        ].contains(debt['status'])
+                    onPressed: saving || !_isDebtActive
                         ? null
                         : () => configure(),
                     icon: const Icon(Icons.calendar_month),
@@ -535,14 +569,29 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                           'Mostrar calendarios anteriores',
                         ),
                         value: history,
-                        onChanged: (v) => setState(() => history = v),
+                        onChanged: (v) =>
+                            setState(() => history = v),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Ver cuotas anteriores',
+                        ),
+                        subtitle: const Text(
+                          'Incluye cuotas ya cubiertas o de fecha anterior a hoy',
+                        ),
+                        value: pastInstallments,
+                        onChanged: (v) =>
+                            setState(() => pastInstallments = v),
                       ),
                     ],
                   ),
                   if (rows.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(20),
-                      child: Text('No hay cuotas pendientes por pagar.'),
+                      child: Text(
+                        'No hay cuotas pendientes por pagar.',
+                      ),
                     ),
                   ...rows.map(installmentCard),
                   TextButton(
@@ -552,7 +601,8 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                   Text(
                     'Un abono se vincula completo a una cuota. Vincularlo no descuenta dinero otra vez. Si se anula, deja de cubrirla. '
                         'Si liquidaste el préstamo anticipadamente, revisa y archiva las cuotas futuras que ya no correspondan.',
-                    style: TextStyle(fontSize: 14, color: appMuted),
+                    style:
+                    TextStyle(fontSize: 14, color: appMuted),
                   ),
                 ],
               ),

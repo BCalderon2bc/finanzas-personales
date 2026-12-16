@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/page_intro.dart';
@@ -66,6 +68,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
   }
 
   Future<void> editCategory([Map<String, dynamic>? category]) async {
+
+    // debugger();
+
     if (saving || loading) return;
     final data = await showDialog<Map<String, dynamic>>(
       context: context,

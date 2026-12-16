@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import '../../core/app_theme.dart' show appMuted;
 import '../../utils/card_cash_advance.dart';
 import '../../widgets/mobile_navigation.dart';
@@ -179,6 +181,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
   String categoryName(String? id) => categoryFor(id)?['name']?.toString() ?? '';
 
   Future<void> addTransaction([_Row? transaction]) async {
+
+    // debugger();
+
     if (saving || loading) {
       return;
     }

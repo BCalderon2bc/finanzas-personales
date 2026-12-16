@@ -4,5 +4,5 @@
 // ignore_for_file: lines_longer_than_80_chars
 class LibRes {
   static const String PLUGIN_NAME = 'finanzas_personales';
-  static const String PLUGIN_VERSION = '1.2.0+20';
+  static const String PLUGIN_VERSION = '1.2.0+23';
 }

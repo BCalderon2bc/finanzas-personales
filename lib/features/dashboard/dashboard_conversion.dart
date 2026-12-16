@@ -3,10 +3,10 @@ import 'dashboard_overview.dart';
 
 /// Crea una vista equivalente. Nunca modifica los registros ni el original.
 DashboardOverview convertDashboard(
-    DashboardOverview source,
-    String target,
-    ExchangeRate rate,
-    ) {
+  DashboardOverview source,
+  String target,
+  ExchangeRate rate,
+) {
   final result = DashboardOverview(
     source.month,
     period: source.period,
@@ -28,6 +28,8 @@ DashboardOverview convertDashboard(
     int convert(int value) => rate.convert(value, entry.key, target);
     total.cash += convert(c.cash);
     total.income += convert(c.income);
+    total.accountIncome += convert(c.accountIncome);
+    total.accountExpense += convert(c.accountExpense);
     total.expense += convert(c.expense);
     total.previousIncome += convert(c.previousIncome);
     total.previousExpense += convert(c.previousExpense);
@@ -85,7 +87,7 @@ DashboardOverview convertDashboard(
   }
   result.events.addAll(source.events);
   result.accounts.sort(
-        (a, b) => (b['balance_cents'] as int).compareTo(a['balance_cents'] as int),
+    (a, b) => (b['balance_cents'] as int).compareTo(a['balance_cents'] as int),
   );
   return result;
 }

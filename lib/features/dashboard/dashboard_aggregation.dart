@@ -17,11 +17,11 @@ DateTime _dashboardDate(dynamic value) {
 }
 
 DashboardOverview buildDashboardOverview(
-    DashboardPeriod period, {
-      required List<List<DashboardRecord>> rows,
-      required DateTime today,
-      List<DashboardRecord> receivablePayments = const [],
-    }) {
+  DashboardPeriod period, {
+  required List<List<DashboardRecord>> rows,
+  required DateTime today,
+  List<DashboardRecord> receivablePayments = const [],
+}) {
   final accounts = rows[0];
   final transactions = rows[1];
   final debts = rows[4];
@@ -36,8 +36,8 @@ DashboardOverview buildDashboardOverview(
   final cardPayments = cardTransactions
       .where(
         (p) =>
-    '${p['transaction_type'] ?? ''}'.trim().toLowerCase() == 'payment',
-  )
+            '${p['transaction_type'] ?? ''}'.trim().toLowerCase() == 'payment',
+      )
       .toList();
 
   final balances = calculateBalances(
@@ -86,9 +86,11 @@ DashboardOverview buildDashboardOverview(
 
   void addPart(String key, String label, int cents, String currency) {
     if (cents == 0) return;
-    (data.totalParts[key] ??= []).add(
-      (label: label, cents: cents, currency: currency),
-    );
+    (data.totalParts[key] ??= []).add((
+      label: label,
+      cents: cents,
+      currency: currency,
+    ));
   }
 
   void income(int cents, DateTime date, String currency, String label) {
@@ -202,6 +204,12 @@ DashboardOverview buildDashboardOverview(
 
     final date = _dashboardDate(tx['transaction_date']);
     final amount = moneyCents(tx['amount']);
+    // Result of accounts/cash: only explicit income and expense records.
+    if (period.contains(date)) {
+      final accountTotal = metric(currency);
+      if (type == 'income') accountTotal.accountIncome += amount;
+      if (type == 'expense') accountTotal.accountExpense += amount;
+    }
     final description = tx['description']?.toString().trim() ?? '';
     final label = nativeLabels[type] ?? type;
 
@@ -437,7 +445,7 @@ DashboardOverview buildDashboardOverview(
 
     final pending =
         moneyCents(debt['original_amount']) -
-            (principalPaid[debt['id'].toString()] ?? 0);
+        (principalPaid[debt['id'].toString()] ?? 0);
 
     if (pending < 0) {
       throw StateError('Hay una deuda con abonos superiores a su capital.');
@@ -484,14 +492,14 @@ DashboardOverview buildDashboardOverview(
     data.budgets.add({
       ...budget,
       'name':
-      '${data.categoryNames[budget['category_id'].toString()] ?? 'Categoría no disponible'} · ${isoDay(start)} a ${isoDay(end)}',
+          '${data.categoryNames[budget['category_id'].toString()] ?? 'Categoría no disponible'} · ${isoDay(start)} a ${isoDay(end)}',
       'limit_cents': limit,
       'spent_cents': spent,
     });
   }
 
   data.accounts.sort(
-        (a, b) => (b['balance_cents'] as int).compareTo(a['balance_cents'] as int),
+    (a, b) => (b['balance_cents'] as int).compareTo(a['balance_cents'] as int),
   );
 
   data.events.sort((a, b) {

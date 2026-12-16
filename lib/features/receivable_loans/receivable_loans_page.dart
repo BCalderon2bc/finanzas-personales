@@ -1,3 +1,7 @@
+import 'receivable_loan_edit_dialog.dart';
+import 'receivable_loan_export_dialog.dart';
+import 'dart:developer';
+
 import '../../core/status_colors.dart';
 import '../../core/app_theme.dart'
     show appMuted, appNegative, appPositive, primaryColor;
@@ -125,6 +129,8 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
   }
 
   Future<void> createLoan() async {
+    // debugger();
+
     if (loading || saving) {
       return;
     }
@@ -188,7 +194,48 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
     }
   }
 
+  Future<void> editLoan(_Row loan) async {
+    if (loading || saving || loan['is_voided'] == true) return;
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    setState(() => saving = true);
+    try {
+      final data = await showDialog<_Row>(
+        context: context,
+        builder: (_) => ReceivableLoanEditDialog(loan: loan),
+      );
+      if (data == null || !mounted) return;
+      checkSession(uid);
+      final receipt = data.remove(receiptDraftKey) as PendingReceipt?;
+      await supabase.rpc(
+        'edit_receivable_loan_details',
+        params: {'p_loan_id': loan['id'], ...data},
+      );
+      checkSession(uid);
+      if (receipt != null && mounted) {
+        await attachFinancialReceipt(
+          context,
+          receipt,
+          uid,
+          loan['card_transaction_id'] == null
+              ? 'receivable_loans'
+              : 'credit_card_transactions',
+          loan['card_transaction_id'] ?? loan['id'],
+        );
+      }
+      if (!mounted) return;
+      message('Deuda actualizada.');
+      await loadData();
+    } catch (e) {
+      message('No se pudo actualizar: $e');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
   Future<void> collect(_Row loan) async {
+    // debugger();
+
     if (loading || saving || loan['is_voided'] == true) {
       return;
     }
@@ -282,10 +329,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
       data.remove(receiptDraftKey);
       await supabase.rpc(
         'edit_receivable_loan_payment',
-        params: {
-          'p_payment_id': cleanPayment['id'],
-          ...data,
-        },
+        params: {'p_payment_id': cleanPayment['id'], ...data},
       );
       if (!mounted) {
         return;
@@ -320,7 +364,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
           payment != null
               ? 'Se retirará el capital y los intereses recibidos de la cuenta. El capital volverá a quedar pendiente.'
               : 'Se anula el registro por error. Se retira el descuento de la cuenta o el cargo vinculado en la tarjeta. '
-              'No uses esta opción para registrar una deuda que no te pagaron.',
+                    'No uses esta opción para registrar una deuda que no te pagaron.',
         ),
         actions: [
           TextButton(
@@ -431,14 +475,14 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
 
   Future<void> history(_Row loan) async {
     final rows =
-    payments
-        .where((p) => p['loan_id'].toString() == loan['id'].toString())
-        .toList()
-      ..sort(
+        payments
+            .where((p) => p['loan_id'].toString() == loan['id'].toString())
+            .toList()
+          ..sort(
             (a, b) => DateTime.parse(
-          b['payment_date'].toString(),
-        ).compareTo(DateTime.parse(a['payment_date'].toString())),
-      );
+              b['payment_date'].toString(),
+            ).compareTo(DateTime.parse(a['payment_date'].toString())),
+          );
     final currency = loan['currency'].toString();
     final uid = supabase.auth.currentUser?.id;
     Map<String, int>? counts;
@@ -471,106 +515,95 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
             child: rows.isEmpty
                 ? const Center(child: Text('Todavía no registras cobros.'))
                 : ListView(
-              children: [
-                if (counts != null)
-                  CollapsibleFilters(
                     children: [
-                      ReceiptFilterField(
-                        value: filter,
-                        onChanged: (value) =>
-                            update(() => filter = value),
-                      ),
-                    ],
-                  ),
-                ...rows
-                    .where(
-                      (p) =>
-                  counts == null || filter.matches(countFor(p)),
-                )
-                    .map((p) {
-                  final voided = p['is_voided'] == true;
-                  final payCurrency =
-                  (p['currency']?.toString() ?? '').isEmpty
-                      ? currency
-                      : p['currency'].toString();
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            '${receivableDate(DateTime.parse(p['payment_date'].toString()).toLocal())}${voided ? ' · Anulado' : ''}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
+                      if (counts != null)
+                        CollapsibleFilters(
+                          children: [
+                            ReceiptFilterField(
+                              value: filter,
+                              onChanged: (value) =>
+                                  update(() => filter = value),
                             ),
-                          ),
-                          Text(
-                            'Capital abonado: ${receivableMoney(moneyCents(p['principal_amount']), payCurrency)}',
-                          ),
-                          if (p['applied_principal_amount'] != null)
-                            Text(
-                              'Aplicado al préstamo: ${receivableMoney(moneyCents(p['applied_principal_amount']), currency)}',
-                            ),
-                          Text(
-                            'Intereses: ${receivableMoney(moneyCents(p['interest_amount']), payCurrency)}',
-                          ),
-                          if (p['exchange_rate'] != null)
-                            Text('Tasa: ${p['exchange_rate']}'),
-                          Text(
-                            'Cuenta: ${accountName(p['account_id'])}',
-                          ),
-                          if ((p['reference']?.toString() ?? '')
-                              .isNotEmpty)
-                            SelectableText(
-                              'Referencia: ${p['reference']}',
-                            ),
-                          MovementReceiptsButton(
-                            table: 'receivable_loan_payments',
-                            record: p,
-                            count: countFor(p),
-                            onClosed: () async {
-                              await refreshCounts();
-                              if (ctx.mounted) update(() {});
-                            },
-                          ),
-                          if (voided)
-                            Text('Motivo: ${p['void_reason']}'),
-                          if (!voided)
-                            Wrap(
-                              alignment: WrapAlignment.end,
-                              spacing: 8,
+                          ],
+                        ),
+                      ...rows.where((p) => counts == null || filter.matches(countFor(p))).map((
+                        p,
+                      ) {
+                        final voided = p['is_voided'] == true;
+                        final payCurrency =
+                            (p['currency']?.toString() ?? '').isEmpty
+                            ? currency
+                            : p['currency'].toString();
+                        return Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                TextButton.icon(
-                                  onPressed: () => Navigator.pop(ctx, {
-                                    ...p,
-                                    '_action': 'edit',
-                                  }),
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
+                                Text(
+                                  '${receivableDate(DateTime.parse(p['payment_date'].toString()).toLocal())}${voided ? ' · Anulado' : ''}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
                                   ),
-                                  label: const Text('Editar'),
                                 ),
-                                TextButton.icon(
-                                  onPressed: () => Navigator.pop(ctx, {
-                                    ...p,
-                                    '_action': 'void',
-                                  }),
-                                  icon: const Icon(
-                                    Icons.cancel_outlined,
+                                Text(
+                                  'Capital abonado: ${receivableMoney(moneyCents(p['principal_amount']), payCurrency)}',
+                                ),
+                                if (p['applied_principal_amount'] != null)
+                                  Text(
+                                    'Aplicado al préstamo: ${receivableMoney(moneyCents(p['applied_principal_amount']), currency)}',
                                   ),
-                                  label: const Text('Anular cobro'),
+                                Text(
+                                  'Intereses: ${receivableMoney(moneyCents(p['interest_amount']), payCurrency)}',
                                 ),
+                                if (p['exchange_rate'] != null)
+                                  Text('Tasa: ${p['exchange_rate']}'),
+                                Text('Cuenta: ${accountName(p['account_id'])}'),
+                                if ((p['reference']?.toString() ?? '')
+                                    .isNotEmpty)
+                                  SelectableText(
+                                    'Referencia: ${p['reference']}',
+                                  ),
+                                MovementReceiptsButton(
+                                  table: 'receivable_loan_payments',
+                                  record: p,
+                                  count: countFor(p),
+                                  onClosed: () async {
+                                    await refreshCounts();
+                                    if (ctx.mounted) update(() {});
+                                  },
+                                ),
+                                if (voided) Text('Motivo: ${p['void_reason']}'),
+                                if (!voided)
+                                  Wrap(
+                                    alignment: WrapAlignment.end,
+                                    spacing: 8,
+                                    children: [
+                                      TextButton.icon(
+                                        onPressed: () => Navigator.pop(ctx, {
+                                          ...p,
+                                          '_action': 'edit',
+                                        }),
+                                        icon: const Icon(Icons.edit_outlined),
+                                        label: const Text('Editar'),
+                                      ),
+                                      TextButton.icon(
+                                        onPressed: () => Navigator.pop(ctx, {
+                                          ...p,
+                                          '_action': 'void',
+                                        }),
+                                        icon: const Icon(Icons.cancel_outlined),
+                                        label: const Text('Anular cobro'),
+                                      ),
+                                    ],
+                                  ),
                               ],
                             ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
           ),
           actions: [
             TextButton(
@@ -606,8 +639,8 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
         : appDueColor(DateTime.tryParse('${loan['due_date']}'));
     final due = DateTime.tryParse('${loan['due_date']}');
     final hasPayments = payments.any(
-          (p) =>
-      p['loan_id'].toString() == loan['id'].toString() &&
+      (p) =>
+          p['loan_id'].toString() == loan['id'].toString() &&
           p['is_voided'] != true,
     );
     return Card(
@@ -734,11 +767,29 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                     icon: const Icon(Icons.delete_forever_outlined),
                     label: const Text('Eliminar definitivamente'),
                   ),
+                if (!voided)
+                  TextButton.icon(
+                    onPressed: saving ? null : () => editLoan(loan),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Editar'),
+                  ),
                 if (!voided && !hasPayments)
                   TextButton(
                     onPressed: saving ? null : () => voidRecord(loan: loan),
                     child: const Text('Anular registro'),
                   ),
+                OutlinedButton.icon(
+                  onPressed: loading || saving
+                      ? null
+                      : () => showDialog<void>(
+                          context: context,
+                          builder: (_) => ReceivableLoanExportDialog(
+                            loanId: '${loan['id']}',
+                          ),
+                        ),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Compartir / PDF'),
+                ),
                 TextButton.icon(
                   onPressed: saving ? null : () => history(loan),
                   icon: const Icon(Icons.history),
@@ -762,36 +813,36 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
   Widget build(BuildContext context) {
     final query = search.text.trim().toLowerCase();
     final visible =
-    loans.where((l) {
-      if (query.isNotEmpty &&
-          !'${l['borrower_name']} ${l['description'] ?? ''}'
-              .toLowerCase()
-              .contains(query)) {
-        return false;
-      }
-      final voided = l['is_voided'] == true;
-      if (filter == 'voided') {
-        return voided;
-      }
-      if (voided) {
-        return false;
-      }
-      final pending = receivablePending(l, payments);
-      if (filter == 'pending') {
-        return pending > 0;
-      }
-      if (filter == 'paid') {
-        return pending == 0;
-      }
-      if (filter == 'overdue') {
-        return receivableOverdue(l, pending, DateTime.now());
-      }
-      return true;
-    }).toList()..sort(
+        loans.where((l) {
+          if (query.isNotEmpty &&
+              !'${l['borrower_name']} ${l['description'] ?? ''}'
+                  .toLowerCase()
+                  .contains(query)) {
+            return false;
+          }
+          final voided = l['is_voided'] == true;
+          if (filter == 'voided') {
+            return voided;
+          }
+          if (voided) {
+            return false;
+          }
+          final pending = receivablePending(l, payments);
+          if (filter == 'pending') {
+            return pending > 0;
+          }
+          if (filter == 'paid') {
+            return pending == 0;
+          }
+          if (filter == 'overdue') {
+            return receivableOverdue(l, pending, DateTime.now());
+          }
+          return true;
+        }).toList()..sort(
           (a, b) => a['borrower_name'].toString().toLowerCase().compareTo(
-        b['borrower_name'].toString().toLowerCase(),
-      ),
-    );
+            b['borrower_name'].toString().toLowerCase(),
+          ),
+        );
     return GuideScope(
       topic: 'receivables',
       ready: !loading && error == null,
@@ -812,134 +863,134 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
         ),
         bottomNavigationBar: compactLayout(context)
             ? GuideAnchor(
-          id: 'add',
-          child: CompactActionBar(
-            label: saving ? 'Guardando...' : 'Dinero que presté',
-            onPressed: loading || saving || error != null
-                ? null
-                : createLoan,
-          ),
-        )
+                id: 'add',
+                child: CompactActionBar(
+                  label: saving ? 'Guardando...' : 'Dinero que presté',
+                  onPressed: loading || saving || error != null
+                      ? null
+                      : createLoan,
+                ),
+              )
             : null,
         floatingActionButton: compactLayout(context)
             ? null
             : GuideAnchor(
-          id: 'add',
-          child: FloatingActionButton.extended(
-            onPressed: loading || saving || error != null
-                ? null
-                : createLoan,
-            icon: const Icon(Icons.add),
-            label: Text(saving ? 'Guardando...' : 'Dinero que presté'),
-          ),
-        ),
+                id: 'add',
+                child: FloatingActionButton.extended(
+                  onPressed: loading || saving || error != null
+                      ? null
+                      : createLoan,
+                  icon: const Icon(Icons.add),
+                  label: Text(saving ? 'Guardando...' : 'Dinero que presté'),
+                ),
+              ),
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : error != null
             ? Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('No se pudieron cargar los préstamos.'),
-                SelectableText(error!),
-                TextButton(
-                  onPressed: loadData,
-                  child: const Text('Reintentar'),
-                ),
-              ],
-            ),
-          ),
-        )
-            : Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1050),
-            child: RefreshIndicator(
-              onRefresh: loadData,
-              child: ListView(
-                physics: const ClampingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  16,
-                  16,
-                  compactLayout(context) ? 24 : 110,
-                ),
-                children: [
-                  GuideAnchor(
-                    id: 'summary',
-                    child: ReceivableLoansSummary(
-                      loans: loans,
-                      payments: payments,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  CollapsibleFilters(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      GuideAnchor(
-                        id: 'search',
-                        child: TextField(
-                          controller: search,
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Buscar persona o descripción',
-                            prefixIcon: Icon(Icons.search),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: filter,
-                        decoration: const InputDecoration(
-                          labelText: 'Mostrar',
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'pending',
-                            child: Text('Pendientes'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'overdue',
-                            child: Text('Vencidos'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'paid',
-                            child: Text('Capital recuperado'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'all',
-                            child: Text('Todos los vigentes'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'voided',
-                            child: Text('Anulados'),
-                          ),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) {
-                            setState(() => filter = v);
-                          }
-                        },
+                      const Text('No se pudieron cargar los préstamos.'),
+                      SelectableText(error!),
+                      TextButton(
+                        onPressed: loadData,
+                        child: const Text('Reintentar'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  if (visible.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(30),
-                      child: Text(
-                        'No hay préstamos para este filtro.',
-                        textAlign: TextAlign.center,
+                ),
+              )
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1050),
+                  child: RefreshIndicator(
+                    onRefresh: loadData,
+                    child: ListView(
+                      physics: const ClampingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
                       ),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        16,
+                        16,
+                        compactLayout(context) ? 24 : 110,
+                      ),
+                      children: [
+                        GuideAnchor(
+                          id: 'summary',
+                          child: ReceivableLoansSummary(
+                            loans: loans,
+                            payments: payments,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        CollapsibleFilters(
+                          children: [
+                            GuideAnchor(
+                              id: 'search',
+                              child: TextField(
+                                controller: search,
+                                onChanged: (_) => setState(() {}),
+                                decoration: const InputDecoration(
+                                  labelText: 'Buscar persona o descripción',
+                                  prefixIcon: Icon(Icons.search),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              initialValue: filter,
+                              decoration: const InputDecoration(
+                                labelText: 'Mostrar',
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'pending',
+                                  child: Text('Pendientes'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'overdue',
+                                  child: Text('Vencidos'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'paid',
+                                  child: Text('Capital recuperado'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'all',
+                                  child: Text('Todos los vigentes'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'voided',
+                                  child: Text('Anulados'),
+                                ),
+                              ],
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setState(() => filter = v);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        if (visible.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(30),
+                            child: Text(
+                              'No hay préstamos para este filtro.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ...visible.map(loanCard),
+                      ],
                     ),
-                  ...visible.map(loanCard),
-                ],
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }

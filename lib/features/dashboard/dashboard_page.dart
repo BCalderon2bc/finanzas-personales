@@ -1,14 +1,15 @@
+import 'dashboard_visual_panels.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart'
     show
-    appBorder,
-    appMuted,
-    appPrimaryDeep,
-    appSurfaceMuted,
-    appSurfaceSubtle,
-    appText,
-    primaryColor;
+        appBorder,
+        appMuted,
+        appPrimaryDeep,
+        appSurfaceMuted,
+        appSurfaceSubtle,
+        appText,
+        primaryColor;
 import '../../core/supabase_client.dart';
 import '../../data/exchange_rate.dart';
 import '../../data/financial_settings_repository.dart';
@@ -156,13 +157,13 @@ class _DashboardPageState extends State<DashboardPage> {
     setState(() {
       period = from
           ? DashboardPeriod(
-        selected,
-        selected.isAfter(period.end) ? selected : period.end,
-      )
+              selected,
+              selected.isAfter(period.end) ? selected : period.end,
+            )
           : DashboardPeriod(
-        selected.isBefore(period.start) ? selected : period.start,
-        selected,
-      );
+              selected.isBefore(period.start) ? selected : period.start,
+              selected,
+            );
     });
     await loadData();
   }
@@ -333,10 +334,10 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
         floatingActionButton: showBackToTop && !compact
             ? FloatingActionButton.small(
-          tooltip: 'Volver arriba',
-          onPressed: backToTop,
-          child: const Icon(Icons.keyboard_arrow_up_rounded),
-        )
+                tooltip: 'Volver arriba',
+                onPressed: backToTop,
+                child: const Icon(Icons.keyboard_arrow_up_rounded),
+              )
             : null,
         body: SafeArea(
           top: false,
@@ -369,7 +370,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           onCurrent: () {
                             final now = DateTime.now();
                             setState(
-                                  () => period = DashboardPeriod.forMonth(now),
+                              () => period = DashboardPeriod.forMonth(now),
                             );
                             loadData();
                           },
@@ -408,7 +409,13 @@ class _DashboardPageState extends State<DashboardPage> {
                           error == null &&
                           current != null &&
                           presented != null) ...[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
+                        const _DashboardSectionHeading(
+                          title: 'Resumen general',
+                          subtitle:
+                              'Los análisis del período usan las fechas de arriba. Los saldos muestran la situación actual.',
+                        ),
+                        const SizedBox(height: 16),
                         GuideAnchor(
                           id: 'metrics',
                           child: DashboardMetrics(
@@ -418,36 +425,9 @@ class _DashboardPageState extends State<DashboardPage> {
                             onEvent: openEvent,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                pushPage(const CardPaymentSheetPage()),
-                            icon: const Icon(Icons.credit_card_outlined),
-                            label: const Text('Hoja de pagos de tarjetas'),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        GuideAnchor(
-                          id: 'upcoming',
-                          child: UpcomingPaymentsPanel(
-                            refreshToken: current.loadedAt,
-                            onInstallments: (debt) =>
-                                pushPage(DebtInstallmentsPage(debt: debt)),
-                            onCard: (card) =>
-                                pushPage(CreditCardStatementsPage(card: card)),
-                            onDebt: (debt) => pushPage(
-                              DebtsPage(
-                                initialSearch:
-                                debt['description']?.toString() ?? '',
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
                       ],
                       if (!loading && error == null && presented != null) ...[
+                        const SizedBox(height: 16),
                         DashboardFinancialHealth(
                           data: presented,
                           currency: currency,
@@ -455,13 +435,13 @@ class _DashboardPageState extends State<DashboardPage> {
                           trailingChart: current == null
                               ? null
                               : CreditCardSpendingChart(
-                            spending: current.cardSpending,
-                            currency: currency,
-                            exchangeRate: rate,
-                            events: current.events,
-                            period: current.period,
-                            onEvent: openEvent,
-                          ),
+                                  spending: current.cardSpending,
+                                  currency: currency,
+                                  exchangeRate: rate,
+                                  events: current.events,
+                                  period: current.period,
+                                  onEvent: openEvent,
+                                ),
                         ),
                       ],
                       if (!loading &&
@@ -492,6 +472,58 @@ class _DashboardPageState extends State<DashboardPage> {
                           refreshToken: current.loadedAt,
                           onOpenTarget: openTarget,
                           onOpenFloating: openFloatingHold,
+                        ),
+                        const SizedBox(height: 28),
+                        const _DashboardSectionHeading(
+                          title: 'Análisis por mes',
+                          subtitle:
+                              'Cada gráfica tiene su propio selector de mes y moneda.',
+                        ),
+                        const SizedBox(height: 16),
+                        WeeklyAccountsPanel(data: current, currency: currency),
+                        const SizedBox(height: 16),
+                        WeeklyAccountsPanel(
+                          data: current,
+                          currency: currency,
+                          paymentsOnly: true,
+                        ),
+                        const SizedBox(height: 28),
+                        const _DashboardSectionHeading(
+                          title: 'Tarjetas y próximos pagos',
+                          subtitle:
+                              'Situación actual y próximos vencimientos, sin depender del rango de fechas superior.',
+                        ),
+                        const SizedBox(height: 16),
+                        CardComparisonPanel(
+                          data: current,
+                          onOpen: () => openTarget(DashboardTarget.cards),
+                        ),
+                        const SizedBox(height: 16),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                pushPage(const CardPaymentSheetPage()),
+                            icon: const Icon(Icons.credit_card_outlined),
+                            label: const Text('Hoja de pagos de tarjetas'),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        GuideAnchor(
+                          id: 'upcoming',
+                          child: UpcomingPaymentsPanel(
+                            refreshToken: current.loadedAt,
+                            onInstallments: (debt) =>
+                                pushPage(DebtInstallmentsPage(debt: debt)),
+                            onCard: (card) =>
+                                pushPage(CreditCardStatementsPage(card: card)),
+                            onDebt: (debt) => pushPage(
+                              DebtsPage(
+                                initialSearch:
+                                    debt['description']?.toString() ?? '',
+                              ),
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 28),
                       ],
@@ -580,10 +612,10 @@ class _DashboardScrollFeedExtrasState
   }
 
   int _convertToTargetCents(
-      int cents,
-      String fromCurrency,
-      String targetCurrency,
-      ) {
+    int cents,
+    String fromCurrency,
+    String targetCurrency,
+  ) {
     return _convertCentsCeil(
       cents,
       fromCurrency: fromCurrency,
@@ -612,8 +644,8 @@ class _DashboardScrollFeedExtrasState
         final page = await supabase
             .from('credit_card_holds')
             .select(
-          'id, credit_card_id, amount, currency, description, hold_date, status',
-        )
+              'id, credit_card_id, amount, currency, description, hold_date, status',
+            )
             .eq('user_id', uid)
             .eq('status', 'active')
             .order('hold_date', ascending: false)
@@ -682,20 +714,24 @@ class _DashboardScrollFeedExtrasState
       }
     }
 
-    final attentionBudgets = widget.presented.budgets.where((b) {
-      if (b['currency'] != widget.currency) return false;
-      final spent = b['spent_cents'] as int;
-      final limit = b['limit_cents'] as int;
-      if (limit <= 0) return spent > 0;
-      return spent > limit || (spent / limit) >= 0.8;
-    }).toList()
-      ..sort((a, b) {
-        final la = (a['limit_cents'] as int) > 0 ? a['limit_cents'] as int : 1;
-        final lb = (b['limit_cents'] as int) > 0 ? b['limit_cents'] as int : 1;
-        return ((b['spent_cents'] as int) / lb).compareTo(
-          (a['spent_cents'] as int) / la,
-        );
-      });
+    final attentionBudgets =
+        widget.presented.budgets.where((b) {
+          if (b['currency'] != widget.currency) return false;
+          final spent = b['spent_cents'] as int;
+          final limit = b['limit_cents'] as int;
+          if (limit <= 0) return spent > 0;
+          return spent > limit || (spent / limit) >= 0.8;
+        }).toList()..sort((a, b) {
+          final la = (a['limit_cents'] as int) > 0
+              ? a['limit_cents'] as int
+              : 1;
+          final lb = (b['limit_cents'] as int) > 0
+              ? b['limit_cents'] as int
+              : 1;
+          return ((b['spent_cents'] as int) / lb).compareTo(
+            (a['spent_cents'] as int) / la,
+          );
+        });
 
     var periodDebtPaymentsCents = 0;
     for (final p in widget.current.debtPayments) {
@@ -708,9 +744,9 @@ class _DashboardScrollFeedExtrasState
       final rawAmount = p['amount'] != null
           ? _toCeilCents(p['amount'], alreadyCents: false)
           : _toCeilCents(p['principal_amount'], alreadyCents: false) +
-          _toCeilCents(p['interest_amount'], alreadyCents: false) +
-          _toCeilCents(p['fee_amount'], alreadyCents: false) +
-          _toCeilCents(p['insurance_amount'], alreadyCents: false);
+                _toCeilCents(p['interest_amount'], alreadyCents: false) +
+                _toCeilCents(p['fee_amount'], alreadyCents: false) +
+                _toCeilCents(p['insurance_amount'], alreadyCents: false);
 
       periodDebtPaymentsCents += _convertToTargetCents(
         rawAmount,
@@ -734,95 +770,95 @@ class _DashboardScrollFeedExtrasState
               onAction: () => widget.onOpenTarget(DashboardTarget.cards),
               child: loadingHolds
                   ? const Padding(
-                padding: EdgeInsets.symmetric(vertical: 14),
-                child: LinearProgressIndicator(),
-              )
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: LinearProgressIndicator(),
+                    )
                   : holdsError != null
                   ? Text(
-                'No se pudieron cargar los flotantes.',
-                style: TextStyle(color: appMuted, fontSize: 15),
-              )
+                      'No se pudieron cargar los flotantes.',
+                      style: TextStyle(color: appMuted, fontSize: 15),
+                    )
                   : activeHolds.isEmpty
                   ? Text(
-                'No tienes compras flotantes activas reteniendo disponible.',
-                style: TextStyle(color: appMuted, fontSize: 15),
-              )
+                      'No tienes compras flotantes activas reteniendo disponible.',
+                      style: TextStyle(color: appMuted, fontSize: 15),
+                    )
                   : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _StatRowGrid(
-                    boxes: [
-                      _MiniStatBox(
-                        label: 'Flotantes activos',
-                        value: '${activeHolds.length}',
-                        accent: primaryColor,
-                      ),
-                      if (holdsNioScaled > 0)
-                        _MiniStatBox(
-                          label: 'Retenido C\$',
-                          value: _formatHoldAmount(holdsNioScaled, 'NIO'),
-                          accent: appPrimaryDeep,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _StatRowGrid(
+                          boxes: [
+                            _MiniStatBox(
+                              label: 'Flotantes activos',
+                              value: '${activeHolds.length}',
+                              accent: primaryColor,
+                            ),
+                            if (holdsNioScaled > 0)
+                              _MiniStatBox(
+                                label: 'Retenido C\$',
+                                value: _formatHoldAmount(holdsNioScaled, 'NIO'),
+                                accent: appPrimaryDeep,
+                              ),
+                            if (holdsUsdScaled > 0)
+                              _MiniStatBox(
+                                label: 'Retenido US\$',
+                                value: _formatHoldAmount(holdsUsdScaled, 'USD'),
+                                accent: appPrimaryDeep,
+                              ),
+                          ],
                         ),
-                      if (holdsUsdScaled > 0)
-                        _MiniStatBox(
-                          label: 'Retenido US\$',
-                          value: _formatHoldAmount(holdsUsdScaled, 'USD'),
-                          accent: appPrimaryDeep,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  for (final h in activeHolds.take(3))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () => widget.onOpenFloating(
-                          cardId: h['credit_card_id']?.toString(),
-                          holdId: h['id']?.toString(),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 8,
-                            horizontal: 6,
+                        const SizedBox(height: 12),
+                        for (final h in activeHolds.take(3))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => widget.onOpenFloating(
+                                cardId: h['credit_card_id']?.toString(),
+                                holdId: h['id']?.toString(),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                  horizontal: 6,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${h['description'] ?? 'Compra en proceso'}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      _formatHoldAmount(
+                                        _parseAmountToScaledUnits(h['amount']),
+                                        '${h['currency'] ?? 'NIO'}',
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 20,
+                                      color: appMuted,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${h['description'] ?? 'Compra en proceso'}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                _formatHoldAmount(
-                                  _parseAmountToScaledUnits(h['amount']),
-                                  '${h['currency'] ?? 'NIO'}',
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 20,
-                                color: appMuted,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      ],
                     ),
-                ],
-              ),
             ),
             _FeedCard(
               title: 'Ritmo de gasto del período',
@@ -945,9 +981,9 @@ class _DashboardScrollFeedExtrasState
                         label: 'Disponible tarjetas',
                         value: c.cardKnown
                             ? _moneyCeil2Decimals(
-                          c.cardAvailable ?? 0,
-                          widget.currency,
-                        )
+                                c.cardAvailable ?? 0,
+                                widget.currency,
+                              )
                             : 'Revisar',
                         accent: primaryColor,
                       ),
@@ -1004,8 +1040,9 @@ class _DashboardScrollFeedExtrasState
                       final barColor = exceeded
                           ? const Color(0xFFB13D32)
                           : const Color(0xFF946200);
-                      final style =
-                      widget.presented.categoryStyles['${b['category_id']}'];
+                      final style = widget
+                          .presented
+                          .categoryStyles['${b['category_id']}'];
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Column(
@@ -1063,11 +1100,11 @@ class _DashboardScrollFeedExtrasState
   }
 
   int _convertCentsCeil(
-      int cents, {
-        required String fromCurrency,
-        required String toCurrency,
-        ExchangeRate? rate,
-      }) {
+    int cents, {
+    required String fromCurrency,
+    required String toCurrency,
+    ExchangeRate? rate,
+  }) {
     final from = fromCurrency.trim().toUpperCase();
     final to = toCurrency.trim().toUpperCase();
     if (from.isEmpty || from == to || rate == null) {
@@ -1213,4 +1250,25 @@ class _MiniStatBox extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DashboardSectionHeading extends StatelessWidget {
+  const _DashboardSectionHeading({required this.title, required this.subtitle});
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 6),
+      Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+    ],
+  );
 }

@@ -27,7 +27,10 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
   Set<(String, String)> checkedMonths = {};
   Map<(String, String), Map<String, dynamic>> monthlyExtras = {};
   Map<(String, String), ({int cents, String currency})> monthlyTotals = {};
-  bool loading = true, saving = false, showInactive = false;
+  bool loading = true,
+      saving = false,
+      showInactive = false,
+      showOutsideMonth = false;
   String? error;
   int requestId = 0;
   FinancialSettings? financialSettings;
@@ -908,6 +911,12 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
         pendingAmounts[currency] = pendingAmounts[currency]! + amount;
       }
     }
+    final visibleInactive = inactive
+        .where(
+          (expense) =>
+              expense['is_active'] == true ? showOutsideMonth : showInactive,
+        )
+        .toList();
     pending.sort(
       (a, b) => recurringDue(a, month).compareTo(recurringDue(b, month)),
     );
@@ -1053,18 +1062,27 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                                 SwitchListTile(
                                   contentPadding: EdgeInsets.zero,
                                   title: const Text(
-                                    'Mostrar servicios pausados o fuera del mes',
+                                    'Mostrar servicios pausados',
                                   ),
                                   value: showInactive,
                                   onChanged: (value) =>
                                       setState(() => showInactive = value),
                                 ),
+                                SwitchListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: const Text(
+                                    'Mostrar servicios fuera del mes',
+                                  ),
+                                  value: showOutsideMonth,
+                                  onChanged: (value) =>
+                                      setState(() => showOutsideMonth = value),
+                                ),
                               ],
                             ),
-                            if (showInactive)
+                            if (visibleInactive.isNotEmpty)
                               section(
                                 'Otros servicios',
-                                inactive,
+                                visibleInactive,
                                 inMonth: false,
                               ),
                           ],

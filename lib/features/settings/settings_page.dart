@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'appearance_page.dart';
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import '../help/app_help.dart';
@@ -65,6 +67,9 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> save() async {
+
+    // debugger();
+
     if (loading ||
         saving ||
         ownerId == null ||
