@@ -41,9 +41,9 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
 
   bool get hasAnyWritePermission =>
       canAdd ||
-          access?['can_edit_own'] == true ||
-          access?['can_edit_all'] == true ||
-          canManageNotes;
+      access?['can_edit_own'] == true ||
+      access?['can_edit_all'] == true ||
+      canManageNotes;
 
   String get otherName => isOwner
       ? '${account['name']}'
@@ -51,8 +51,8 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
 
   bool canEdit(Map<String, dynamic> entry) =>
       isOwner ||
-          access?['can_edit_all'] == true ||
-          (access?['can_edit_own'] == true && entry['created_by'] == viewerId);
+      access?['can_edit_all'] == true ||
+      (access?['can_edit_own'] == true && entry['created_by'] == viewerId);
 
   Map<String, dynamic> fromViewer(Map<String, dynamic> entry) => isOwner
       ? entry
@@ -150,8 +150,8 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         return byDate != 0
             ? byDate
             : '${b['created_at']}:${b['id']}'.compareTo(
-          '${a['created_at']}:${a['id']}',
-        );
+                '${a['created_at']}:${a['id']}',
+              );
       });
       final noteRows = List<Map<String, dynamic>>.from(results[4] as List)
         ..sort((a, b) {
@@ -166,7 +166,9 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
       setState(() {
         viewerId = uid;
         account = Map<String, dynamic>.from(results[0] as Map);
-        access = List<Map<String, dynamic>>.from(results[3] as List).firstOrNull;
+        access = List<Map<String, dynamic>>.from(
+          results[3] as List,
+        ).firstOrNull;
         entries = rows;
         closures = List<Map<String, dynamic>>.from(
           results[2] as List,
@@ -233,18 +235,16 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
           person: true,
         );
         message(
-          uploaded
-              ? 'Nota y archivo adjunto guardados.'
-              : 'Nota agregada.',
+          uploaded ? 'Nota y archivo adjunto guardados.' : 'Nota agregada.',
         );
       }
     } else {
       await supabase
           .from('person_account_notes')
           .update({
-        ...draft.values,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      })
+            ...draft.values,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
           .eq('id', note['id'])
           .eq('person_account_id', account['id'])
           .select('id')
@@ -323,10 +323,10 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
     try {
       final preview = Map<String, dynamic>.from(
         await supabase.rpc(
-          'person_account_delete_preview',
-          params: {'p_account_id': id},
-        )
-        as Map,
+              'person_account_delete_preview',
+              params: {'p_account_id': id},
+            )
+            as Map,
       );
       checkPersonSession(uid);
       if (!mounted) return;
@@ -355,7 +355,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                     const SizedBox(height: 8),
                     Text(
                       'Se borrarán la cuenta, sus ${preview['entry_count']} movimientos (incluidos los anulados) '
-                          'y sus ${preview['closure_count']} cierres acordados.',
+                      'y sus ${preview['closure_count']} cierres acordados.',
                     ),
                     const SizedBox(height: 8),
                     const Text(
@@ -495,6 +495,10 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         personName: otherName,
         entry: entry == null ? null : fromViewer(entry),
         defaultRate: defaultRate,
+        balanceBeforeCents: personAccountBalance([
+          for (final row in entries)
+            if (entry == null || row['id'] != entry['id']) fromViewer(row),
+        ]),
       ),
     );
     if (draft == null || !mounted) return;
@@ -579,7 +583,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
   }
 
   bool isClosed(Map<String, dynamic> row) => closures.any(
-        (c) => '${row['entry_date']}'.compareTo('${c['until_date']}') <= 0,
+    (c) => '${row['entry_date']}'.compareTo('${c['until_date']}') <= 0,
   );
 
   Future<void> openClosures() async {
@@ -661,15 +665,15 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                         Expanded(
                           child: '${note['title'] ?? ''}'.trim().isNotEmpty
                               ? Text(
-                            '${note['title']}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          )
+                                  '${note['title']}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                )
                               : Text(
-                            'Por ${entryAuthor(note)} · ${dateText(note['updated_at'] ?? note['created_at'])}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                                  'Por ${entryAuthor(note)} · ${dateText(note['updated_at'] ?? note['created_at'])}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
                         ),
                         if (canManageNotes)
                           PopupMenuButton<String>(
@@ -834,26 +838,26 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                         onPressed: saving
                             ? null
                             : () async {
-                          final writable =
-                              !voided &&
-                                  account['is_active'] == true &&
-                                  !isClosed(row);
-                          final editable = writable && canEdit(row);
-                          await showDialog<void>(
-                            context: context,
-                            builder: (_) => PersonReceiptsDialog(
-                              accountId: '${account['id']}',
-                              entryId: '${row['id']}',
-                              canAdd:
-                              editable ||
-                                  (writable &&
-                                      canAdd &&
-                                      row['created_by'] == viewerId),
-                              canRemove: editable,
-                            ),
-                          );
-                          if (mounted) await refreshReceiptCounts();
-                        },
+                                final writable =
+                                    !voided &&
+                                    account['is_active'] == true &&
+                                    !isClosed(row);
+                                final editable = writable && canEdit(row);
+                                await showDialog<void>(
+                                  context: context,
+                                  builder: (_) => PersonReceiptsDialog(
+                                    accountId: '${account['id']}',
+                                    entryId: '${row['id']}',
+                                    canAdd:
+                                        editable ||
+                                        (writable &&
+                                            canAdd &&
+                                            row['created_by'] == viewerId),
+                                    canRemove: editable,
+                                  ),
+                                );
+                                if (mounted) await refreshReceiptCounts();
+                              },
                       ),
                     ),
                   ],
@@ -1003,9 +1007,9 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
   );
 
   Widget movementHistory(
-      Iterable<Map<String, dynamic>> visibleHistory,
-      Map<String, int> running,
-      ) => Column(
+    Iterable<Map<String, dynamic>> visibleHistory,
+    Map<String, int> running,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
@@ -1063,7 +1067,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
     final gutter = pageGutter(context);
     final label = saving ? 'Guardando...' : 'Nuevo movimiento';
     final VoidCallback? add =
-    loading || saving || error != null || account['is_active'] != true
+        loading || saving || error != null || account['is_active'] != true
         ? null
         : () => editEntry();
     var balance = 0;
@@ -1087,8 +1091,8 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         return byDate != 0 ? byDate : '${b['id']}'.compareTo('${a['id']}');
       });
     final visibleHistory = history.where(
-          (row) =>
-      (showVoided || row['is_voided'] != true) &&
+      (row) =>
+          (showVoided || row['is_voided'] != true) &&
           (receiptCounts == null ||
               receiptFilter.matches(receiptCounts?[receiptFolder(row)] ?? 0)),
     );
@@ -1183,19 +1187,19 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         ),
         bottomNavigationBar: compact && canAdd
             ? GuideAnchor(
-          id: 'add',
-          child: CompactActionBar(label: label, onPressed: add),
-        )
+                id: 'add',
+                child: CompactActionBar(label: label, onPressed: add),
+              )
             : null,
         floatingActionButton: !compact && canAdd
             ? GuideAnchor(
-          id: 'add',
-          child: FloatingActionButton.extended(
-            onPressed: add,
-            icon: const Icon(Icons.add),
-            label: Text(label),
-          ),
-        )
+                id: 'add',
+                child: FloatingActionButton.extended(
+                  onPressed: add,
+                  icon: const Icon(Icons.add),
+                  label: Text(label),
+                ),
+              )
             : null,
         body: SafeArea(
           top: false,
@@ -1206,53 +1210,53 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                   ? const Center(child: CircularProgressIndicator())
                   : error != null
                   ? ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  SelectableText(error!),
-                  TextButton(
-                    onPressed: load,
-                    child: const Text('Reintentar'),
-                  ),
-                ],
-              )
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        SelectableText(error!),
+                        TextButton(
+                          onPressed: load,
+                          child: const Text('Reintentar'),
+                        ),
+                      ],
+                    )
                   : RefreshIndicator(
-                onRefresh: load,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    gutter,
-                    16,
-                    gutter,
-                    compact ? 24 : 110,
-                  ),
-                  children: [
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final wide = constraints.maxWidth >= 880;
-                        return Wrap(
-                          spacing: 24,
-                          runSpacing: 18,
-                          children: [
-                            SizedBox(
-                              width: wide ? 300 : constraints.maxWidth,
-                              child: accountSummary(balance, color),
-                            ),
-                            SizedBox(
-                              width: wide
-                                  ? constraints.maxWidth - 324
-                                  : constraints.maxWidth,
-                              child: movementHistory(
-                                visibleHistory,
-                                running,
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+                      onRefresh: load,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          gutter,
+                          16,
+                          gutter,
+                          compact ? 24 : 110,
+                        ),
+                        children: [
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final wide = constraints.maxWidth >= 880;
+                              return Wrap(
+                                spacing: 24,
+                                runSpacing: 18,
+                                children: [
+                                  SizedBox(
+                                    width: wide ? 300 : constraints.maxWidth,
+                                    child: accountSummary(balance, color),
+                                  ),
+                                  SizedBox(
+                                    width: wide
+                                        ? constraints.maxWidth - 324
+                                        : constraints.maxWidth,
+                                    child: movementHistory(
+                                      visibleHistory,
+                                      running,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
             ),
           ),
         ),

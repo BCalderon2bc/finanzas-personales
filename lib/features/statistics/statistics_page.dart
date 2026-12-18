@@ -21,6 +21,7 @@ import '../../widgets/adaptive_layout.dart';
 import '../../widgets/date_period_field.dart';
 import 'obligation_repository.dart';
 import 'obligation_statistics.dart';
+import '../dashboard/dashboard_period.dart';
 import 'statistics_charts.dart';
 import 'statistics_summary.dart';
 
@@ -65,12 +66,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
     }
 
     final (accountsRes, txs) = await (
-    supabase
-        .from('accounts')
-        .select('id, name, account_type, currency, opening_balance, is_active')
-        .eq('user_id', user.id)
-        .order('id'),
-    loadUserTransactions(user.id),
+      supabase
+          .from('accounts')
+          .select(
+            'id, name, account_type, currency, opening_balance, is_active',
+          )
+          .eq('user_id', user.id)
+          .order('id'),
+      loadUserTransactions(user.id),
     ).wait;
 
     return (List<AccountDataRecord>.from(accountsRes), txs);
@@ -96,22 +99,21 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
     try {
       final (accountData, obligationData) = await (
-      needAccounts
-          ? _loadAccountCashflowData().then<
-          (List<AccountDataRecord>, List<AccountDataRecord>)?
-      >(
-            (data) => data,
-        onError: (Object _) => null,
-      )
-          : Future<
-          (List<AccountDataRecord>, List<AccountDataRecord>)?
-      >.value((accounts, accountTransactions)),
-      needObligations
-          ? loadObligationData().then<ObligationData?>(
-            (data) => data,
-        onError: (Object _) => null,
-      )
-          : Future<ObligationData?>.value(obligations),
+        needAccounts
+            ? _loadAccountCashflowData()
+                  .then<(List<AccountDataRecord>, List<AccountDataRecord>)?>(
+                    (data) => data,
+                    onError: (Object _) => null,
+                  )
+            : Future<(List<AccountDataRecord>, List<AccountDataRecord>)?>.value(
+                (accounts, accountTransactions),
+              ),
+        needObligations
+            ? loadObligationData().then<ObligationData?>(
+                (data) => data,
+                onError: (Object _) => null,
+              )
+            : Future<ObligationData?>.value(obligations),
       ).wait;
       if (!mounted) return;
       setState(() {
@@ -128,6 +130,19 @@ class _StatisticsPageState extends State<StatisticsPage> {
     } catch (_) {}
   }
 
+  DateTime _summaryReadStart() {
+    final first = DateTime.utc(
+      range.start.year,
+      range.start.month,
+      range.start.day,
+    );
+    final last = DateTime.utc(range.end.year, range.end.month, range.end.day);
+    final day = first.subtract(
+      Duration(days: last.difference(first).inDays + 1),
+    );
+    return DateTime(day.year, day.month, day.day);
+  }
+
   Future<void> load() async {
     final id = ++request;
     setState(() {
@@ -139,24 +154,26 @@ class _StatisticsPageState extends State<StatisticsPage> {
       final needAccounts = view != _StatisticsView.debts;
 
       final (result, settings, obligationData, accountData) = await (
-      loadIncomeExpenseData(),
-      loadFinancialSettings(),
-      needObligations
-          ? loadObligationData().then<ObligationData?>(
-            (data) => data,
-        onError: (Object _) => null,
-      )
-          : Future<ObligationData?>.value(null),
-      needAccounts
-          ? _loadAccountCashflowData().then<
-          (List<AccountDataRecord>, List<AccountDataRecord>)?
-      >(
-            (data) => data,
-        onError: (Object _) => null,
-      )
-          : Future<
-          (List<AccountDataRecord>, List<AccountDataRecord>)?
-      >.value(null),
+        loadIncomeExpenseData(
+          from: _summaryReadStart(),
+          until: DateTime(range.end.year, range.end.month, range.end.day + 1),
+        ),
+        loadFinancialSettings(),
+        needObligations
+            ? loadObligationData().then<ObligationData?>(
+                (data) => data,
+                onError: (Object _) => null,
+              )
+            : Future<ObligationData?>.value(null),
+        needAccounts
+            ? _loadAccountCashflowData()
+                  .then<(List<AccountDataRecord>, List<AccountDataRecord>)?>(
+                    (data) => data,
+                    onError: (Object _) => null,
+                  )
+            : Future<(List<AccountDataRecord>, List<AccountDataRecord>)?>.value(
+                null,
+              ),
       ).wait;
       if (!mounted || id != request) return;
       setState(() {
@@ -260,31 +277,31 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 ),
               )
             else if (rate == null)
-                panel(
-                  'Configura la tasa de cambio',
-                  const Text(
-                    'Guarda la tasa en Configuraciones y vuelve a abrir Estadísticas.',
-                  ),
-                )
-              else ...[
-                  Text('Tasa configurada: \$ 1 = C\$ ${rate!.decimal}'),
+              panel(
+                'Configura la tasa de cambio',
+                const Text(
+                  'Guarda la tasa en Configuraciones y vuelve a abrir Estadísticas.',
+                ),
+              )
+            else ...[
+              Text('Tasa configurada: \$ 1 = C\$ ${rate!.decimal}'),
+              const SizedBox(height: 12),
+              if (view == _StatisticsView.debts) ...[
+                obligationPanels(rate!),
+                if (obligations case final data?) ...[
                   const SizedBox(height: 12),
-                  if (view == _StatisticsView.debts) ...[
-                    obligationPanels(rate!),
-                    if (obligations case final data?) ...[
-                      const SizedBox(height: 12),
-                      DebtAndCardPaymentsBarChart(
-                        debts: data.debts,
-                        debtPayments: data.debtPayments,
-                        cards: data.cards,
-                        cardMovements: data.cardMovements,
-                        generalExchangeRate: rate,
-                        initialCurrency: 'BOTH',
-                      ),
-                    ],
-                  ] else
-                    ...statistics(rate!),
+                  DebtAndCardPaymentsBarChart(
+                    debts: data.debts,
+                    debtPayments: data.debtPayments,
+                    cards: data.cards,
+                    cardMovements: data.cardMovements,
+                    generalExchangeRate: rate,
+                    initialCurrency: 'BOTH',
+                  ),
                 ],
+              ] else
+                ...statistics(rate!),
+            ],
             if (!loading && !failed && view != _StatisticsView.debts) ...[
               ConsolidatedExpensesPanel(
                 movements: movements,
@@ -295,6 +312,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
               const SizedBox(height: 12),
               if (obligations case final data?) ...[
                 CreditCardSpendingChart(
+                  movements: data.cardMovements,
+                  cards: data.cards,
+                  period: DashboardPeriod(range.start, range.end),
                   spending: cardSpendingForPeriod(
                     cards: data.cards,
                     movements: data.cardMovements,
@@ -333,7 +353,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
       start: range.start,
       end: range.end,
       onChanged: (value) {
-        if (mounted) setState(() => range = value);
+        if (!mounted) return;
+        setState(() => range = value);
+        unawaited(load());
       },
     );
     final currencyField = DropdownButtonFormField<String>(
@@ -518,14 +540,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
               rows: [
                 (label: 'Ingresos', cents: summary.income, color: incomeColor),
                 (
-                label: 'Gastos antes de devoluciones',
-                cents: summary.grossExpenses,
-                color: expenseColor,
+                  label: 'Gastos antes de devoluciones',
+                  cents: summary.grossExpenses,
+                  color: expenseColor,
                 ),
                 (
-                label: 'Devoluciones',
-                cents: summary.refunds,
-                color: categoryColors[0],
+                  label: 'Devoluciones',
+                  cents: summary.refunds,
+                  color: categoryColors[0],
                 ),
               ],
             ),
@@ -544,7 +566,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
               ],
             ),
             detail:
-            'Anterior: ${isoDay(previousStart)} a ${isoDay(previousEnd)} · ${summary.dayCount} días.',
+                'Anterior: ${isoDay(previousStart)} a ${isoDay(previousEnd)} · ${summary.dayCount} días.',
           ),
           panel(
             'Actividad del período',
@@ -706,9 +728,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 rows: [
                   for (final row in section.activity)
                     (
-                    label: row.key,
-                    cents: row.value,
-                    color: categoryColors[0],
+                      label: row.key,
+                      cents: row.value,
+                      color: categoryColors[0],
                     ),
                 ],
               ),

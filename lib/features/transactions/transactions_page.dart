@@ -1,4 +1,5 @@
-import 'dart:developer';
+import '../../data/finance_read_repository.dart';
+import 'dart:async' show unawaited, Timer;
 
 import '../../core/app_theme.dart' show appMuted;
 import '../../utils/card_cash_advance.dart';
@@ -7,17 +8,12 @@ import '../person_accounts/receipt_history.dart';
 import '../person_accounts/receipt_draft_field.dart';
 import '../../widgets/adaptive_layout.dart';
 import 'package:flutter/material.dart';
-import '../../utils/entry_order.dart';
 import '../help/app_help.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase_client.dart';
-import '../../data/transaction_repository.dart';
-import '../../data/credit_card_repository.dart';
-import '../../data/payment_agenda_labels.dart' show agendaCardLabel;
-import '../../data/debt_payment_repository.dart';
-import '../../utils/money.dart';
 import '../categories/categories_page.dart';
 import 'transaction_form_dialog.dart';
+import '../productivity/quick_templates_page.dart';
 import 'transaction_filter.dart';
 import 'transaction_filters_bar.dart';
 import 'transaction_details_dialog.dart';
@@ -52,6 +48,8 @@ class TransactionsPage extends StatefulWidget {
 
 class _TransactionsPageState extends State<TransactionsPage> {
   bool loading = true;
+  bool hasLoaded = false;
+  bool refreshing = false;
   bool saving = false;
   String? error;
   var filter = const TransactionFilter();
@@ -59,8 +57,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
   List<_Row> accounts = List.of(const <_Row>[]);
   List<_Row> categories = List.of(const <_Row>[]);
   List<_Row> transactions = List.of(const <_Row>[]);
-  List<_Row> cardPayments = List.of(const <_Row>[]);
-  List<_Row> debtPayments = List.of(const <_Row>[]);
+  bool hasMore = false, loadingMore = false;
+  Map<String, dynamic>? nextCursor;
+  Timer? searchTimer;
   var receiptFilter = ReceiptFilter.all;
   Map<String, int>? receiptCounts;
   int receiptRequest = 0;
@@ -95,13 +94,17 @@ class _TransactionsPageState extends State<TransactionsPage> {
     }
   }
 
-  Future<void> loadData() async {
+  Future<void> loadData({bool reloadCatalogs = true}) async {
     if (!mounted) {
       return;
     }
+    searchTimer?.cancel();
+    ++receiptRequest;
     final request = ++requestId;
+    loadingMore = false;
     setState(() {
-      loading = true;
+      loading = !hasLoaded;
+      refreshing = hasLoaded;
       error = null;
     });
     try {
@@ -109,31 +112,46 @@ class _TransactionsPageState extends State<TransactionsPage> {
       if (user == null) {
         throw Exception('Debes iniciar sesión nuevamente.');
       }
-      final accountRows = await supabase
-          .from('accounts')
-          .select('id, name, currency, is_active')
-          .eq('user_id', user.id)
-          .order('name');
-      final categoryRows = await supabase
-          .from('categories')
-          .select('id, name, category_type, is_active, icon, color')
-          .eq('user_id', user.id)
-          .order('name');
-      final transactionRows = await loadUserTransactions(user.id);
-      final paymentRows = await loadUserCardPayments(user.id);
-      final debtPaymentRows = await loadUserDebtPayments(user.id);
+      final values = await Future.wait<Object>([
+        reloadCatalogs || !hasLoaded
+            ? supabase
+                  .from('accounts')
+                  .select('id, name, currency, is_active')
+                  .eq('user_id', user.id)
+                  .order('name')
+            : Future.value(accounts),
+        reloadCatalogs || !hasLoaded
+            ? supabase
+                  .from('categories')
+                  .select('id, name, category_type, is_active, icon, color')
+                  .eq('user_id', user.id)
+                  .order('name')
+            : Future.value(categories),
+        fetchPage(user.id),
+      ]);
+      if (supabase.auth.currentUser?.id != user.id) return;
+      final accountRows = values[0];
+      final categoryRows = values[1];
+      final page = values[2] as MovementPage;
       if (!mounted || request != requestId) {
         return;
       }
       setState(() {
         accounts = _toRowList(accountRows);
         categories = _toRowList(categoryRows);
-        transactions = _toRowList(transactionRows);
-        cardPayments = _toRowList(paymentRows);
-        debtPayments = _toRowList(debtPaymentRows);
+        transactions = page.rows;
+        hasMore = page.hasMore;
+        nextCursor = page.cursor;
+        receiptCounts = {
+          for (final row in transactions)
+            if (financialReceiptFolder(row) != null)
+              financialReceiptFolder(row)!:
+                  (row['receipt_count'] as num?)?.toInt() ?? 0,
+        };
         loading = false;
+        refreshing = false;
+        hasLoaded = true;
       });
-      await refreshReceiptCounts();
     } catch (e) {
       if (!mounted || request != requestId) {
         return;
@@ -141,6 +159,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       setState(() {
         error = e.toString();
         loading = false;
+        refreshing = false;
       });
     }
   }
@@ -180,10 +199,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   String categoryName(String? id) => categoryFor(id)?['name']?.toString() ?? '';
 
-  Future<void> addTransaction([_Row? transaction]) async {
-
-    // debugger();
-
+  Future<void> addTransaction([_Row? transaction, _Row? initialDraft]) async {
     if (saving || loading) {
       return;
     }
@@ -202,39 +218,43 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final availableAccounts = accounts
         .where(
           (a) =>
-      a['is_active'] == true ||
-          (editing &&
-              (a['id'].toString() ==
-                  transaction['account_id']?.toString() ||
-                  a['id'].toString() ==
-                      transaction['destination_account_id']?.toString())),
-    )
+              a['is_active'] == true ||
+              (editing &&
+                  (a['id'].toString() ==
+                          transaction['account_id']?.toString() ||
+                      a['id'].toString() ==
+                          transaction['destination_account_id']?.toString())),
+        )
         .toList();
     if (availableAccounts.isEmpty) {
       message('Primero crea una cuenta activa.');
       return;
     }
-    final availableCategories = categories
-        .where(
-          (c) =>
-      c['is_active'] == true ||
-          (editing &&
-              c['id'].toString() ==
-                  transaction['category_id']?.toString()),
-    )
-        .toList()
-      ..sort((a, b) {
-        final nameA = (a['name']?.toString() ?? '').trim().toLowerCase();
-        final nameB = (b['name']?.toString() ?? '').trim().toLowerCase();
-        final cmp = nameA.compareTo(nameB);
-        return cmp != 0
-            ? cmp
-            : (a['id']?.toString() ?? '').compareTo(b['id']?.toString() ?? '');
-      });
+    final availableCategories =
+        categories
+            .where(
+              (c) =>
+                  c['is_active'] == true ||
+                  (editing &&
+                      c['id'].toString() ==
+                          transaction['category_id']?.toString()),
+            )
+            .toList()
+          ..sort((a, b) {
+            final nameA = (a['name']?.toString() ?? '').trim().toLowerCase();
+            final nameB = (b['name']?.toString() ?? '').trim().toLowerCase();
+            final cmp = nameA.compareTo(nameB);
+            return cmp != 0
+                ? cmp
+                : (a['id']?.toString() ?? '').compareTo(
+                    b['id']?.toString() ?? '',
+                  );
+          });
     final rawResult = await showDialog(
       context: context,
       builder: (_) => TransactionFormDialog(
         transaction: transaction,
+        initialDraft: initialDraft,
         accounts: availableAccounts,
         categories: availableCategories,
       ),
@@ -251,7 +271,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       final result = _toRow(rawResult);
       final fx =
           transaction?['source'] == 'fx_transfer' ||
-              result['destination_currency'] != null;
+          result['destination_currency'] != null;
       final table = fx ? 'app_fx_transfers' : 'transactions';
       if (transaction == null) {
         final receipt = result.remove(receiptDraftKey) as PendingReceipt?;
@@ -338,7 +358,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
             ? 'Movimiento actualizado.'
             : 'Movimiento guardado correctamente.',
       );
-      await loadData();
+      setState(() => saving = false);
+      unawaited(loadData(reloadCatalogs: false));
     } on PostgrestException catch (e) {
       if (mounted) {
         message('Error de base de datos: ${e.message}');
@@ -364,7 +385,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
         title: const Text('Eliminar movimiento'),
         content: const Text(
           '¿Eliminar este movimiento? Se actualizarán los saldos de las cuentas involucradas. '
-              'Esta acción no se puede deshacer.',
+          'Esta acción no se puede deshacer.',
         ),
         actions: [
           TextButton(
@@ -389,8 +410,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
     try {
       final deleted = await supabase
           .from(
-        tx['source'] == 'fx_transfer' ? 'app_fx_transfers' : 'transactions',
-      )
+            tx['source'] == 'fx_transfer' ? 'app_fx_transfers' : 'transactions',
+          )
           .delete()
           .eq('id', tx['id'])
           .eq('user_id', user.id)
@@ -403,7 +424,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
             ? 'No se eliminó: puede que ya no exista o falten permisos.'
             : 'Movimiento eliminado.',
       );
-      await loadData();
+      setState(() => saving = false);
+      unawaited(loadData(reloadCatalogs: false));
     } on PostgrestException catch (e) {
       if (mounted) {
         message('No se pudo eliminar: ${e.message}');
@@ -419,37 +441,83 @@ class _TransactionsPageState extends State<TransactionsPage> {
     }
   }
 
-  List<_Row> get allMovements {
-    final rows = [
-      ...transactions,
-      ...cardPayments.map((payment) {
-        final card = payment['credit_cards'];
-        return _toRow({
-          ...payment,
-          'transaction_type': 'card_payment',
-          'description': card is Map
-              ? 'Pago de tarjeta: ${agendaCardLabel(_toRow(card), includeName: false)}'
-              : 'Pago de tarjeta',
-          'source': 'credit_card_payment',
-        });
-      }),
-      ...debtPayments.where((p) => p['account_id'] != null).map((payment) {
-        final debt = payment['debts'];
-        final name = debt is Map ? debt['description']?.toString() ?? '' : '';
-        return _toRow({
-          ...payment,
-          'transaction_type': 'debt_payment',
-          'transaction_date': payment['payment_date'],
-          'amount': debtPaymentTotalCents(payment) / moneyScale,
-          'description': name.isEmpty
-              ? 'Abono de deuda'
-              : 'Abono de deuda: $name',
-          'source': 'debt_payment',
-        });
-      }),
-    ];
-    rows.sort(compareNewestMovement);
-    return rows;
+  List<_Row> get allMovements => transactions;
+
+  Future<MovementPage> fetchPage(String uid, {Map<String, dynamic>? cursor}) =>
+      loadMovementPage(
+        uid,
+        cursor: cursor,
+        type: filter.type,
+        accountId: filter.accountId,
+        from: filter.start,
+        until: filter.end,
+        query: filter.query,
+        receipts: switch (receiptFilter) {
+          ReceiptFilter.all => 'all',
+          ReceiptFilter.withReceipt => 'with',
+          ReceiptFilter.withoutReceipt => 'without',
+        },
+      );
+
+  void changeFilter(TransactionFilter value) {
+    final searching = value.query != filter.query;
+    searchTimer?.cancel();
+    ++requestId;
+    setState(() {
+      filter = value;
+      loadingMore = false;
+      refreshing = hasLoaded;
+    });
+    if (searching) {
+      searchTimer = Timer(const Duration(milliseconds: 300), () {
+        if (mounted) unawaited(loadData(reloadCatalogs: false));
+      });
+    } else {
+      unawaited(loadData(reloadCatalogs: false));
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (loadingMore || refreshing || loading || !hasMore || nextCursor == null)
+      return;
+    final request = requestId;
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    setState(() => loadingMore = true);
+    try {
+      final page = await fetchPage(uid, cursor: nextCursor);
+      if (!mounted || request != requestId) return;
+      setState(() {
+        final keys = transactions
+            .map((r) => '${r['source']}:${r['id']}')
+            .toSet();
+        transactions.addAll(
+          page.rows.where((r) => keys.add('${r['source']}:${r['id']}')),
+        );
+        hasMore = page.hasMore;
+        nextCursor = page.cursor;
+        receiptCounts = {
+          ...?receiptCounts,
+          for (final row in page.rows)
+            if (financialReceiptFolder(row) != null)
+              financialReceiptFolder(row)!:
+                  (row['receipt_count'] as num?)?.toInt() ?? 0,
+        };
+      });
+    } catch (e) {
+      if (mounted && request == requestId)
+        message('No se pudo cargar la siguiente página: $e');
+    } finally {
+      if (mounted && request == requestId) setState(() => loadingMore = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    searchTimer?.cancel();
+    ++requestId;
+    ++receiptRequest;
+    super.dispose();
   }
 
   Widget _transactionCard(_Row tx) {
@@ -472,47 +540,32 @@ class _TransactionsPageState extends State<TransactionsPage> {
       onTap: saving
           ? null
           : () async {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => TransactionDetailsDialog(
-            transaction: tx,
-            account: accountName(tx['account_id']?.toString()),
-            destination: accountName(
-              tx['destination_account_id']?.toString(),
-            ),
-            category: categoryName(tx['category_id']?.toString()),
-            onEdit: external
-                ? null
-                : () {
-              Navigator.pop(dialogContext);
-              addTransaction(tx);
+              await showDialog<void>(
+                context: context,
+                builder: (dialogContext) => TransactionDetailsDialog(
+                  transaction: tx,
+                  account: accountName(tx['account_id']?.toString()),
+                  destination: accountName(
+                    tx['destination_account_id']?.toString(),
+                  ),
+                  category: categoryName(tx['category_id']?.toString()),
+                  onEdit: external
+                      ? null
+                      : () {
+                          Navigator.pop(dialogContext);
+                          addTransaction(tx);
+                        },
+                  onDelete: external
+                      ? null
+                      : () {
+                          Navigator.pop(dialogContext);
+                          deleteTransaction(tx);
+                        },
+                ),
+              );
+              if (mounted) await refreshReceiptCounts();
             },
-            onDelete: external
-                ? null
-                : () {
-              Navigator.pop(dialogContext);
-              deleteTransaction(tx);
-            },
-          ),
-        );
-        if (mounted) await refreshReceiptCounts();
-      },
     );
-  }
-
-  // Sin agrupar por fecha efectiva: un registro retroactivo recién ingresado
-  // debe conservarse antes de los registros anteriores.
-  List<Widget> _historyRows(List<_Row> rows) {
-    return [
-      const Padding(
-        padding: EdgeInsets.only(bottom: 8),
-        child: Text(
-          'Movimientos más recientes primero',
-          style: TextStyle(fontSize: 14),
-        ),
-      ),
-      for (final row in rows) _transactionCard(row),
-    ];
   }
 
   @override
@@ -527,12 +580,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final visibleTransactions = movements
         .where(
           (row) =>
-      filter.matches(row) &&
-          (receiptCounts == null ||
-              receiptFilter.matches(
-                receiptCounts?[financialReceiptFolder(row)] ?? 0,
-              )),
-    )
+              filter.matches(row) &&
+              (receiptCounts == null ||
+                  receiptFilter.matches(
+                    receiptCounts?[financialReceiptFolder(row)] ?? 0,
+                  )),
+        )
         .toList();
     return GuideScope(
       topic: 'movements',
@@ -543,21 +596,42 @@ class _TransactionsPageState extends State<TransactionsPage> {
           actions: [
             const AppHelpButton(topic: 'movements'),
             IconButton(
+              tooltip: 'Registro rápido',
+              icon: const Icon(Icons.bolt),
+              onPressed: loading || saving
+                  ? null
+                  : () async {
+                      final draft = await Navigator.push<Map<String, dynamic>>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => QuickTemplatesPage(
+                            accounts: accounts
+                                .where((a) => a['is_active'] != false)
+                                .toList(),
+                            categories: categories,
+                          ),
+                        ),
+                      );
+                      if (draft != null && mounted)
+                        await addTransaction(null, draft);
+                    },
+            ),
+            IconButton(
               tooltip: 'Categorías',
               icon: const Icon(Icons.category_outlined),
               onPressed: loading || saving
                   ? null
                   : () async {
-                await Navigator.push<void>(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const CategoriesPage(),
-                  ),
-                );
-                if (mounted) {
-                  await loadData();
-                }
-              },
+                      await Navigator.push<void>(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const CategoriesPage(),
+                        ),
+                      );
+                      if (mounted) {
+                        await loadData();
+                      }
+                    },
             ),
             IconButton(
               tooltip: 'Actualizar',
@@ -568,116 +642,162 @@ class _TransactionsPageState extends State<TransactionsPage> {
         ),
         bottomNavigationBar: compact
             ? Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GuideAnchor(
-              id: 'add',
-              child: CompactActionBar(label: label, onPressed: add),
-            ),
-            const MobileNavigation(index: 1),
-          ],
-        )
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GuideAnchor(
+                    id: 'add',
+                    child: CompactActionBar(label: label, onPressed: add),
+                  ),
+                  const MobileNavigation(index: 1),
+                ],
+              )
             : null,
         floatingActionButton: compact
             ? null
             : GuideAnchor(
-          id: 'add',
-          child: FloatingActionButton.extended(
-            onPressed: add,
-            icon: saving
-                ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-                : const Icon(Icons.add),
-            label: Text(label),
-          ),
-        ),
+                id: 'add',
+                child: FloatingActionButton.extended(
+                  onPressed: add,
+                  icon: saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.add),
+                  label: Text(label),
+                ),
+              ),
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : error != null
             ? Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, size: 48),
-                const SizedBox(height: 12),
-                const Text('No se pudieron cargar los movimientos'),
-                const SizedBox(height: 8),
-                SelectableText(error!),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: loadData,
-                  child: const Text('Reintentar'),
-                ),
-              ],
-            ),
-          ),
-        )
-            : Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: widePageMaxWidth),
-            child: RefreshIndicator(
-              onRefresh: loadData,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  gutter,
-                  16,
-                  gutter,
-                  compact ? 24 : 100,
-                ),
-                children: [
-                  GuideAnchor(
-                    id: 'filters',
-                    child: TransactionFiltersBar(
-                      accounts: accounts,
-                      value: filter,
-                      receiptFilter: receiptCounts == null
-                          ? null
-                          : receiptFilter,
-                      onReceiptChanged: (value) =>
-                          setState(() => receiptFilter = value),
-                      onChanged: (value) =>
-                          setState(() => filter = value),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: Text(
-                      '${visibleTransactions.length} de ${movements.length} movimientos',
-                      style: TextStyle(color: appMuted, fontSize: 14),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (visibleTransactions.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Column(
-                        children: [
-                          Icon(Icons.receipt_long_outlined, size: 48),
-                          SizedBox(height: 12),
-                          Text(
-                            'No hay movimientos para mostrar.',
-                            textAlign: TextAlign.center,
-                          ),
-                          Text(
-                            'Revisa los filtros o registra un movimiento.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline, size: 48),
+                      const SizedBox(height: 12),
+                      const Text('No se pudieron cargar los movimientos'),
+                      const SizedBox(height: 8),
+                      SelectableText(error!),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: loadData,
+                        child: const Text('Reintentar'),
                       ),
-                    )
-                  else
-                    ..._historyRows(visibleTransactions),
-                ],
+                    ],
+                  ),
+                ),
+              )
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: widePageMaxWidth),
+                  child: RefreshIndicator(
+                    onRefresh: loadData,
+                    child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        gutter,
+                        16,
+                        gutter,
+                        compact ? 24 : 100,
+                      ),
+                      itemCount:
+                          visibleTransactions.length + 2 + (hasMore ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index == 0) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (refreshing) const LinearProgressIndicator(),
+                              GuideAnchor(
+                                id: 'filters',
+                                child: TransactionFiltersBar(
+                                  accounts: accounts,
+                                  value: filter,
+                                  receiptFilter: receiptCounts == null
+                                      ? null
+                                      : receiptFilter,
+                                  onReceiptChanged: (value) {
+                                    setState(() => receiptFilter = value);
+                                    unawaited(loadData(reloadCatalogs: false));
+                                  },
+                                  onChanged: changeFilter,
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 14),
+                                child: Text(
+                                  '${visibleTransactions.length} movimientos cargados${hasMore ? ' · hay más' : ''}',
+                                  style: TextStyle(
+                                    color: appMuted,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          );
+                        }
+                        if (index == visibleTransactions.length + 2) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: OutlinedButton.icon(
+                              onPressed: loadingMore || refreshing
+                                  ? null
+                                  : loadMore,
+                              icon: loadingMore
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.expand_more),
+                              label: Text(
+                                loadingMore
+                                    ? 'Cargando…'
+                                    : 'Cargar más movimientos',
+                              ),
+                            ),
+                          );
+                        }
+                        if (visibleTransactions.isEmpty)
+                          return const Padding(
+                            padding: EdgeInsets.all(32),
+                            child: Column(
+                              children: [
+                                Icon(Icons.receipt_long_outlined, size: 48),
+                                SizedBox(height: 12),
+                                Text(
+                                  'No hay movimientos para mostrar.',
+                                  textAlign: TextAlign.center,
+                                ),
+                                Text(
+                                  'Revisa los filtros o registra un movimiento.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          );
+                        if (index == 1) {
+                          return const Padding(
+                            padding: EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              'Movimientos más recientes primero',
+                              style: TextStyle(fontSize: 14),
+                            ),
+                          );
+                        }
+                        return _transactionCard(visibleTransactions[index - 2]);
+                      },
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }

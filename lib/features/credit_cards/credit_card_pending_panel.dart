@@ -4,7 +4,6 @@ import '../person_accounts/person_receipts_dialog.dart'
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../utils/money.dart';
-import 'credit_card_balances.dart';
 import 'zero_plan_form.dart';
 
 typedef _Row = Map<String, dynamic>;
@@ -60,7 +59,10 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
 
   void _scheduleHighlightScroll() {
     final targetId = _activeHighlightId;
-    if (targetId == null || targetId.isEmpty || _scrolledToHighlight || loading) {
+    if (targetId == null ||
+        targetId.isEmpty ||
+        _scrolledToHighlight ||
+        loading) {
       return;
     }
 
@@ -86,14 +88,16 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
     });
   }
 
-  Future<void> load() async {
+  Future<void> load({bool refreshCatalogs = true}) async {
     try {
       final uid = supabase.auth.currentUser?.id;
       if (uid == null) throw StateError('Inicia sesión nuevamente.');
       final results = await Future.wait<List<_Row>>([
         _cardRows('credit_card_holds', uid),
-        _cardRows('credit_card_additionals', uid),
-        _expenseCategories(uid),
+        refreshCatalogs
+            ? _cardRows('credit_card_additionals', uid)
+            : Future.value(additions),
+        refreshCatalogs ? _expenseCategories(uid) : Future.value(categories),
       ]);
       final all = results[0];
       if (!mounted) return;
@@ -103,9 +107,9 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
       final list = all
           .where(
             (r) =>
-        r['credit_card_id'] == widget.card['id'] &&
-            r['status'] == 'active',
-      )
+                r['credit_card_id'] == widget.card['id'] &&
+                r['status'] == 'active',
+          )
           .toList();
       list.sort((a, b) => '${b['hold_date']}'.compareTo('${a['hold_date']}'));
       setState(() {
@@ -190,8 +194,10 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
     setState(() => busy = true);
     try {
       await action();
-      await load();
-      await widget.onChanged();
+      await Future.wait<void>([
+        load(refreshCatalogs: false),
+        widget.onChanged(),
+      ]);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -207,7 +213,8 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
     final initialCategoryId = row?['category_id']?.toString();
     final categoryOptions = _categoryOptions(includeId: initialCategoryId);
     final defaultCategory =
-    initialCategoryId != null && categoryOptions.containsKey(initialCategoryId)
+        initialCategoryId != null &&
+            categoryOptions.containsKey(initialCategoryId)
         ? initialCategoryId
         : 'none';
 
@@ -250,7 +257,7 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
         'currency': row?['currency'] ?? widget.card['currency'],
         'category_id': defaultCategory,
         'date':
-        row?['hold_date'] ??
+            row?['hold_date'] ??
             DateTime.now().toIso8601String().substring(0, 10),
         'reference': row?['reference'] ?? '',
         'additional_card_id': row?['additional_card_id'] ?? 'primary',
@@ -260,7 +267,7 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
     if (v == null || !mounted) return;
 
     final selectedCategoryId =
-    v['category_id'] == null || v['category_id'] == 'none'
+        v['category_id'] == null || v['category_id'] == 'none'
         ? null
         : '${v['category_id']}';
 
@@ -335,7 +342,8 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
     final initialCategoryId = row['category_id']?.toString();
     final categoryOptions = _categoryOptions(includeId: initialCategoryId);
     final defaultCategory =
-    initialCategoryId != null && categoryOptions.containsKey(initialCategoryId)
+        initialCategoryId != null &&
+            categoryOptions.containsKey(initialCategoryId)
         ? initialCategoryId
         : 'none';
 
@@ -361,12 +369,12 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
       },
       attachReceipt: true,
       info:
-      'Úsalo cuando el banco publique la compra. Si ya la registraste en Movimientos, cancela y libera este flotante para evitar duplicarla.',
+          'Úsalo cuando el banco publique la compra. Si ya la registraste en Movimientos, cancela y libera este flotante para evitar duplicarla.',
     );
     if (v == null || !mounted) return;
 
     final selectedCategoryId =
-    v['category_id'] == null || v['category_id'] == 'none'
+        v['category_id'] == null || v['category_id'] == 'none'
         ? null
         : '${v['category_id']}';
 
@@ -450,7 +458,7 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                   final holdId = '${row['id']}';
                   final isHighlighted =
                       _activeHighlightId != null &&
-                          _activeHighlightId == holdId;
+                      _activeHighlightId == holdId;
                   return LayoutBuilder(
                     builder: (context, constraints) {
                       final catName = categoryLabel(row);
@@ -463,15 +471,16 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                             : EdgeInsets.zero,
                         decoration: BoxDecoration(
                           color: isHighlighted
-                              ? theme.colorScheme.primaryContainer
-                              .withValues(alpha: 0.65)
+                              ? theme.colorScheme.primaryContainer.withValues(
+                                  alpha: 0.65,
+                                )
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                           border: isHighlighted
                               ? Border.all(
-                            color: theme.colorScheme.primary,
-                            width: 1.5,
-                          )
+                                  color: theme.colorScheme.primary,
+                                  width: 1.5,
+                                )
                               : null,
                         ),
                         child: ExpansionTile(
@@ -514,15 +523,15 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                           trailing: constraints.maxWidth < 550
                               ? null
                               : Text(
-                            formatRecordMoneyCents(
-                              moneyCents(row['amount']),
-                              '${row['currency']}',
-                            ),
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                                  formatRecordMoneyCents(
+                                    moneyCents(row['amount']),
+                                    '${row['currency']}',
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                           children: [
                             Wrap(
                               spacing: 8,
@@ -532,14 +541,14 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                                   onPressed: busy
                                       ? null
                                       : () => showDialog<void>(
-                                    context: context,
-                                    builder: (_) =>
-                                        PersonReceiptsDialog.movement(
-                                          table: 'credit_card_holds',
-                                          entryId: '$holdId',
-                                          writable: true,
+                                          context: context,
+                                          builder: (_) =>
+                                              PersonReceiptsDialog.movement(
+                                                table: 'credit_card_holds',
+                                                entryId: '$holdId',
+                                                writable: true,
+                                              ),
                                         ),
-                                  ),
                                   icon: const Icon(Icons.attach_file),
                                   label: const Text('Comprobantes'),
                                 ),

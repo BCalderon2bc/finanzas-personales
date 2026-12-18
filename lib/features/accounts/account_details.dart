@@ -3,6 +3,7 @@ import '../../core/app_theme.dart'
 import '../../widgets/account_share_section.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
+import '../productivity/reconcile_account_page.dart';
 import '../../widgets/bank_brand.dart';
 
 class AccountDetails extends StatelessWidget {
@@ -270,6 +271,16 @@ class AccountDetails extends StatelessWidget {
               spacing: 8,
               runSpacing: 10,
               children: [
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ReconcileAccountPage(account: account),
+                    ),
+                  ),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: const Text('Conciliar saldo'),
+                ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 48),

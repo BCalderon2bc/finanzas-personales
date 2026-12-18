@@ -17,11 +17,11 @@ double? receivableRate(Object? raw) {
 /// Convierte [amountCents] desde [fromCurrency] hacia [toCurrency] usando [rate]
 /// (córdobas por $ 1 USD). Si las monedas son iguales, devuelve [amountCents].
 int? convertReceivableCents(
-    int amountCents,
-    String fromCurrency,
-    String toCurrency,
-    double? rate,
-    ) {
+  int amountCents,
+  String fromCurrency,
+  String toCurrency,
+  double? rate,
+) {
   final from = fromCurrency.toUpperCase();
   final to = toCurrency.toUpperCase();
   if (from == to) return amountCents;
@@ -36,10 +36,7 @@ int? convertReceivableCents(
 }
 
 /// Monto aplicado al capital del préstamo en la moneda del préstamo.
-int receivablePaymentAppliedPrincipalCents(
-    _Row payment,
-    String loanCurrency,
-    ) {
+int receivablePaymentAppliedPrincipalCents(_Row payment, String loanCurrency) {
   final applied = payment['applied_principal_amount'];
   if (applied != null) {
     return moneyCents(applied);
@@ -48,37 +45,46 @@ int receivablePaymentAppliedPrincipalCents(
   final principalCents = moneyCents(payment['principal_amount']);
   if (payCurrency == loanCurrency) return principalCents;
   final rate = receivableRate(payment['exchange_rate']);
-  return convertReceivableCents(principalCents, payCurrency, loanCurrency, rate) ??
+  return convertReceivableCents(
+        principalCents,
+        payCurrency,
+        loanCurrency,
+        rate,
+      ) ??
       principalCents;
 }
 
 int receivablePrincipalPaid(
-    String loanId,
-    Iterable<_Row> payments, {
-      String? loanCurrency,
-    }) => payments
+  String loanId,
+  Iterable<_Row> payments, {
+  String? loanCurrency,
+}) => payments
     .where((p) => p['loan_id'].toString() == loanId && p['is_voided'] != true)
     .fold<int>(
-  0,
-      (sum, p) => sum +
-      (loanCurrency == null
-          ? moneyCents(p['applied_principal_amount'] ?? p['principal_amount'])
-          : receivablePaymentAppliedPrincipalCents(p, loanCurrency)),
-);
+      0,
+      (sum, p) =>
+          sum +
+          (loanCurrency == null
+              ? moneyCents(
+                  p['applied_principal_amount'] ?? p['principal_amount'],
+                )
+              : receivablePaymentAppliedPrincipalCents(p, loanCurrency)),
+    );
 
-int receivablePending(
-    _Row loan,
-    Iterable<_Row> payments,
-    ) {
+int receivablePending(_Row loan, Iterable<_Row> payments) {
   final loanCurrency = loan['currency'].toString();
   final own = payments.where(
-        (p) =>
-    p['loan_id'].toString() == loan['id'].toString() &&
+    (p) =>
+        p['loan_id'].toString() == loan['id'].toString() &&
         p['is_voided'] != true,
   );
   final pending =
       moneyCents(loan['principal_amount']) -
-          receivablePrincipalPaid(loan['id'].toString(), own, loanCurrency: loanCurrency);
+      receivablePrincipalPaid(
+        loan['id'].toString(),
+        own,
+        loanCurrency: loanCurrency,
+      );
   if (pending < 0) {
     throw StateError('Los cobros superan el capital del préstamo.');
   }
@@ -101,10 +107,7 @@ bool receivableOverdue(_Row loan, int pending, DateTime now) {
 }
 
 // Filas derivadas en memoria: nunca se insertan en public.transactions.
-List<_Row> receivableAccountMovements(
-    List<_Row> loans,
-    List<_Row> payments,
-    ) {
+List<_Row> receivableAccountMovements(List<_Row> loans, List<_Row> payments) {
   final result = <_Row>[];
   final activeLoans = {
     for (final l in loans.where((l) => l['is_voided'] != true))
@@ -147,17 +150,19 @@ List<_Row> receivableAccountMovements(
     }
     result.add(
       row(
-        id: 'receivable:loan:${loan['id']}',
-        loanId: loan['id'].toString(),
-        accountId: loan['account_id'].toString(),
-        type: 'withdrawal',
-        amount: loan['principal_amount'],
-        currency: loan['currency'].toString(),
-        date: loan['loan_date'],
-        createdAt: loan['created_at'],
-        description: 'Dinero prestado a ${loan['borrower_name']}',
-        reference: loan['reference'],
-      )..['principal_amount'] = loan['principal_amount'],
+          id: 'receivable:loan:${loan['id']}',
+          loanId: loan['id'].toString(),
+          accountId: loan['account_id'].toString(),
+          type: 'withdrawal',
+          amount: loan['principal_amount'],
+          currency: loan['currency'].toString(),
+          date: loan['loan_date'],
+          createdAt: loan['created_at'],
+          description: 'Dinero prestado a ${loan['borrower_name']}',
+          reference: loan['reference'],
+        )
+        ..['principal_amount'] = loan['principal_amount']
+        ..['exchange_rate'] = loan['exchange_rate'],
     );
   }
   for (final payment in payments.where((p) => p['is_voided'] != true)) {
@@ -167,37 +172,46 @@ List<_Row> receivableAccountMovements(
     }
     final loanCurrency = loan['currency'].toString();
     final payCurrency = '${payment['currency'] ?? loanCurrency}';
-    final rate = receivableRate(payment['exchange_rate'] ?? loan['exchange_rate']);
+    final rate = receivableRate(
+      payment['exchange_rate'] ?? loan['exchange_rate'],
+    );
     for (final component in ['principal_amount', 'interest_amount']) {
       if (moneyCents(payment[component]) == 0) {
         continue;
       }
       final capital = component == 'principal_amount';
       final rawCents = moneyCents(payment[component]);
-      final accountCents = capital && payment['account_amount'] != null
-          ? moneyCents(payment['account_amount'])
-          : convertReceivableCents(rawCents, loanCurrency, payCurrency, rate) ??
-          rawCents;
+      // RPC: principal/interés y account_amount ya están en la moneda recibida.
+      // account_amount es el TOTAL bancario, no el capital: no sumar el interés dos veces.
+      final accountTotal = payment['account_amount'] == null
+          ? moneyCents(payment['principal_amount']) +
+                moneyCents(payment['interest_amount'])
+          : moneyCents(payment['account_amount']);
+      final accountCents = capital
+          ? accountTotal - moneyCents(payment['interest_amount'])
+          : rawCents;
+      if (accountCents <= 0) continue;
       result.add(
         row(
-          id: 'receivable:payment:${payment['id']}:$component',
-          loanId: loan['id'].toString(),
-          accountId: payment['account_id'].toString(),
-          type: capital ? 'deposit' : 'income',
-          amount: accountCents / moneyScale,
-          currency: payCurrency,
-          date: payment['payment_date'],
-          createdAt: payment['created_at'],
-          description:
-          '${capital ? 'Capital devuelto por' : 'Intereses cobrados a'} ${loan['borrower_name']}',
-          reference: payment['reference'],
-        )
+            id: 'receivable:payment:${payment['id']}:$component',
+            loanId: loan['id'].toString(),
+            accountId: payment['account_id'].toString(),
+            type: capital ? 'deposit' : 'income',
+            amount: accountCents / moneyScale,
+            currency: payCurrency,
+            date: payment['payment_date'],
+            createdAt: payment['created_at'],
+            description:
+                '${capital ? 'Capital devuelto por' : 'Intereses cobrados a'} ${loan['borrower_name']}',
+            reference: payment['reference'],
+          )
+          ..['exchange_rate'] = rate
           ..['principal_amount'] = payment['principal_amount']
           ..['interest_amount'] = payment['interest_amount']
           ..['payment_total'] =
               (moneyCents(payment['principal_amount']) +
                   moneyCents(payment['interest_amount'])) /
-                  moneyScale,
+              moneyScale,
       );
     }
   }

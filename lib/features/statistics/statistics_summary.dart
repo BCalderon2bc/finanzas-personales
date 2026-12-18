@@ -22,8 +22,16 @@ class StatisticsSummary {
       final day = _day(row.date);
       if (day.isBefore(first) || day.isAfter(last)) continue;
       movementCount++;
-      final rowIncome = rate.convert(row.income, row.currency, currency);
-      final rowExpense = rate.convert(row.expense, row.currency, currency);
+      final rowIncome = (row.movementRate ?? rate).convert(
+        row.income,
+        row.currency,
+        currency,
+      );
+      final rowExpense = (row.movementRate ?? rate).convert(
+        row.expense,
+        row.currency,
+        currency,
+      );
       final name = _categoryName(row, categories);
       if (row.income > 0) {
         incomeCount++;

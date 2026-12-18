@@ -1,6 +1,6 @@
-import 'dart:developer';
-
+import '../notifications/web_push_settings_page.dart';
 import 'appearance_page.dart';
+import '../productivity/personal_preferences_page.dart';
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import '../help/app_help.dart';
 import 'package:flutter/material.dart';
@@ -67,9 +67,6 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> save() async {
-
-    // debugger();
-
     if (loading ||
         saving ||
         ownerId == null ||
@@ -153,6 +150,30 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                Card(
+                  child: accountAction(
+                    'Inicio y recordatorios',
+                    Icons.dashboard_customize_outlined,
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PersonalPreferencesPage(),
+                      ),
+                    ),
+                  ),
+                ),
+                Card(
+                  child: accountAction(
+                    'Notificaciones web',
+                    Icons.notifications_outlined,
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const WebPushSettingsPage(),
+                      ),
+                    ),
+                  ),
+                ),
                 Text('Cuenta', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 Card(

@@ -1,0 +1,21 @@
+import {generateKeyPairSync,randomBytes} from 'node:crypto';
+import {existsSync,writeFileSync,readFileSync,appendFileSync,mkdirSync} from 'node:fs';
+const args=Object.fromEntries(process.argv.slice(2).map(x=>{const i=x.indexOf('=');return [x.slice(0,i),x.slice(i+1)];}));
+const subject=args['--subject'];
+const origin=args['--origin']||'https://mi-billete.pages.dev';
+if(!/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subject||'')) throw new Error('Indica --subject=mailto:tu-correo-real@dominio.com');
+if(new URL(origin).origin!==origin||!origin.startsWith('https://'))throw new Error('Usa un origen HTTPS sin ruta ni / final.');
+if(existsSync('.push-secrets.env'))throw new Error('Ya existe .push-secrets.env. Se conserva la clave existente; no la reemplaces al reconstruir la web.');
+const publicFile='web/push-config.js';
+if(existsSync(publicFile)&&/MI_BILLETE_VAPID_PUBLIC_KEY\s*=\s*['"][A-Za-z0-9_-]+/.test(readFileSync(publicFile,'utf8')))throw new Error('La web ya tiene una clave pública. Recupera sus secretos originales en vez de regenerarla.');
+const {privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+const jwk=privateKey.export({format:'jwk'});
+const publicKey=Buffer.concat([Buffer.from([4]),Buffer.from(jwk.x,'base64url'),Buffer.from(jwk.y,'base64url')]).toString('base64url');
+const lines=`VAPID_SUBJECT=${subject}\nVAPID_PUBLIC_KEY=${publicKey}\nVAPID_PRIVATE_KEY=${jwk.d}\nWEB_PUSH_CRON_SECRET=${randomBytes(32).toString('base64url')}\nAPP_ORIGIN=${origin}\n`;
+// Primero excluye los secretos del control de versiones.
+const ignored=existsSync('.gitignore')?readFileSync('.gitignore','utf8'):'';
+if(!ignored.split(/\r?\n/).includes('.push-secrets.env'))appendFileSync('.gitignore','\n# Credenciales Web Push (solo servidor)\n.push-secrets.env\n');
+writeFileSync('.push-secrets.env',lines,{mode:0o600,flag:'wx'});
+mkdirSync('web',{recursive:true});
+writeFileSync(publicFile,`// Clave PÚBLICA. La privada solo se guarda en Supabase Secrets.\nwindow.MI_BILLETE_VAPID_PUBLIC_KEY = '${publicKey}';\n`);
+console.log('Creados web/push-config.js y .push-secrets.env. Conserva una copia privada del archivo de secretos. No lo compartas ni lo incluyas en Git.');

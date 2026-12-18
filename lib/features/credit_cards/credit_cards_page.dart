@@ -1,3 +1,4 @@
+import '../../data/finance_read_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -70,8 +71,9 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
   int historyRevision = 0;
   int requestId = 0;
 
-  final ScrollController scrollController =
-  ScrollController(keepScrollOffset: false);
+  final ScrollController scrollController = ScrollController(
+    keepScrollOffset: false,
+  );
 
   CardStatementData? statementData;
 
@@ -85,8 +87,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     showPending = widget.initialShowPending;
     activeHighlightedHoldId = widget.highlightedHoldId;
 
-    if (widget.initialCardId != null &&
-        widget.initialCardId!.isNotEmpty) {
+    if (widget.initialCardId != null && widget.initialCardId!.isNotEmpty) {
       selectedCardId = widget.initialCardId;
     }
 
@@ -112,9 +113,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
   void message(String text) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   void checkSession(String id) {
@@ -124,25 +123,20 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
   }
 
   Future<List<Map<String, dynamic>>> readRows(
-      String table,
-      String columns,
-      String userId,
-      ) async {
+    String table,
+    String columns,
+    String userId,
+  ) async {
     final rows = <Map<String, dynamic>>[];
 
     for (var offset = 0; ; offset += 500) {
-      var query = supabase
-          .from(table)
-          .select(columns)
-          .eq('user_id', userId);
+      var query = supabase.from(table).select(columns).eq('user_id', userId);
 
       if (table == 'credit_card_holds') {
         query = query.eq('status', 'active');
       }
 
-      final result = await query
-          .order('id')
-          .range(offset, offset + 499);
+      final result = await query.order('id').range(offset, offset + 499);
 
       final page = List<Map<String, dynamic>>.from(result);
 
@@ -172,37 +166,31 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     return value;
   }
 
-  Map<String, dynamic> _attachDisplayRates(
-      Map<String, dynamic> card,
-      ) {
+  Map<String, dynamic> _attachDisplayRates(Map<String, dynamic> card) {
     final ref = '${card['card_reference'] ?? ''}'.trim();
     final fallback = _referenceRatesByCardRef[ref];
 
     final savedNio =
         _parsePositiveRate(card['annual_interest_rate_nio']) ??
-            _parsePositiveRate(
-              '${card['currency'] ?? 'NIO'}' == 'NIO'
-                  ? card['annual_interest_rate']
-                  : null,
-            );
+        _parsePositiveRate(
+          '${card['currency'] ?? 'NIO'}' == 'NIO'
+              ? card['annual_interest_rate']
+              : null,
+        );
 
     final savedUsd =
         _parsePositiveRate(card['annual_interest_rate_usd']) ??
-            _parsePositiveRate(
-              card['currency'] == 'USD'
-                  ? card['annual_interest_rate']
-                  : null,
-            );
+        _parsePositiveRate(
+          card['currency'] == 'USD' ? card['annual_interest_rate'] : null,
+        );
 
     final effectiveNio = savedNio ?? fallback?.nio;
     final effectiveUsd = savedUsd ?? fallback?.usd;
 
     return <String, dynamic>{
       ...card,
-      if (effectiveNio != null)
-        'annual_interest_rate_nio': effectiveNio,
-      if (effectiveUsd != null)
-        'annual_interest_rate_usd': effectiveUsd,
+      if (effectiveNio != null) 'annual_interest_rate_nio': effectiveNio,
+      if (effectiveUsd != null) 'annual_interest_rate_usd': effectiveUsd,
     };
   }
 
@@ -212,7 +200,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     final request = ++requestId;
 
     setState(() {
-      loading = true;
+      loading = !hasLoaded;
       error = null;
     });
 
@@ -234,18 +222,9 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         user.id,
       );
 
-      final txFuture = readRows(
-        'credit_card_transactions',
-        'id, credit_card_id, transaction_type, amount, currency, '
-            'is_voided, charge_kind, cash_advance_fee, excludes_from_limit',
-        user.id,
-      );
+      final txFuture = loadCompactCardRows(user.id);
 
-      final pendingFuture = readRows(
-        'credit_card_holds',
-        '*',
-        user.id,
-      );
+      final pendingFuture = readRows('credit_card_holds', '*', user.id);
 
       final periodsFuture = loadCardStatements(user.id);
 
@@ -256,16 +235,13 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         periodsFuture,
       ]);
 
-      final cardRows =
-      (result[0] as List<Map<String, dynamic>>)
+      final cardRows = (result[0] as List<Map<String, dynamic>>)
           .map(_attachDisplayRates)
           .toList();
 
-      final txRows =
-      result[1] as List<Map<String, dynamic>>;
+      final txRows = result[1] as List<Map<String, dynamic>>;
 
-      final pending =
-      result[2] as List<Map<String, dynamic>>;
+      final pending = result[2] as List<Map<String, dynamic>>;
 
       final periods = result[3] as CardStatementData;
 
@@ -289,10 +265,10 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
             .where((hold) => hold['status'] == 'active')
             .map(
               (hold) => <String, dynamic>{
-            ...hold,
-            'transaction_type': 'pending_purchase',
-          },
-        )
+                ...hold,
+                'transaction_type': 'pending_purchase',
+              },
+            )
             .toList();
 
         statementData = periods;
@@ -300,15 +276,12 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         if (selectedCardId == null &&
             widget.initialCardId != null &&
             cards.any(
-                  (card) =>
-              card['id'].toString() == widget.initialCardId,
+              (card) => card['id'].toString() == widget.initialCardId,
             )) {
           selectedCardId = widget.initialCardId;
         }
 
-        if (!cards.any(
-              (card) => card['id'].toString() == selectedCardId,
-        )) {
+        if (!cards.any((card) => card['id'].toString() == selectedCardId)) {
           final visibleCards = orderedCards;
 
           selectedCardId = visibleCards.isEmpty
@@ -335,10 +308,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     }
   }
 
-  int? balanceFor(
-      Map<String, dynamic> card,
-      String currency,
-      ) {
+  int? balanceFor(Map<String, dynamic> card, String currency) {
     return cardBalance(card, transactions, currency);
   }
 
@@ -356,9 +326,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  currency == 'USD'
-                      ? r'Dólares · $'
-                      : r'Córdobas · C$',
+                  currency == 'USD' ? r'Dólares · $' : r'Córdobas · C$',
                 ),
               ),
             ),
@@ -379,9 +347,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         throw StateError('Debes iniciar sesión nuevamente.');
       }
 
-      final currency = await chooseCurrency(
-        '¿En qué moneda pagarás?',
-      );
+      final currency = await chooseCurrency('¿En qué moneda pagarás?');
 
       if (currency == null || !mounted) return;
 
@@ -394,9 +360,8 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
       final accounts = rows
           .where(
             (account) =>
-        account['is_active'] == true &&
-            account['currency'] == currency,
-      )
+                account['is_active'] == true && account['currency'] == currency,
+          )
           .toList();
 
       if (!mounted) return;
@@ -412,11 +377,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
           accounts: accounts,
           currency: currency,
           statements:
-          statementData?.payableFor(
-            '${card['id']}',
-            currency,
-          ) ??
-              [],
+              statementData?.payableFor('${card['id']}', currency) ?? [],
         ),
       );
 
@@ -426,8 +387,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
 
       final statementId = data['statement_id'];
 
-      final receipt =
-      data.remove(receiptDraftKey) as PendingReceipt?;
+      final receipt = data.remove(receiptDraftKey) as PendingReceipt?;
 
       final saved = await supabase.rpc(
         statementId == null
@@ -438,8 +398,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
           'p_account_id': data['account_id'],
           'p_amount': data['amount'],
           'p_reference': data['reference'],
-          if (statementId != null)
-            'p_statement_id': statementId,
+          if (statementId != null) 'p_statement_id': statementId,
         },
       );
 
@@ -469,9 +428,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     }
   }
 
-  Future<void> addMovement(
-      Map<String, dynamic> card,
-      ) async {
+  Future<void> addMovement(Map<String, dynamic> card) async {
     if (loading || saving || card['is_active'] != true) {
       return;
     }
@@ -491,18 +448,17 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         user.id,
       );
 
-      final available = categories
-          .where(
-            (category) =>
-        category['category_type'] == 'expense' &&
-            category['is_active'] == true,
-      )
-          .toList()
-        ..sort(
-              (a, b) => a['name']
-              .toString()
-              .compareTo(b['name'].toString()),
-        );
+      final available =
+          categories
+              .where(
+                (category) =>
+                    category['category_type'] == 'expense' &&
+                    category['is_active'] == true,
+              )
+              .toList()
+            ..sort(
+              (a, b) => a['name'].toString().compareTo(b['name'].toString()),
+            );
 
       final additionalCards = await loadAdditionalCards(
         card['id'].toString(),
@@ -548,16 +504,11 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         throw StateError('La tarjeta ya no está activa.');
       }
 
-      final receipt =
-      data.remove(receiptDraftKey) as PendingReceipt?;
+      final receipt = data.remove(receiptDraftKey) as PendingReceipt?;
 
       final saved = await supabase
           .from('credit_card_transactions')
-          .insert({
-        ...data,
-        'credit_card_id': card['id'],
-        'user_id': user.id,
-      })
+          .insert({...data, 'credit_card_id': card['id'], 'user_id': user.id})
           .select('id')
           .single();
 
@@ -587,9 +538,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     }
   }
 
-  Future<void> addCard([
-    Map<String, dynamic>? card,
-  ]) async {
+  Future<void> addCard([Map<String, dynamic>? card]) async {
     if (loading || saving) return;
 
     setState(() => saving = true);
@@ -619,27 +568,24 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         }
       }
 
-      final institutions = rows
-          .where(
-            (bank) =>
-        bank['is_active'] == true ||
-            bank['id'] == card?['institution_id'],
-      )
-          .toList()
-        ..sort(
-              (a, b) => a['name']
-              .toString()
-              .compareTo(b['name'].toString()),
-        );
+      final institutions =
+          rows
+              .where(
+                (bank) =>
+                    bank['is_active'] == true ||
+                    bank['id'] == card?['institution_id'],
+              )
+              .toList()
+            ..sort(
+              (a, b) => a['name'].toString().compareTo(b['name'].toString()),
+            );
 
       if (!mounted) return;
 
       final data = await showDialog<Map<String, dynamic>>(
         context: context,
-        builder: (_) => CreditCardFormDialog(
-          card: card,
-          institutions: institutions,
-        ),
+        builder: (_) =>
+            CreditCardFormDialog(card: card, institutions: institutions),
       );
 
       if (data == null || !mounted) return;
@@ -673,12 +619,10 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         };
 
         for (final currency in cardCurrencies) {
-          final key =
-              'opening_balance_${currency.toLowerCase()}';
+          final key = 'opening_balance_${currency.toLowerCase()}';
 
           if (data.containsKey(key) &&
-              moneyCents(data[key]) !=
-                  cardOpening(card, currency)) {
+              moneyCents(data[key]) != cardOpening(card, currency)) {
             changes[key] = data[key];
           }
         }
@@ -694,11 +638,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
 
       if (!mounted) return;
 
-      message(
-        card == null
-            ? 'Tarjeta registrada.'
-            : 'Tarjeta actualizada.',
-      );
+      message(card == null ? 'Tarjeta registrada.' : 'Tarjeta actualizada.');
 
       await loadData();
     } on PostgrestException catch (e) {
@@ -712,9 +652,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     }
   }
 
-  Future<void> toggleCard(
-      Map<String, dynamic> card,
-      ) async {
+  Future<void> toggleCard(Map<String, dynamic> card) async {
     if (loading || saving) return;
 
     final active = card['is_active'] != true;
@@ -722,14 +660,12 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
-          active ? 'Activar tarjeta' : 'Desactivar tarjeta',
-        ),
+        title: Text(active ? 'Activar tarjeta' : 'Desactivar tarjeta'),
         content: Text(
           active
               ? 'La tarjeta admitirá nuevos cargos.'
               : 'Se conservarán las dos deudas y el historial. '
-              'Podrás seguir registrando pagos.',
+                    'Podrás seguir registrando pagos.',
         ),
         actions: [
           TextButton(
@@ -744,10 +680,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
       ),
     );
 
-    if (confirmed != true ||
-        !mounted ||
-        loading ||
-        saving) {
+    if (confirmed != true || !mounted || loading || saving) {
       return;
     }
 
@@ -789,17 +722,13 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
     }
   }
 
-  Future<void> history(
-      Map<String, dynamic> card,
-      ) async {
+  Future<void> history(Map<String, dynamic> card) async {
     if (loading || saving) return;
 
     await Navigator.push<void>(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => CreditCardMovementsPage(
-          cardId: card['id'].toString(),
-        ),
+        builder: (_) => CreditCardMovementsPage(cardId: card['id'].toString()),
       ),
     );
 
@@ -822,9 +751,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
 
   Future<void> openPaymentSheet() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const CardPaymentSheetPage(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const CardPaymentSheetPage()),
     );
 
     if (mounted) {
@@ -835,14 +762,10 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
   List<Map<String, dynamic>> get orderedCards {
     final result = [...cards];
 
-    int compareNames(
-        Map<String, dynamic> a,
-        Map<String, dynamic> b,
-        ) {
-      final comparison = a['name']
-          .toString()
-          .toLowerCase()
-          .compareTo(b['name'].toString().toLowerCase());
+    int compareNames(Map<String, dynamic> a, Map<String, dynamic> b) {
+      final comparison = a['name'].toString().toLowerCase().compareTo(
+        b['name'].toString().toLowerCase(),
+      );
 
       return comparison != 0
           ? comparison
@@ -860,9 +783,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
 
         final byBank = bankA.compareTo(bankB);
 
-        return byBank != 0
-            ? byBank
-            : compareNames(a, b);
+        return byBank != 0 ? byBank : compareNames(a, b);
       }
 
       if (cardOrder == 'name') {
@@ -887,9 +808,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
           ? debtA.compareTo(debtB)
           : debtB.compareTo(debtA);
 
-      return comparison != 0
-          ? comparison
-          : compareNames(a, b);
+      return comparison != 0 ? comparison : compareNames(a, b);
     });
 
     return result;
@@ -899,9 +818,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
   Widget build(BuildContext context) {
     final showActionLabels =
         MediaQuery.sizeOf(context).width >=
-            950 *
-                MediaQuery.textScalerOf(context).scale(14) /
-                14;
+        950 * MediaQuery.textScalerOf(context).scale(14) / 14;
 
     final selected = selectedCard;
 
@@ -909,11 +826,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
       topic: 'cards',
       ready: !loading && error == null,
       excludedTargets: {
-        if (cards.isEmpty) ...[
-          'wallet',
-          'details',
-          'periods',
-        ],
+        if (cards.isEmpty) ...['wallet', 'details', 'periods'],
       },
       child: Scaffold(
         appBar: AppBar(
@@ -923,17 +836,15 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
           ),
           bottom: loading && hasLoaded
               ? const PreferredSize(
-            preferredSize: Size.zero,
-            child: SizedBox(
-              height: 0,
-              child: OverflowBox(
-                maxHeight: 2,
-                child: LinearProgressIndicator(
-                  minHeight: 2,
-                ),
-              ),
-            ),
-          )
+                  preferredSize: Size.zero,
+                  child: SizedBox(
+                    height: 0,
+                    child: OverflowBox(
+                      maxHeight: 2,
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                  ),
+                )
               : null,
           actions: [
             const AppHelpButton(topic: 'cards'),
@@ -947,508 +858,395 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         bottomNavigationBar: !compactLayout(context)
             ? null
             : SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(
-            16,
-            8,
-            16,
-            12,
-          ),
-          child: GuideAnchor(
-            id: 'add',
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 48),
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: GuideAnchor(
+                  id: 'add',
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: loading || saving || error != null
+                        ? null
+                        : () => addCard(),
+                    icon: const Icon(Icons.add),
+                    label: Text(saving ? 'Guardando...' : 'Nueva tarjeta'),
+                  ),
+                ),
               ),
-              onPressed:
-              loading || saving || error != null
-                  ? null
-                  : () => addCard(),
-              icon: const Icon(Icons.add),
-              label: Text(
-                saving ? 'Guardando...' : 'Nueva tarjeta',
-              ),
-            ),
-          ),
-        ),
         floatingActionButton: compactLayout(context)
             ? null
             : GuideAnchor(
-          id: 'add',
-          child: FloatingActionButton.extended(
-            onPressed:
-            loading || saving || error != null
-                ? null
-                : () => addCard(),
-            icon: const Icon(Icons.add),
-            label: Text(
-              saving ? 'Guardando...' : 'Nueva tarjeta',
-            ),
-          ),
-        ),
+                id: 'add',
+                child: FloatingActionButton.extended(
+                  onPressed: loading || saving || error != null
+                      ? null
+                      : () => addCard(),
+                  icon: const Icon(Icons.add),
+                  label: Text(saving ? 'Guardando...' : 'Nueva tarjeta'),
+                ),
+              ),
         body: SafeArea(
           top: false,
           child: loading && !hasLoaded
-              ? const Center(
-            child: CircularProgressIndicator(),
-          )
+              ? const Center(child: CircularProgressIndicator())
               : error != null
               ? Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'No se pudieron cargar las tarjetas.',
-                  ),
-                  SelectableText(error!),
-                  TextButton(
-                    onPressed: loadData,
-                    child: const Text('Reintentar'),
-                  ),
-                ],
-              ),
-            ),
-          )
-              : Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: widePageMaxWidth,
-              ),
-              child: RefreshIndicator(
-                onRefresh: loadData,
-                child: ListView(
-                  controller: scrollController,
-                  primary: false,
-                  physics: const ClampingScrollPhysics(
-                    parent:
-                    AlwaysScrollableScrollPhysics(),
-                  ),
-                  padding: EdgeInsets.fromLTRB(
-                    12,
-                    16,
-                    12,
-                    compactLayout(context) ? 24 : 110,
-                  ),
-                  children: [
-                    if (cards.isEmpty)
-                      Padding(
-                        padding:
-                        const EdgeInsets.symmetric(
-                          vertical: 40,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('No se pudieron cargar las tarjetas.'),
+                        SelectableText(error!),
+                        TextButton(
+                          onPressed: loadData,
+                          child: const Text('Reintentar'),
                         ),
-                        child: Column(
-                          children: [
-                            const Icon(
-                              Icons.wallet_outlined,
-                              size: 60,
+                      ],
+                    ),
+                  ),
+                )
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: widePageMaxWidth,
+                    ),
+                    child: RefreshIndicator(
+                      onRefresh: loadData,
+                      child: ListView(
+                        controller: scrollController,
+                        primary: false,
+                        physics: const ClampingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        padding: EdgeInsets.fromLTRB(
+                          12,
+                          16,
+                          12,
+                          compactLayout(context) ? 24 : 110,
+                        ),
+                        children: [
+                          if (cards.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 40),
+                              child: Column(
+                                children: [
+                                  const Icon(Icons.wallet_outlined, size: 60),
+                                  const SizedBox(height: 16),
+                                  const Text('Tu tarjetero está vacío'),
+                                  const SizedBox(height: 16),
+                                  FilledButton(
+                                    onPressed: saving ? null : () => addCard(),
+                                    child: const Text('Agregar tarjeta'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else ...[
+                            Row(
+                              children: [
+                                if (!showActionLabels)
+                                  IconButton.outlined(
+                                    tooltip:
+                                        'Movimientos de todas las tarjetas',
+                                    onPressed: loading || saving
+                                        ? null
+                                        : allHistory,
+                                    icon: const Icon(Icons.history),
+                                  )
+                                else
+                                  OutlinedButton.icon(
+                                    onPressed: loading || saving
+                                        ? null
+                                        : allHistory,
+                                    icon: const Icon(Icons.history),
+                                    label: const Text(
+                                      'Movimientos de todas las tarjetas',
+                                    ),
+                                  ),
+                                const SizedBox(width: 8),
+                                if (!showActionLabels)
+                                  IconButton.outlined(
+                                    tooltip: 'Hoja de pagos de tarjetas',
+                                    onPressed: loading || saving
+                                        ? null
+                                        : openPaymentSheet,
+                                    icon: const Icon(
+                                      Icons.receipt_long_outlined,
+                                    ),
+                                  )
+                                else
+                                  OutlinedButton.icon(
+                                    onPressed: loading || saving
+                                        ? null
+                                        : openPaymentSheet,
+                                    icon: const Icon(
+                                      Icons.receipt_long_outlined,
+                                    ),
+                                    label: const Text('Hoja de pagos'),
+                                  ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: AdaptiveColumns(
+                                    minColumnWidth: 235,
+                                    children: [
+                                      DropdownButtonFormField<String>(
+                                        initialValue: cardOrder,
+                                        isExpanded: true,
+                                        decoration: InputDecoration(
+                                          isDense: compactLayout(context),
+                                          labelText: 'Ordenar por',
+                                          prefixIcon: const Icon(
+                                            Icons.sort_rounded,
+                                          ),
+                                        ),
+                                        items: const [
+                                          DropdownMenuItem(
+                                            value: 'bank',
+                                            child: Text('Banco A–Z'),
+                                          ),
+                                          DropdownMenuItem(
+                                            value: 'debt_desc',
+                                            child: Text('Mayor deuda primero'),
+                                          ),
+                                          DropdownMenuItem(
+                                            value: 'debt_asc',
+                                            child: Text('Menor deuda primero'),
+                                          ),
+                                          DropdownMenuItem(
+                                            value: 'name',
+                                            child: Text('Nombre A–Z'),
+                                          ),
+                                        ],
+                                        onChanged: (value) {
+                                          if (value != null) {
+                                            setState(() {
+                                              cardOrder = value;
+                                            });
+                                          }
+                                        },
+                                      ),
+                                      if (cardOrder == 'debt_desc' ||
+                                          cardOrder == 'debt_asc')
+                                        DropdownButtonFormField<String>(
+                                          initialValue: orderCurrency,
+                                          isExpanded: true,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Comparar deuda en',
+                                          ),
+                                          items: const [
+                                            DropdownMenuItem(
+                                              value: 'USD',
+                                              child: Text('Dólares · USD'),
+                                            ),
+                                            DropdownMenuItem(
+                                              value: 'NIO',
+                                              child: Text('Córdobas · NIO'),
+                                            ),
+                                          ],
+                                          onChanged: (value) {
+                                            if (value != null) {
+                                              setState(() {
+                                                orderCurrency = value;
+                                              });
+                                            }
+                                          },
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 16),
-                            const Text(
-                              'Tu tarjetero está vacío',
+                            GuideAnchor(
+                              id: 'wallet',
+                              child: CreditCardWallet(
+                                cards: orderedCards,
+                                selectedId: selectedCardId,
+                                onSelected: loading || saving
+                                    ? null
+                                    : (id) {
+                                        setState(() {
+                                          selectedCardId = id;
+                                          showPending = false;
+                                          activeHighlightedHoldId = null;
+                                          historyRevision++;
+                                        });
+                                      },
+                              ),
                             ),
+                            const SizedBox(height: 14),
+                            if (selected != null)
+                              GuideAnchor(
+                                id: 'details',
+                                child: CreditCardDetails(
+                                  card: selected,
+                                  usedLimit: cardUsed(selected, [
+                                    ...transactions,
+                                    ...holds,
+                                  ]),
+                                  balances: {
+                                    for (final currency in cardCurrencies)
+                                      currency: balanceFor(selected, currency),
+                                  },
+                                  onEdit: loading || saving
+                                      ? null
+                                      : () => addCard(selected),
+                                  onAdditionals: loading || saving
+                                      ? null
+                                      : () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute<void>(
+                                            builder: (_) =>
+                                                CreditCardAdditionalsPage(
+                                                  card: selected,
+                                                ),
+                                          ),
+                                        ),
+                                  onPlans: loading || saving
+                                      ? null
+                                      : () async {
+                                          await Navigator.push(
+                                            context,
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  ZeroPlansPage(card: selected),
+                                            ),
+                                          );
+
+                                          if (mounted) {
+                                            await loadData();
+                                          }
+                                        },
+                                  onToggle: loading || saving
+                                      ? null
+                                      : () => toggleCard(selected),
+                                  onHistory: loading || saving
+                                      ? null
+                                      : () => history(selected),
+                                  onMovement: loading || saving
+                                      ? null
+                                      : () => addMovement(selected),
+                                  onPayment: loading || saving
+                                      ? null
+                                      : () => payCard(selected),
+                                ),
+                              ),
                             const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: saving
-                                  ? null
-                                  : () => addCard(),
-                              child: const Text(
-                                'Agregar tarjeta',
+                            Align(
+                              alignment: Alignment.topCenter,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1440,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (selected != null &&
+                                        statementData != null)
+                                      GuideAnchor(
+                                        id: 'periods',
+                                        child: CreditCardPeriodSummary(
+                                          cardId: '${selected['id']}',
+                                          data: statementData!,
+                                          onManage: loading || saving
+                                              ? null
+                                              : () async {
+                                                  await Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute<void>(
+                                                      builder: (_) =>
+                                                          CreditCardStatementsPage(
+                                                            card: selected,
+                                                          ),
+                                                    ),
+                                                  );
+
+                                                  if (mounted) {
+                                                    await loadData();
+                                                  }
+                                                },
+                                        ),
+                                      ),
+                                    const SizedBox(height: 12),
+                                    if (selected != null) ...[
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
+                                        ),
+                                        child: SegmentedButton<bool>(
+                                          segments: const [
+                                            ButtonSegment<bool>(
+                                              value: false,
+                                              label: Text('Procesados'),
+                                              icon: Icon(
+                                                Icons.receipt_long_outlined,
+                                              ),
+                                            ),
+                                            ButtonSegment<bool>(
+                                              value: true,
+                                              label: Text('Flotantes'),
+                                              icon: Icon(Icons.hourglass_empty),
+                                            ),
+                                          ],
+                                          selected: {showPending},
+                                          onSelectionChanged: (value) {
+                                            setState(() {
+                                              showPending = value.single;
+
+                                              if (!showPending) {
+                                                activeHighlightedHoldId = null;
+                                              }
+                                            });
+                                          },
+                                        ),
+                                      ),
+                                      Visibility(
+                                        visible: showPending,
+                                        maintainState: true,
+                                        child: CreditCardPendingPanel(
+                                          key: ValueKey(
+                                            'holds/${selected['id']}/$activeHighlightedHoldId',
+                                          ),
+                                          card: selected,
+                                          highlightedHoldId:
+                                              activeHighlightedHoldId,
+                                          onChanged: loadData,
+                                          onProcessed: () {
+                                            if (!mounted) return;
+
+                                            setState(() {
+                                              showPending = false;
+                                              activeHighlightedHoldId = null;
+                                              historyRevision++;
+                                            });
+                                          },
+                                        ),
+                                      ),
+                                      Visibility(
+                                        visible: !showPending,
+                                        maintainState: true,
+                                        child: CreditCardMovementsPage(
+                                          key: ValueKey(
+                                            'cut-history/${selected['id']}/$historyRevision',
+                                          ),
+                                          cardId: '${selected['id']}',
+                                          embedded: true,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ),
                             ),
                           ],
-                        ),
-                      )
-                    else ...[
-                      Row(
-                        children: [
-                          if (!showActionLabels)
-                            IconButton.outlined(
-                              tooltip:
-                              'Movimientos de todas las tarjetas',
-                              onPressed:
-                              loading || saving
-                                  ? null
-                                  : allHistory,
-                              icon: const Icon(
-                                Icons.history,
-                              ),
-                            )
-                          else
-                            OutlinedButton.icon(
-                              onPressed:
-                              loading || saving
-                                  ? null
-                                  : allHistory,
-                              icon: const Icon(
-                                Icons.history,
-                              ),
-                              label: const Text(
-                                'Movimientos de todas las tarjetas',
-                              ),
-                            ),
-                          const SizedBox(width: 8),
-                          if (!showActionLabels)
-                            IconButton.outlined(
-                              tooltip:
-                              'Hoja de pagos de tarjetas',
-                              onPressed:
-                              loading || saving
-                                  ? null
-                                  : openPaymentSheet,
-                              icon: const Icon(
-                                Icons.receipt_long_outlined,
-                              ),
-                            )
-                          else
-                            OutlinedButton.icon(
-                              onPressed:
-                              loading || saving
-                                  ? null
-                                  : openPaymentSheet,
-                              icon: const Icon(
-                                Icons.receipt_long_outlined,
-                              ),
-                              label: const Text(
-                                'Hoja de pagos',
-                              ),
-                            ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: AdaptiveColumns(
-                              minColumnWidth: 235,
-                              children: [
-                                DropdownButtonFormField<
-                                    String>(
-                                  initialValue: cardOrder,
-                                  isExpanded: true,
-                                  decoration:
-                                  InputDecoration(
-                                    isDense:
-                                    compactLayout(
-                                      context,
-                                    ),
-                                    labelText: 'Ordenar por',
-                                    prefixIcon: const Icon(
-                                      Icons.sort_rounded,
-                                    ),
-                                  ),
-                                  items: const [
-                                    DropdownMenuItem(
-                                      value: 'bank',
-                                      child: Text(
-                                        'Banco A–Z',
-                                      ),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: 'debt_desc',
-                                      child: Text(
-                                        'Mayor deuda primero',
-                                      ),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: 'debt_asc',
-                                      child: Text(
-                                        'Menor deuda primero',
-                                      ),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: 'name',
-                                      child: Text(
-                                        'Nombre A–Z',
-                                      ),
-                                    ),
-                                  ],
-                                  onChanged: (value) {
-                                    if (value != null) {
-                                      setState(() {
-                                        cardOrder = value;
-                                      });
-                                    }
-                                  },
-                                ),
-                                if (cardOrder == 'debt_desc' ||
-                                    cardOrder == 'debt_asc')
-                                  DropdownButtonFormField<
-                                      String>(
-                                    initialValue:
-                                    orderCurrency,
-                                    isExpanded: true,
-                                    decoration:
-                                    const InputDecoration(
-                                      labelText:
-                                      'Comparar deuda en',
-                                    ),
-                                    items: const [
-                                      DropdownMenuItem(
-                                        value: 'USD',
-                                        child: Text(
-                                          'Dólares · USD',
-                                        ),
-                                      ),
-                                      DropdownMenuItem(
-                                        value: 'NIO',
-                                        child: Text(
-                                          'Córdobas · NIO',
-                                        ),
-                                      ),
-                                    ],
-                                    onChanged: (value) {
-                                      if (value != null) {
-                                        setState(() {
-                                          orderCurrency =
-                                              value;
-                                        });
-                                      }
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      GuideAnchor(
-                        id: 'wallet',
-                        child: CreditCardWallet(
-                          cards: orderedCards,
-                          selectedId: selectedCardId,
-                          onSelected:
-                          loading || saving
-                              ? null
-                              : (id) {
-                            setState(() {
-                              selectedCardId = id;
-                              showPending = false;
-                              activeHighlightedHoldId =
-                              null;
-                              historyRevision++;
-                            });
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      if (selected != null)
-                        GuideAnchor(
-                          id: 'details',
-                          child: CreditCardDetails(
-                            card: selected,
-                            usedLimit: cardUsed(
-                              selected,
-                              [
-                                ...transactions,
-                                ...holds,
-                              ],
-                            ),
-                            balances: {
-                              for (final currency
-                              in cardCurrencies)
-                                currency: balanceFor(
-                                  selected,
-                                  currency,
-                                ),
-                            },
-                            onEdit:
-                            loading || saving
-                                ? null
-                                : () => addCard(selected),
-                            onAdditionals:
-                            loading || saving
-                                ? null
-                                : () => Navigator.push(
-                              context,
-                              MaterialPageRoute<
-                                  void>(
-                                builder: (_) =>
-                                    CreditCardAdditionalsPage(
-                                      card: selected,
-                                    ),
-                              ),
-                            ),
-                            onPlans:
-                            loading || saving
-                                ? null
-                                : () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute<
-                                    void>(
-                                  builder: (_) =>
-                                      ZeroPlansPage(
-                                        card: selected,
-                                      ),
-                                ),
-                              );
-
-                              if (mounted) {
-                                await loadData();
-                              }
-                            },
-                            onToggle:
-                            loading || saving
-                                ? null
-                                : () => toggleCard(
-                              selected,
-                            ),
-                            onHistory:
-                            loading || saving
-                                ? null
-                                : () => history(
-                              selected,
-                            ),
-                            onMovement:
-                            loading || saving
-                                ? null
-                                : () => addMovement(
-                              selected,
-                            ),
-                            onPayment:
-                            loading || saving
-                                ? null
-                                : () => payCard(
-                              selected,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints:
-                          const BoxConstraints(
-                            maxWidth: 1440,
-                          ),
-                          child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.stretch,
-                            children: [
-                              if (selected != null &&
-                                  statementData != null)
-                                GuideAnchor(
-                                  id: 'periods',
-                                  child:
-                                  CreditCardPeriodSummary(
-                                    cardId:
-                                    '${selected['id']}',
-                                    data: statementData!,
-                                    onManage:
-                                    loading || saving
-                                        ? null
-                                        : () async {
-                                      await Navigator.push(
-                                        context,
-                                        MaterialPageRoute<
-                                            void>(
-                                          builder:
-                                              (_) =>
-                                              CreditCardStatementsPage(
-                                                card:
-                                                selected,
-                                              ),
-                                        ),
-                                      );
-
-                                      if (mounted) {
-                                        await loadData();
-                                      }
-                                    },
-                                  ),
-                                ),
-                              const SizedBox(height: 12),
-                              if (selected != null) ...[
-                                Padding(
-                                  padding:
-                                  const EdgeInsets.only(
-                                    bottom: 8,
-                                  ),
-                                  child:
-                                  SegmentedButton<bool>(
-                                    segments: const [
-                                      ButtonSegment<bool>(
-                                        value: false,
-                                        label: Text(
-                                          'Procesados',
-                                        ),
-                                        icon: Icon(
-                                          Icons
-                                              .receipt_long_outlined,
-                                        ),
-                                      ),
-                                      ButtonSegment<bool>(
-                                        value: true,
-                                        label: Text(
-                                          'Flotantes',
-                                        ),
-                                        icon: Icon(
-                                          Icons
-                                              .hourglass_empty,
-                                        ),
-                                      ),
-                                    ],
-                                    selected: {showPending},
-                                    onSelectionChanged:
-                                        (value) {
-                                      setState(() {
-                                        showPending =
-                                            value.single;
-
-                                        if (!showPending) {
-                                          activeHighlightedHoldId =
-                                          null;
-                                        }
-                                      });
-                                    },
-                                  ),
-                                ),
-                                Visibility(
-                                  visible: showPending,
-                                  maintainState: true,
-                                  child:
-                                  CreditCardPendingPanel(
-                                    key: ValueKey(
-                                      'holds/${selected['id']}/$activeHighlightedHoldId',
-                                    ),
-                                    card: selected,
-                                    highlightedHoldId:
-                                    activeHighlightedHoldId,
-                                    onChanged: loadData,
-                                    onProcessed: () {
-                                      if (!mounted) return;
-
-                                      setState(() {
-                                        showPending = false;
-                                        activeHighlightedHoldId =
-                                        null;
-                                        historyRevision++;
-                                      });
-                                    },
-                                  ),
-                                ),
-                                Visibility(
-                                  visible: !showPending,
-                                  maintainState: true,
-                                  child:
-                                  CreditCardMovementsPage(
-                                    key: ValueKey(
-                                      'cut-history/${selected['id']}/$historyRevision',
-                                    ),
-                                    cardId:
-                                    '${selected['id']}',
-                                    embedded: true,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
         ),
       ),
     );

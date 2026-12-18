@@ -15,16 +15,7 @@ enum PaymentChartGranularity { day, week, month, year }
 
 enum _ViewportTier { mobile, tablet, desktop }
 
-String _formatTwoDecimals(int scaledAmount) {
-  final sign = scaledAmount < 0 ? '-' : '';
-  final cents = (scaledAmount.abs() * 100 / moneyScale).round();
-  final integerPart = (cents ~/ 100).toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (_) => ',',
-  );
-  final decimalPart = (cents % 100).toString().padLeft(2, '0');
-  return '$sign$integerPart.$decimalPart';
-}
+String _formatTwoDecimals(int scaledAmount) => formatAmountCents(scaledAmount);
 
 bool _isActiveDebt(PaymentChartRecord debt) {
   final status = debt['status']?.toString().trim().toLowerCase() ?? '';
@@ -170,13 +161,13 @@ class _DebtAndCardPaymentsBarChartState
     setState(() {
       _range = isStart
           ? DateTimeRange(
-        start: picked,
-        end: picked.isAfter(_range.end) ? picked : _range.end,
-      )
+              start: picked,
+              end: picked.isAfter(_range.end) ? picked : _range.end,
+            )
           : DateTimeRange(
-        start: picked.isBefore(_range.start) ? picked : _range.start,
-        end: picked,
-      );
+              start: picked.isBefore(_range.start) ? picked : _range.start,
+              end: picked,
+            );
     });
   }
 
@@ -249,7 +240,7 @@ class _DebtAndCardPaymentsBarChartState
                             ),
                             subtitle: Text(
                               '${isoDay(item.date)} · ${item.subtitle}'
-                                  '${item.wasConverted ? ' · Orig: ${formatMoneyCents(item.originalCents, item.originalCurrency)}' : ''}',
+                              '${item.wasConverted ? ' · Orig: ${formatMoneyCents(item.originalCents, item.originalCurrency)}' : ''}',
                               style: TextStyle(color: appMuted, fontSize: 12),
                             ),
                             trailing: Text(
@@ -328,7 +319,7 @@ class _DebtAndCardPaymentsBarChartState
     final computed = _computeSeries(activeDebts);
     final isBoth = _currency == 'BOTH';
     final hasAnyPayments = computed.buckets.any(
-          (b) => isBoth ? (b.usdCents > 0 || b.nioCents > 0) : b.singleCents > 0,
+      (b) => isBoth ? (b.usdCents > 0 || b.nioCents > 0) : b.singleCents > 0,
     );
     final latestDate = hasAnyPayments ? null : _latestPaymentDate();
     final isDebts = _source == PaymentChartSource.debts;
@@ -382,56 +373,56 @@ class _DebtAndCardPaymentsBarChartState
                     ),
                   )
                 else if (!hasAnyPayments)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 28),
-                      child: Column(
-                        children: [
-                          Text(
-                            isDebts
-                                ? 'No hay abonos de deudas vigentes en el rango ${isoDay(_range.start)} al ${isoDay(_range.end)}.'
-                                : 'No hay pagos de tarjeta en el rango ${isoDay(_range.start)} al ${isoDay(_range.end)}.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: appMuted),
-                          ),
-                          if (latestDate != null) ...[
-                            const SizedBox(height: 12),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                setState(() {
-                                  _range = DateTimeRange(
-                                    start: DateTime(
-                                      latestDate.year,
-                                      latestDate.month,
-                                      1,
-                                    ),
-                                    end: DateTime(
-                                      latestDate.year,
-                                      latestDate.month + 1,
-                                      0,
-                                    ),
-                                  );
-                                  _granularity = PaymentChartGranularity.day;
-                                });
-                              },
-                              icon: const Icon(Icons.history_rounded, size: 18),
-                              label: Text(
-                                'Ver último mes con pagos (${latestDate.month.toString().padLeft(2, '0')}/${latestDate.year})',
-                              ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    child: Column(
+                      children: [
+                        Text(
+                          isDebts
+                              ? 'No hay abonos de deudas vigentes en el rango ${isoDay(_range.start)} al ${isoDay(_range.end)}.'
+                              : 'No hay pagos de tarjeta en el rango ${isoDay(_range.start)} al ${isoDay(_range.end)}.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: appMuted),
+                        ),
+                        if (latestDate != null) ...[
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _range = DateTimeRange(
+                                  start: DateTime(
+                                    latestDate.year,
+                                    latestDate.month,
+                                    1,
+                                  ),
+                                  end: DateTime(
+                                    latestDate.year,
+                                    latestDate.month + 1,
+                                    0,
+                                  ),
+                                );
+                                _granularity = PaymentChartGranularity.day;
+                              });
+                            },
+                            icon: const Icon(Icons.history_rounded, size: 18),
+                            label: Text(
+                              'Ver último mes con pagos (${latestDate.month.toString().padLeft(2, '0')}/${latestDate.year})',
                             ),
-                          ],
+                          ),
                         ],
-                      ),
-                    )
-                  else
-                    _ResponsivePaymentBarCanvas(
-                      buckets: computed.buckets,
-                      currencyMode: _currency,
-                      usdColor: _usdBarColor,
-                      nioColor: _nioBarColor,
-                      tier: tier,
-                      onBucketTap: (bucket) =>
-                          _showBucketPayments(context, bucket),
+                      ],
                     ),
+                  )
+                else
+                  _ResponsivePaymentBarCanvas(
+                    buckets: computed.buckets,
+                    currencyMode: _currency,
+                    usdColor: _usdBarColor,
+                    nioColor: _nioBarColor,
+                    tier: tier,
+                    onBucketTap: (bucket) =>
+                        _showBucketPayments(context, bucket),
+                  ),
                 const SizedBox(height: 12),
                 _buildFooterNote(computed),
               ],
@@ -569,11 +560,11 @@ class _DebtAndCardPaymentsBarChartState
   }
 
   Widget _buildHeader(
-      BuildContext context,
-      _PaymentSeriesResult computed,
-      _ViewportTier tier,
-      bool hasAnyPayments,
-      ) {
+    BuildContext context,
+    _PaymentSeriesResult computed,
+    _ViewportTier tier,
+    bool hasAnyPayments,
+  ) {
     final isMobile = tier == _ViewportTier.mobile;
     final isBoth = _currency == 'BOTH';
     final subtitle = _source == PaymentChartSource.debts
@@ -608,10 +599,11 @@ class _DebtAndCardPaymentsBarChartState
                 children: [
                   Text(
                     widget.title,
-                    style: (isMobile
-                        ? Theme.of(context).textTheme.titleMedium
-                        : Theme.of(context).textTheme.titleLarge)
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style:
+                        (isMobile
+                                ? Theme.of(context).textTheme.titleMedium
+                                : Theme.of(context).textTheme.titleLarge)
+                            ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
                     subtitle,
@@ -639,10 +631,11 @@ class _DebtAndCardPaymentsBarChartState
                       ),
                       Text(
                         _formatTwoDecimals(computed.totalUsdCents),
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: _usdBarColor,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: _usdBarColor,
+                            ),
                       ),
                     ],
                   ),
@@ -655,10 +648,11 @@ class _DebtAndCardPaymentsBarChartState
                       ),
                       Text(
                         _formatTwoDecimals(computed.totalNioCents),
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: _nioBarColor,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: _nioBarColor,
+                            ),
                       ),
                     ],
                   ),
@@ -696,14 +690,14 @@ class _DebtAndCardPaymentsBarChartState
   }
 
   Widget _buildFilters(
-      BuildContext context,
-      _ViewportTier tier,
-      List<PaymentChartRecord> activeDebts,
-      ) {
+    BuildContext context,
+    _ViewportTier tier,
+    List<PaymentChartRecord> activeDebts,
+  ) {
     final isDebts = _source == PaymentChartSource.debts;
     final entities = isDebts ? activeDebts : widget.cards;
     final validSelectedId =
-    entities.any((e) => '${e['id']}' == _selectedEntityId)
+        entities.any((e) => '${e['id']}' == _selectedEntityId)
         ? _selectedEntityId
         : null;
 
@@ -840,10 +834,7 @@ class _DebtAndCardPaymentsBarChartState
                 Expanded(child: endBtn),
               ],
             ),
-            Wrap(
-              spacing: 8,
-              children: [monthBtn, yearBtn],
-            ),
+            Wrap(spacing: 8, children: [monthBtn, yearBtn]),
           ],
         );
     }
@@ -1019,7 +1010,7 @@ class _DebtAndCardPaymentsBarChartState
         final interest = moneyCents(payment['interest_amount']);
         final extra =
             moneyCents(payment['fee_amount']) +
-                moneyCents(payment['insurance_amount']);
+            moneyCents(payment['insurance_amount']);
         final parts = <String>[
           if (principal > 0) 'Cap: ${formatMoneyCents(principal, txCurrency)}',
           if (interest > 0) 'Int: ${formatMoneyCents(interest, txCurrency)}',
@@ -1095,18 +1086,28 @@ class _DebtAndCardPaymentsBarChartState
   }
 
   void _seedBuckets(
-      DateTime start,
-      DateTime end,
-      List<String> order,
-      Map<String, String> labels,
-      Map<String, int> usdTotals,
-      Map<String, int> nioTotals,
-      Map<String, int> singleTotals,
-      Map<String, List<_PaymentDetailItem>> bucketItems,
-      ) {
+    DateTime start,
+    DateTime end,
+    List<String> order,
+    Map<String, String> labels,
+    Map<String, int> usdTotals,
+    Map<String, int> nioTotals,
+    Map<String, int> singleTotals,
+    Map<String, List<_PaymentDetailItem>> bucketItems,
+  ) {
     const monthNames = [
-      'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-      'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
+      'Ene',
+      'Feb',
+      'Mar',
+      'Abr',
+      'May',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dic',
     ];
 
     void addBucket(String key, String label) {
@@ -1122,7 +1123,11 @@ class _DebtAndCardPaymentsBarChartState
       case PaymentChartGranularity.day:
         final totalDays = end.difference(start).inDays + 1;
         if (totalDays > 120) return;
-        for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
+        for (
+          var d = start;
+          !d.isAfter(end);
+          d = d.add(const Duration(days: 1))
+        ) {
           addBucket(_bucketKey(d), '${d.day}/${d.month}');
         }
       case PaymentChartGranularity.week:
@@ -1161,7 +1166,7 @@ class _DebtAndCardPaymentsBarChartState
       PaymentChartGranularity.day => isoDay(d),
       PaymentChartGranularity.week => isoDay(_weekStart(d)),
       PaymentChartGranularity.month =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}',
+        '${d.year}-${d.month.toString().padLeft(2, '0')}',
       PaymentChartGranularity.year => '${d.year}',
     };
   }
@@ -1297,7 +1302,8 @@ class _ResponsivePaymentBarCanvasState
     final isBoth = widget.currencyMode == 'BOTH';
     return LayoutBuilder(
       builder: (context, constraints) {
-        final chartHeight = widget.forcedHeight ??
+        final chartHeight =
+            widget.forcedHeight ??
             switch (widget.tier) {
               _ViewportTier.mobile => 320.0,
               _ViewportTier.tablet => 370.0,
@@ -1416,12 +1422,12 @@ class _PaymentBarsPainter extends CustomPainter {
   final Map<int, Rect> hitRectsOut;
 
   void _drawText(
-      Canvas canvas,
-      String text,
-      Offset offset,
-      TextStyle style, {
-        double? maxWidth,
-      }) {
+    Canvas canvas,
+    String text,
+    Offset offset,
+    TextStyle style, {
+    double? maxWidth,
+  }) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
@@ -1446,7 +1452,10 @@ class _PaymentBarsPainter extends CustomPainter {
 
     final maxUsd = buckets.fold<int>(1, (m, b) => math.max(m, b.usdCents));
     final maxNio = buckets.fold<int>(1, (m, b) => math.max(m, b.nioCents));
-    final maxSingle = buckets.fold<int>(1, (m, b) => math.max(m, b.singleCents));
+    final maxSingle = buckets.fold<int>(
+      1,
+      (m, b) => math.max(m, b.singleCents),
+    );
 
     final gridPaint = Paint()
       ..color = gridColor.withAlpha(115)
@@ -1460,7 +1469,11 @@ class _PaymentBarsPainter extends CustomPainter {
     const gridSteps = 4;
     for (var i = 0; i <= gridSteps; i++) {
       final y = top + chartHeight * i / gridSteps;
-      canvas.drawLine(Offset(left, y), Offset(size.width - right, y), gridPaint);
+      canvas.drawLine(
+        Offset(left, y),
+        Offset(size.width - right, y),
+        gridPaint,
+      );
 
       if (isBoth) {
         final usdVal = (maxUsd * (gridSteps - i) / gridSteps).round();
@@ -1533,10 +1546,7 @@ class _PaymentBarsPainter extends CustomPainter {
           )..layout();
           tp.paint(
             canvas,
-            Offset(
-              x + (barWidth - tp.width) / 2,
-              math.max(2.0, y - 16),
-            ),
+            Offset(x + (barWidth - tp.width) / 2, math.max(2.0, y - 16)),
           );
         }
 
@@ -1550,8 +1560,9 @@ class _PaymentBarsPainter extends CustomPainter {
             nioPaint,
           );
           final inflated = rect.inflate(6);
-          bucketHit =
-          bucketHit == null ? inflated : bucketHit.expandToInclude(inflated);
+          bucketHit = bucketHit == null
+              ? inflated
+              : bucketHit.expandToInclude(inflated);
 
           final label = _formatTwoDecimals(bucket.nioCents);
           final tp = TextPainter(
@@ -1564,10 +1575,7 @@ class _PaymentBarsPainter extends CustomPainter {
           )..layout();
           tp.paint(
             canvas,
-            Offset(
-              x + (barWidth - tp.width) / 2,
-              math.max(2.0, y - 16),
-            ),
+            Offset(x + (barWidth - tp.width) / 2, math.max(2.0, y - 16)),
           );
         }
 
@@ -1645,10 +1653,10 @@ class _PaymentBarsPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PaymentBarsPainter oldDelegate) =>
       oldDelegate.buckets != buckets ||
-          oldDelegate.currencyMode != currencyMode ||
-          oldDelegate.usdColor != usdColor ||
-          oldDelegate.nioColor != nioColor ||
-          oldDelegate.maxBarWidth != maxBarWidth ||
-          oldDelegate.textColor != textColor ||
-          oldDelegate.gridColor != gridColor;
+      oldDelegate.currencyMode != currencyMode ||
+      oldDelegate.usdColor != usdColor ||
+      oldDelegate.nioColor != nioColor ||
+      oldDelegate.maxBarWidth != maxBarWidth ||
+      oldDelegate.textColor != textColor ||
+      oldDelegate.gridColor != gridColor;
 }

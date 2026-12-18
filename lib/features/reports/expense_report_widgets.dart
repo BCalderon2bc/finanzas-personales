@@ -8,6 +8,7 @@ import '../../core/app_theme.dart'
         appText,
         primaryColor;
 import '../../data/exchange_rate.dart';
+import '../../data/movement_exchange_rate.dart';
 import '../credit_cards/credit_card_balances.dart'
     show
         cardPointsRedemption,
@@ -274,7 +275,7 @@ int expenseReportAmount(
   ExchangeRate? exchangeRate,
 ) {
   final amount = moneyCents(transaction['amount']);
-  return exchangeRate?.convert(
+  return (movementExchangeRate(transaction) ?? exchangeRate)?.convert(
         amount,
         transaction['currency'] as String,
         currency,
@@ -303,7 +304,12 @@ class ExpenseDetailTile extends StatelessWidget {
     final amount = expenseReportAmount(tx, currency, exchangeRate);
     final refund = originalAmount < 0;
     String component(int cents) => expenseMoney(
-      exchangeRate?.convert(cents, originalCurrency, currency) ?? cents,
+      (movementExchangeRate(tx) ?? exchangeRate)?.convert(
+            cents,
+            originalCurrency,
+            currency,
+          ) ??
+          cents,
       currency,
     );
     final color = refund ? const Color(0xFF397455) : primaryColor;

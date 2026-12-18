@@ -1,8 +1,8 @@
-
 import '../core/supabase_client.dart';
 import 'card_export_reports.dart';
 import 'credit_card_additional_repository.dart';
 import 'transaction_repository.dart';
+import 'finance_read_repository.dart';
 import 'card_statement_repository.dart' show statementRows;
 import 'debt_installment_repository.dart';
 import 'export_report_models.dart';
@@ -38,35 +38,36 @@ Future<ExportReport> loadExportReport({
     throw ArgumentError('Tipo de reporte o moneda inválidos.');
   }
 
-  final effectiveSelection =
-  (kind == 'movements' || kind == 'accounts')
+  final until = DateTime(end.year, end.month, end.day + 1);
+
+  final effectiveSelection = (kind == 'movements' || kind == 'accounts')
       ? selection
       : IncomeExpenseSelection.both;
 
   final effectiveCardId =
-  (kind == 'credit_cards' ||
-      kind == 'credit_card_expenses' ||
-      kind == 'debit_cards')
+      (kind == 'credit_cards' ||
+          kind == 'credit_card_expenses' ||
+          kind == 'debit_cards')
       ? cardId
       : null;
 
-  final effectiveAdditionalFilter =
-  kind == 'credit_card_expenses' ? additionalCardFilter : null;
+  final effectiveAdditionalFilter = kind == 'credit_card_expenses'
+      ? additionalCardFilter
+      : null;
 
   final effectiveAccountId = kind == 'accounts' ? accountId : null;
 
   // Reporte de gastos de tarjetas de crédito.
   if (kind == 'credit_card_expenses') {
     final values = await Future.wait<List<Map<String, dynamic>>>([
-      statementRows(
-        'credit_cards',
-        '*,financial_institutions(name)',
-        uid,
-      ),
+      statementRows('credit_cards', '*,financial_institutions(name)', uid),
       statementRows(
         'credit_card_transactions',
         '*,credit_card_additionals(holder_name,last_four)',
         uid,
+        cardId: effectiveCardId,
+        from: start,
+        until: until,
       ),
       if (effectiveCardId != null &&
           effectiveAdditionalFilter?.isNotEmpty == true)
@@ -77,8 +78,9 @@ Future<ExportReport> loadExportReport({
       throw StateError('La sesión cambió.');
     }
 
-    final additionalCards =
-    values.length == 3 ? values[2] : <Map<String, dynamic>>[];
+    final additionalCards = values.length == 3
+        ? values[2]
+        : <Map<String, dynamic>>[];
 
     return creditCardExpensesExport(
       cards: values[0],
@@ -90,26 +92,43 @@ Future<ExportReport> loadExportReport({
       cardId: effectiveCardId,
       additionalCardFilter: effectiveAdditionalFilter,
       additionalCard: additionalCards
-          .where(
-            (card) =>
-        card['id']?.toString() == effectiveAdditionalFilter,
-      )
+          .where((card) => card['id']?.toString() == effectiveAdditionalFilter)
           .firstOrNull,
     );
   }
 
-  // Reportes de tarjetas, cuentas y tarjetas de débito.
-  if (['credit_cards', 'debit_cards', 'accounts'].contains(kind)) {
-    final credit = kind == 'credit_cards';
-
-    final values = await Future.wait<List<Map<String, dynamic>>>([
+  // El reporte de crédito solo necesita movimientos del intervalo elegido.
+  if (kind == 'credit_cards') {
+    final values = await Future.wait([
+      statementRows('credit_cards', '*,financial_institutions(name)', uid),
       statementRows(
-        credit ? 'credit_cards' : 'debit_cards',
-        kind == 'accounts'
-            ? '*'
-            : '*,financial_institutions(name)',
+        'credit_card_transactions',
+        '*,credit_card_additionals(holder_name,last_four)',
         uid,
+        cardId: effectiveCardId,
+        from: start,
+        until: until,
       ),
+    ]);
+    if (supabase.auth.currentUser?.id != uid)
+      throw StateError('La sesión cambió.');
+    return creditCardsExport(
+      cards: values[0],
+      movements: values[1],
+      start: start,
+      end: end,
+      generatedAt: DateTime.now(),
+      currency: currency,
+      cardId: effectiveCardId,
+    );
+  }
+
+  // Reportes de tarjetas, cuentas y tarjetas de débito.
+  if (['debit_cards', 'accounts'].contains(kind)) {
+    final values = await Future.wait<List<Map<String, dynamic>>>([
+      kind == 'accounts'
+          ? Future.value(<Map<String, dynamic>>[])
+          : statementRows('debit_cards', '*,financial_institutions(name)', uid),
       statementRows(
         'accounts',
         kind == 'debit_cards'
@@ -120,32 +139,22 @@ Future<ExportReport> loadExportReport({
       loadUserTransactions(uid),
       statementRows(
         'credit_card_transactions',
-        credit
-            ? '*,credit_card_additionals(holder_name,last_four)'
-            : '*',
+        '*',
         uid,
+        transactionTypes: const ['payment'],
+        until: until,
       ),
       statementRows(
         'debt_payments',
         '*',
         uid,
+        dateColumn: 'payment_date',
+        until: until,
       ),
     ]);
 
     if (supabase.auth.currentUser?.id != uid) {
       throw StateError('La sesión cambió.');
-    }
-
-    if (credit) {
-      return creditCardsExport(
-        cards: values[0],
-        movements: values[3],
-        start: start,
-        end: end,
-        generatedAt: DateTime.now(),
-        currency: currency,
-        cardId: effectiveCardId,
-      );
     }
 
     return debitCardsExport(
@@ -194,10 +203,33 @@ Future<ExportReport> loadExportReport({
     );
   }
 
+  if (kind == 'budgets') {
+    final values = await Future.wait([
+      loadDashboardBudgets(
+        uid,
+        DateTime(month.year, month.month, 1),
+        DateTime(month.year, month.month + 1, 0),
+      ),
+      statementRows('categories', 'id,name', uid),
+    ]);
+    if (supabase.auth.currentUser?.id != uid)
+      throw StateError('La sesión cambió.');
+    return budgetsReport(
+      budgets: values[0],
+      categories: values[1],
+      movements: const [],
+      month: month,
+      currency: currency,
+      generatedAt: DateTime.now(),
+    );
+  }
+
   // Reportes de movimientos, gastos consolidados y presupuestos.
   final data = await loadIncomeExpenseData(
     includeBudgets: kind == 'budgets',
     userId: uid,
+    from: start,
+    until: until,
   );
 
   if (supabase.auth.currentUser?.id != uid) {
@@ -236,14 +268,17 @@ Future<ExportReport> loadExportReport({
 }
 
 Future<
-    ({
+  ({
     List<ExportMovement> movements,
     List<Map<String, dynamic>> categories,
     List<Map<String, dynamic>> budgets,
-    })>
+  })
+>
 loadIncomeExpenseData({
   bool includeBudgets = false,
   String? userId,
+  DateTime? from,
+  DateTime? until,
 }) async {
   final uid = userId ?? supabase.auth.currentUser?.id;
 
@@ -252,36 +287,27 @@ loadIncomeExpenseData({
   }
 
   final values = await Future.wait<List<Map<String, dynamic>>>([
-    loadUserTransactions(uid),
-    statementRows(
-      'accounts',
-      'id,name,currency',
-      uid,
-    ),
-    statementRows(
-      'categories',
-      'id,name',
-      uid,
-    ),
-    statementRows(
-      'credit_cards',
-      'id,name,currency',
-      uid,
-    ),
+    !includeBudgets && from != null && until != null
+        ? loadAccountPeriod(uid, from, until)
+        : loadUserTransactions(uid),
+    statementRows('accounts', 'id,name,currency', uid),
+    statementRows('categories', 'id,name', uid),
+    statementRows('credit_cards', 'id,name,currency', uid),
     statementRows(
       'credit_card_transactions',
       'id,credit_card_id,account_id,category_id,transaction_type,charge_kind,cash_advance_fee,amount,currency,transaction_date,description,reference,is_voided,is_receivable_funding,account_debit_amount,account_debit_currency,payment_exchange_rate',
       uid,
+      from: includeBudgets ? null : from,
+      until: includeBudgets ? null : until,
     ),
-    statementRows(
-      'debts',
-      'id,description,currency',
-      uid,
-    ),
+    statementRows('debts', 'id,description,currency', uid),
     statementRows(
       'debt_payments',
       'id,debt_id,account_id,principal_amount,interest_amount,fee_amount,insurance_amount,currency,payment_date,reference,is_voided',
       uid,
+      dateColumn: 'payment_date',
+      from: includeBudgets ? null : from,
+      until: includeBudgets ? null : until,
     ),
     if (includeBudgets)
       statementRows(
@@ -306,10 +332,8 @@ loadIncomeExpenseData({
   );
 
   return (
-  movements: normalized,
-  categories: values[2],
-  budgets: includeBudgets
-      ? values[7]
-      : <Map<String, dynamic>>[],
+    movements: normalized,
+    categories: values[2],
+    budgets: includeBudgets ? values[7] : <Map<String, dynamic>>[],
   );
 }

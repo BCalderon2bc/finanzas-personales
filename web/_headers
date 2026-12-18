@@ -1,0 +1,9 @@
+
+# Web Push: refrescar receptor y clave pública al desplegar en Cloudflare Pages.
+/push-service-worker.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+/push-client.js
+  Cache-Control: no-cache
+/push-config.js
+  Cache-Control: no-cache

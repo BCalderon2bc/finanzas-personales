@@ -30,6 +30,30 @@ class ExchangeRate {
     return fraction.isEmpty ? '$whole' : '$whole.$fraction';
   }
 
+  /// Importe pagable a dos decimales, sin redondeo intermedio a seis decimales.
+  int paymentAmountUp(int units, String from, String to) {
+    if (!['USD', 'NIO'].contains(from) || !['USD', 'NIO'].contains(to)) {
+      throw ArgumentError('Solo se admiten NIO y USD.');
+    }
+    final scale = BigInt.from(1000000), cent = BigInt.from(10000);
+    final value = BigInt.from(units).abs();
+    final numerator = from == to
+        ? value
+        : from == 'USD'
+        ? value * BigInt.from(micros)
+        : value * scale;
+    final denominator = from == to
+        ? BigInt.one
+        : from == 'USD'
+        ? scale
+        : BigInt.from(micros);
+    final divisor = denominator * cent;
+    final rounded = ((numerator + divisor - BigInt.one) ~/ divisor) * cent;
+    if (rounded > BigInt.parse('9007199254740991'))
+      throw StateError('Importe fuera de rango.');
+    return (units < 0 ? -rounded : rounded).toInt();
+  }
+
   int convert(int cents, String from, String to) {
     if (!['NIO', 'USD'].contains(from) || !['NIO', 'USD'].contains(to)) {
       throw ArgumentError('Solo se admiten NIO y USD.');

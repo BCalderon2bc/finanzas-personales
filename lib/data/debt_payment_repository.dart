@@ -1,19 +1,26 @@
 import '../core/supabase_client.dart';
 import '../utils/money.dart';
 
-Future<List<Map<String, dynamic>>> loadUserDebtPayments(String userId) async {
+Future<List<Map<String, dynamic>>> loadUserDebtPayments(
+  String userId, {
+  DateTime? from,
+  DateTime? until,
+}) async {
   final rows = <Map<String, dynamic>>[];
   for (var offset = 0; ; offset += 500) {
-    final result = await supabase
+    var query = supabase
         .from('debt_payments')
         .select(
           'id, debt_id, account_id, principal_amount, interest_amount, '
           'fee_amount, insurance_amount, currency, payment_date, created_at, reference, debts(description)',
         )
         .eq('user_id', userId)
-        .eq('is_voided', false)
-        .order('id')
-        .range(offset, offset + 499);
+        .eq('is_voided', false);
+    if (from != null)
+      query = query.gte('payment_date', from.toUtc().toIso8601String());
+    if (until != null)
+      query = query.lt('payment_date', until.toUtc().toIso8601String());
+    final result = await query.order('id').range(offset, offset + 499);
     final page = List<Map<String, dynamic>>.from(result);
     rows.addAll(page);
     if (page.length < 500) break;

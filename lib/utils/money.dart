@@ -108,34 +108,34 @@ int debtPaymentTotalCents(Map<String, dynamic> payment) =>
     moneyCents(payment['interest_amount']) +
     moneyCents(payment['fee_amount']);
 
-// Amounts are stored in millionths. Round only after summing, for display.
-// Round to the nearest cent; exact halves round away from zero.
+// Redondeo de presentación: magnitud hacia arriba al centavo, conservando signo.
+// Los cálculos y valores guardados conservan sus seis decimales.
 int totalUnitsRounded(int units) {
   const unitsPerCent = moneyScale ~/ 100;
-  final absolute = units.abs();
-  final cents = absolute ~/ unitsPerCent;
-  final remainder = absolute % unitsPerCent;
-  final rounded =
-      (cents + (remainder >= unitsPerCent ~/ 2 ? 1 : 0)) * unitsPerCent;
-  return units < 0 ? -rounded : rounded;
+  final absolute = BigInt.from(units).abs();
+  final cent = BigInt.from(unitsPerCent);
+  final rounded = ((absolute + cent - BigInt.one) ~/ cent) * cent;
+  return (units < 0 ? -rounded : rounded).toInt();
 }
 
-String formatAmountCents(int cents) =>
-    formatRecordAmountCents(totalUnitsRounded(cents));
-
-String formatRecordAmountCents(int cents) {
-  final absolute = cents.abs();
-  final whole = (absolute ~/ moneyScale).toString().replaceAllMapped(
-    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-    (match) => '${match[1]},',
-  );
-  var decimals = (absolute % moneyScale).toString().padLeft(6, '0');
-  while (decimals.length > 2 && decimals.endsWith('0')) {
-    decimals = decimals.substring(0, decimals.length - 1);
-  }
-
-  return '${cents < 0 ? '-' : ''}$whole.$decimals';
+String formatAmountCents(int units) {
+  final rounded = BigInt.from(totalUnitsRounded(units));
+  final absolute = rounded.abs();
+  final whole = (absolute ~/ BigInt.from(moneyScale))
+      .toString()
+      .replaceAllMapped(
+        RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+        (match) => '${match[1]},',
+      );
+  final decimals =
+      ((absolute % BigInt.from(moneyScale)) ~/ BigInt.from(moneyScale ~/ 100))
+          .toString()
+          .padLeft(2, '0');
+  return '${units < 0 ? '-' : ''}$whole.$decimals';
 }
+
+/// Nombre conservado por compatibilidad. Todos los importes visibles usan 2 decimales.
+String formatRecordAmountCents(int units) => formatAmountCents(units);
 
 String formatMoneyCents(int? cents, String currency) {
   if (cents == null) {
@@ -146,7 +146,7 @@ String formatMoneyCents(int? cents, String currency) {
   return '$symbol${formatAmountCents(cents)}';
 }
 
-// Individual records retain their original precision (up to six decimals).
+// Presentación uniforme; la precisión original se conserva en los datos.
 String formatRecordMoneyCents(int? cents, String currency) {
   if (cents == null) return 'Por revisar';
   final symbol = currency == 'USD' ? r'$' : r'C$';

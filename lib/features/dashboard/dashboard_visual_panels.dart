@@ -1,3 +1,4 @@
+import '../../data/finance_read_repository.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
@@ -22,17 +23,23 @@ class WeeklyAccountsPanel extends StatefulWidget {
 
 class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
   String paymentSource = 'debt';
-  List<Map<String, dynamic>> get cashRows => widget.paymentsOnly
+  WeeklyReadData? monthData;
+  bool monthBusy = false;
+  String? monthError;
+  int monthRequest = 0;
+  List<Map<String, dynamic>> get cashRows => monthBusy || monthError != null
+      ? []
+      : widget.paymentsOnly
       ? weeklyPaymentRows(
-          widget.data.debtPayments,
-          widget.data.creditCardTransactions,
+          monthData?.debts ?? widget.data.debtPayments,
+          monthData?.cards ?? widget.data.creditCardTransactions,
           widget.data.debts,
           widget.data.creditCards,
           paymentSource,
         )
       : weeklyAccountRows(
-          widget.data.transactions,
-          widget.data.debtPayments,
+          monthData?.transactions ?? widget.data.transactions,
+          monthData?.debts ?? widget.data.debtPayments,
           widget.data.debts,
         );
   String choice = 'USD';
@@ -129,9 +136,53 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (!widget.data.period.isFullMonth) loadMonth(widget.data.period.start);
+  }
+
+  Future<void> loadMonth(DateTime month) async {
+    final request = ++monthRequest;
+    final base = widget.data.period;
+    if (base.isFullMonth &&
+        month.year == base.start.year &&
+        month.month == base.start.month) {
+      setState(() {
+        monthData = null;
+        monthBusy = false;
+        monthError = null;
+      });
+      return;
+    }
+    setState(() {
+      monthBusy = true;
+      monthError = null;
+    });
+    try {
+      final uid = supabase.auth.currentUser?.id;
+      if (uid == null) throw StateError('Inicia sesión nuevamente.');
+      final result = await loadWeeklyMonth(uid, month);
+      if (!mounted || request != monthRequest) return;
+      setState(() {
+        monthData = result;
+        monthBusy = false;
+      });
+    } catch (e) {
+      if (mounted && request == monthRequest)
+        setState(() {
+          monthBusy = false;
+          monthError = '$e';
+        });
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant WeeklyAccountsPanel old) {
     super.didUpdateWidget(old);
     if (old.data.period.start != widget.data.period.start) selectedMonth = null;
+    if (old.data.loadedAt != widget.data.loadedAt) {
+      loadMonth(selectedMonth ?? widget.data.period.start);
+    }
   }
 
   @override
@@ -144,7 +195,8 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
     final now = DateTime.now();
     final months = <DateTime>{
       month,
-      for (var i = -23; i <= 12; i++) DateTime(now.year, now.month + i),
+      for (var i = 0; i <= (now.year - 2000) * 12 + now.month + 11; i++)
+        DateTime(2000, 1 + i),
     };
     for (final tx in cashRows) {
       final date = DateTime.tryParse('${tx['transaction_date']}')?.toLocal();
@@ -208,7 +260,10 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                         ),
                     ],
                     onChanged: (value) {
-                      if (value != null) setState(() => selectedMonth = value);
+                      if (value != null) {
+                        setState(() => selectedMonth = value);
+                        loadMonth(value);
+                      }
                     },
                   ),
                 ),
@@ -267,6 +322,14 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
               ],
             ),
             const SizedBox(height: 12),
+            if (monthBusy) const LinearProgressIndicator(),
+            if (monthError != null) ...[
+              Text('No se pudo cargar el mes: $monthError'),
+              TextButton(
+                onPressed: () => loadMonth(month),
+                child: const Text('Reintentar'),
+              ),
+            ],
             const Text('Cuentas y efectivo'),
             Text(period.label, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 16),
@@ -438,7 +501,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
             Text(
               widget.paymentsOnly
                   ? 'Pagos registrados desde cuentas y efectivo. Incluye capital, intereses y cargos; las cuotas vinculadas no se vuelven a sumar. Toca una barra para ver los pagos.'
-                  : 'Toca una barra para ver sus movimientos. Los gastos incluyen pagos completos de préstamos desde tus cuentas: capital, intereses y cargos. No se duplican los pagos vinculados a un gasto.',
+                  : 'Toca una barra para ver sus movimientos. Las entradas incluyen capital e intereses cobrados de préstamos. Los gastos incluyen pagos completos de préstamos desde tus cuentas: capital, intereses y cargos. No se duplican los pagos vinculados a un gasto.',
             ),
             if (income == 0 && expense == 0)
               Padding(

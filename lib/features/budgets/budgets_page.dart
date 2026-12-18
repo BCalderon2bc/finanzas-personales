@@ -1,3 +1,4 @@
+import '../../data/finance_read_repository.dart';
 import 'dart:developer';
 
 import '../../widgets/collapsible_filters.dart';
@@ -9,11 +10,9 @@ import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase_client.dart';
-import '../../data/transaction_repository.dart';
 import '../../utils/money.dart';
 import 'budget_form_dialog.dart';
 import 'budget_summary.dart';
-import '../../data/credit_card_repository.dart';
 import 'budget_card.dart';
 
 class BudgetsPage extends StatefulWidget {
@@ -70,29 +69,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
         categoryRows.addAll(page);
         if (page.length < 500) break;
       }
-      final budgetRows = <Map<String, dynamic>>[];
-      for (var offset = 0; ; offset += 500) {
-        final result = await supabase
-            .from('budgets')
-            .select(
-              'id, category_id, currency, budget_amount, month, start_date, end_date',
-            )
-            .eq('user_id', user.id)
-            .lte('start_date', isoDay(until))
-            .gte('end_date', isoDay(from))
-            .order('id')
-            .range(offset, offset + 499);
-        final page = List<Map<String, dynamic>>.from(result);
-        budgetRows.addAll(page);
-        if (page.length < 500) break;
-      }
-      final transactions = [
-        ...await loadUserTransactions(user.id),
-        ...await loadUserCardExpenses(user.id),
-      ];
+      final budgetRows = await loadDashboardBudgets(user.id, from, until);
       final totals = {
         for (final budget in budgetRows)
-          '${budget['id']}': budgetSpent(budget, transactions),
+          '${budget['id']}': moneyCents(budget['spent_amount']),
       };
       if (!mounted || request != requestId) return;
       setState(() {
@@ -121,8 +101,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
   }
 
   Future<void> editBudget([Map<String, dynamic>? budget]) async {
-
-    // debugger();
+    debugger();
 
     if (loading || saving) return;
     final available = categories

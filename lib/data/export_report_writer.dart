@@ -73,6 +73,7 @@ Uint8List reportExcel(ExportReport report) {
     highlighted(person.paymentNioLabel, fontSize: 20, height: 38);
     highlighted(person.paymentUsdLabel, fontSize: 20, height: 38);
     highlighted(person.paymentRateLabel, height: 30);
+    highlighted(person.paymentRoundingNote, fontSize: 12, height: 100);
     highlighted('Titular: ${person.ownerName}', height: 34);
     highlighted('Cuenta con: ${person.personName}', height: 34);
     summary.appendRow([]);
@@ -91,21 +92,21 @@ Uint8List reportExcel(ExportReport report) {
       ]);
       summary
           .cell(
-        x.CellIndex.indexByColumnRow(
-          columnIndex: 2,
-          rowIndex: summary.maxRows - 1,
-        ),
-      )
+            x.CellIndex.indexByColumnRow(
+              columnIndex: 2,
+              rowIndex: summary.maxRows - 1,
+            ),
+          )
           .cellStyle = x.CellStyle(
         fontSize: 14,
         fontFamily: AppearanceController.instance.fontFamily,
         numberFormat: x.NumFormat.custom(formatCode: '#,##0.00'),
       );
     }
-    final activeCurrencies =
-    ['NIO', 'USD']
-        .where((c) => report.totals.any((t) => t.currency == c))
-        .toList();
+    final activeCurrencies = [
+      'NIO',
+      'USD',
+    ].where((c) => report.totals.any((t) => t.currency == c)).toList();
     if (activeCurrencies.length > 1) {
       summary.appendRow([]);
       summary.appendRow([
@@ -133,11 +134,11 @@ Uint8List reportExcel(ExportReport report) {
         for (var col = 1; col <= 2; col++) {
           summary
               .cell(
-            x.CellIndex.indexByColumnRow(
-              columnIndex: col,
-              rowIndex: summary.maxRows - 1,
-            ),
-          )
+                x.CellIndex.indexByColumnRow(
+                  columnIndex: col,
+                  rowIndex: summary.maxRows - 1,
+                ),
+              )
               .cellStyle = x.CellStyle(
             fontSize: 14,
             fontFamily: AppearanceController.instance.fontFamily,
@@ -194,7 +195,7 @@ Uint8List reportExcel(ExportReport report) {
             : table.columns[col] == 'Quién debe después'
             ? 48
             : table.columns[col] == 'Movimiento' ||
-            table.columns[col] == 'Tipo / signo'
+                  table.columns[col] == 'Tipo / signo'
             ? 32
             : 24,
       );
@@ -218,27 +219,27 @@ Uint8List reportExcel(ExportReport report) {
         row
             .map<x.CellValue?>(
               (v) => switch (v) {
-            MoneyCell(:final cents, :final isTotal) => x.DoubleCellValue(
-              (isTotal ? totalUnitsRounded(cents) : cents) / moneyScale,
-            ),
-            int n => x.IntCellValue(n),
-            double n => x.DoubleCellValue(n),
-            _ => x.TextCellValue(
-              (v?.toString() ?? '').replaceAll('−', '-'),
-            ),
-          },
-        )
+                MoneyCell(:final cents) => x.DoubleCellValue(
+                  totalUnitsRounded(cents) / moneyScale,
+                ),
+                int n => x.IntCellValue(n),
+                double n => x.DoubleCellValue(n),
+                _ => x.TextCellValue(
+                  (v?.toString() ?? '').replaceAll('−', '-'),
+                ),
+              },
+            )
             .toList(),
       );
       sheet.setRowHeight(sheet.maxRows - 1, 28);
       for (var column = 0; column < row.length; column++) {
         sheet
             .cell(
-          x.CellIndex.indexByColumnRow(
-            columnIndex: column,
-            rowIndex: sheet.maxRows - 1,
-          ),
-        )
+              x.CellIndex.indexByColumnRow(
+                columnIndex: column,
+                rowIndex: sheet.maxRows - 1,
+              ),
+            )
             .cellStyle = x.CellStyle(
           fontSize: 14,
           fontFamily: AppearanceController.instance.fontFamily,
@@ -251,18 +252,18 @@ Uint8List reportExcel(ExportReport report) {
           final lines = text
               .split('\n')
               .fold<int>(
-            0,
+                0,
                 (n, line) =>
-            n + ((line.length + 35) ~/ 36).clamp(1, 30).toInt(),
-          );
+                    n + ((line.length + 35) ~/ 36).clamp(1, 30).toInt(),
+              );
           if (lines > lineCount) lineCount = lines;
           sheet
               .cell(
-            x.CellIndex.indexByColumnRow(
-              columnIndex: col,
-              rowIndex: sheet.maxRows - 1,
-            ),
-          )
+                x.CellIndex.indexByColumnRow(
+                  columnIndex: col,
+                  rowIndex: sheet.maxRows - 1,
+                ),
+              )
               .cellStyle = x.CellStyle(
             fontSize: 14,
             fontFamily: AppearanceController.instance.fontFamily,
@@ -281,11 +282,11 @@ Uint8List reportExcel(ExportReport report) {
           if (row[col] is! MoneyCell) {
             sheet
                 .cell(
-              x.CellIndex.indexByColumnRow(
-                columnIndex: col,
-                rowIndex: sheet.maxRows - 1,
-              ),
-            )
+                  x.CellIndex.indexByColumnRow(
+                    columnIndex: col,
+                    rowIndex: sheet.maxRows - 1,
+                  ),
+                )
                 .cellStyle = x.CellStyle(
               fontSize: 14,
               fontFamily: AppearanceController.instance.fontFamily,
@@ -305,13 +306,13 @@ Uint8List reportExcel(ExportReport report) {
           final needed = reportCellText(row[col])
               .split('\n')
               .fold<int>(
-            0,
+                0,
                 (n, line) =>
-            n +
-                ((line.runes.length + capacity - 1) ~/ capacity)
-                    .clamp(1, 1000)
-                    .toInt(),
-          );
+                    n +
+                    ((line.runes.length + capacity - 1) ~/ capacity)
+                        .clamp(1, 1000)
+                        .toInt(),
+              );
           if (needed > lines) lines = needed;
         }
         sheet.setRowHeight(
@@ -323,19 +324,15 @@ Uint8List reportExcel(ExportReport report) {
         if (row[col] is MoneyCell) {
           sheet
               .cell(
-            x.CellIndex.indexByColumnRow(
-              columnIndex: col,
-              rowIndex: sheet.maxRows - 1,
-            ),
-          )
+                x.CellIndex.indexByColumnRow(
+                  columnIndex: col,
+                  rowIndex: sheet.maxRows - 1,
+                ),
+              )
               .cellStyle = x.CellStyle(
             fontSize: 14,
             fontFamily: AppearanceController.instance.fontFamily,
-            numberFormat: x.NumFormat.custom(
-              formatCode: (row[col] as MoneyCell).isTotal
-                  ? '#,##0.00'
-                  : '#,##0.00####',
-            ),
+            numberFormat: x.NumFormat.custom(formatCode: '#,##0.00'),
           );
         }
       }
@@ -353,8 +350,8 @@ Uint8List reportExcel(ExportReport report) {
 
 String reportCellText(Object? v) => v is MoneyCell
     ? (v.isTotal
-    ? formatAmountCents(v.cents)
-    : formatRecordAmountCents(v.cents))
+          ? formatAmountCents(v.cents)
+          : formatRecordAmountCents(v.cents))
     : (v?.toString() ?? '').replaceAll('−', '-');
 
 List<List<String>> _pdfRows(List<List<Object?>> rows) {
@@ -381,11 +378,11 @@ List<List<String>> _pdfRows(List<List<Object?>> rows) {
 }
 
 Future<Uint8List> reportPdf(
-    ExportReport report, {
-      required ByteData regularFont,
-      required ByteData boldFont,
-      Uint8List? logo,
-    }) async {
+  ExportReport report, {
+  required ByteData regularFont,
+  required ByteData boldFont,
+  Uint8List? logo,
+}) async {
   if (report.rowCount > 5000) {
     throw StateError(
       'Para PDF usa un período menor: hay más de 5,000 filas. Excel conserva el detalle completo.',
@@ -400,12 +397,13 @@ Future<Uint8List> reportPdf(
     base: pw.Font.ttf(regularFont),
     bold: pw.Font.ttf(boldFont),
   );
-  final activePdfCurrencies =
-  ['NIO', 'USD']
-      .where((c) => report.totals.any((t) => t.currency == c))
-      .toList();
-  final pdfCurrencies =
-  activePdfCurrencies.isEmpty ? ['NIO', 'USD'] : activePdfCurrencies;
+  final activePdfCurrencies = [
+    'NIO',
+    'USD',
+  ].where((c) => report.totals.any((t) => t.currency == c)).toList();
+  final pdfCurrencies = activePdfCurrencies.isEmpty
+      ? ['NIO', 'USD']
+      : activePdfCurrencies;
 
   pdf.addPage(
     pw.MultiPage(
@@ -527,6 +525,13 @@ Future<Uint8List> reportPdf(
           ),
           pw.SizedBox(height: 12),
         ],
+        if (person != null) ...[
+          pw.Text(
+            person.paymentRoundingNote,
+            style: pw.TextStyle(fontSize: 10, color: PdfColors.blueGrey700),
+          ),
+          pw.SizedBox(height: 12),
+        ],
         if (person == null &&
             report.showTotalsSummary &&
             report.totals.isNotEmpty)
@@ -575,22 +580,22 @@ Future<Uint8List> reportPdf(
                   n: pw.FlexColumnWidth(
                     person != null
                         ? switch (table.columns[n]) {
-                      'Fecha' => 1.5,
-                      'Movimiento' => 2.7,
-                      'Descripción' => 3.2,
-                      'Moneda' => 1.1,
-                      'Importe original' => 1.5,
-                      'Tasa C\$/\$' => 1.4,
-                      'Variación C\$' => 1.5,
-                      'Saldo C\$' => 1.4,
-                      'Quién debe después' => 3.0,
-                      _ => 1.6,
-                    }
+                            'Fecha' => 1.5,
+                            'Movimiento' => 2.7,
+                            'Descripción' => 3.2,
+                            'Moneda' => 1.1,
+                            'Importe original' => 1.5,
+                            'Tasa C\$/\$' => 1.4,
+                            'Variación C\$' => 1.5,
+                            'Saldo C\$' => 1.4,
+                            'Quién debe después' => 3.0,
+                            _ => 1.6,
+                          }
                         : [
-                      'Tarjeta',
-                      'Tarjetas vinculadas',
-                      'Descripción',
-                    ].contains(table.columns[n])
+                            'Tarjeta',
+                            'Tarjetas vinculadas',
+                            'Descripción',
+                          ].contains(table.columns[n])
                         ? 3.2
                         : table.columns[n] == 'Moneda'
                         ? 1.05

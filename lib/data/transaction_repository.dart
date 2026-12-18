@@ -5,6 +5,24 @@ import '../utils/entry_order.dart';
 import 'receivable_loan_repository.dart';
 
 Future<List<Map<String, dynamic>>> loadUserTransactions(String userId) async {
+  if (supabase.auth.currentUser?.id != userId) {
+    throw StateError('La sesión cambió. Actualiza la pantalla.');
+  }
+  final results = await Future.wait<List<Map<String, dynamic>>>([
+    _nativeTransactions(userId),
+    _fxTransactions(userId),
+    _cashAdvanceDeposits(userId),
+    loadReceivableAccountMovements(userId),
+  ]);
+  if (supabase.auth.currentUser?.id != userId) {
+    throw StateError('La sesión cambió. Actualiza la pantalla.');
+  }
+  final rows = [for (final source in results) ...source];
+  rows.sort(compareNewestEntry);
+  return rows;
+}
+
+Future<List<Map<String, dynamic>>> _nativeTransactions(String userId) async {
   const pageSize = 500;
   final rows = <Map<String, dynamic>>[];
   for (var offset = 0; ; offset += pageSize) {
@@ -27,6 +45,12 @@ Future<List<Map<String, dynamic>>> loadUserTransactions(String userId) async {
       break;
     }
   }
+  return rows;
+}
+
+Future<List<Map<String, dynamic>>> _fxTransactions(String userId) async {
+  const pageSize = 500;
+  final rows = <Map<String, dynamic>>[];
   // Una transferencia FX equivale a una salida y una entrada en una sola fila.
   for (var offset = 0; ; offset += pageSize) {
     final result = await supabase
@@ -47,6 +71,12 @@ Future<List<Map<String, dynamic>>> loadUserTransactions(String userId) async {
     );
     if (page.length < pageSize) break;
   }
+  return rows;
+}
+
+Future<List<Map<String, dynamic>>> _cashAdvanceDeposits(String userId) async {
+  const pageSize = 500;
+  final rows = <Map<String, dynamic>>[];
   // The card record is the source of truth for the associated cash deposit.
   for (var offset = 0; ; offset += pageSize) {
     final result = await supabase
@@ -74,10 +104,5 @@ Future<List<Map<String, dynamic>>> loadUserTransactions(String userId) async {
     }
     if (result.length < pageSize) break;
   }
-  rows.addAll(await loadReceivableAccountMovements(userId));
-  if (supabase.auth.currentUser?.id != userId) {
-    throw StateError('La sesión cambió. Actualiza la pantalla.');
-  }
-  rows.sort(compareNewestEntry);
   return rows;
 }

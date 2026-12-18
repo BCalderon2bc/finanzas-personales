@@ -1,4 +1,8 @@
+import '../../services/web_push/web_push_service.dart';
+import '../notifications/push_inbox_page.dart';
+import '../notifications/web_push_settings_page.dart';
 import 'dashboard_visual_panels.dart';
+import '../productivity/personal_home.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart'
@@ -46,7 +50,8 @@ import 'upcoming_payments_panel.dart';
 typedef _JsonMap = Map<String, dynamic>;
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  const DashboardPage({super.key, this.initialCurrency = 'NIO'});
+  final String initialCurrency;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -71,16 +76,38 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
+    currency = widget.initialCurrency == 'USD' ? 'USD' : 'NIO';
     scrollController.addListener(updateScrollButton);
     loadData();
     loadProfileName();
+    WebPushService.instance.pending.addListener(handlePush);
+    handlePush();
   }
 
   @override
   void dispose() {
+    WebPushService.instance.pending.removeListener(handlePush);
     scrollController.removeListener(updateScrollButton);
     scrollController.dispose();
     super.dispose();
+  }
+
+  void handlePush() {
+    if (!mounted || loading || WebPushService.instance.pending.value == null)
+      return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || loading) return;
+      final tap = WebPushService.instance.pending.value;
+      if (tap == null) return;
+      WebPushService.instance.pending.value = null;
+      if (tap['owner_id'] != supabase.auth.currentUser?.id) return;
+      pushPage(
+        tap['kind'] == 'test'
+            ? const WebPushSettingsPage()
+            : const PushInboxPage(),
+      );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> loadData() async {
@@ -118,6 +145,7 @@ class _DashboardPageState extends State<DashboardPage> {
         settingsError = settingsResult.$2;
         loading = false;
       });
+      handlePush();
     } catch (e) {
       if (mounted && request == requestId) {
         setState(() {
@@ -221,6 +249,9 @@ class _DashboardPageState extends State<DashboardPage> {
     if (signingOut) return;
     setState(() => signingOut = true);
     try {
+      try {
+        await WebPushService.instance.detach();
+      } catch (_) {}
       await supabase.auth.signOut();
     } catch (e) {
       if (mounted) {
@@ -408,125 +439,117 @@ class _DashboardPageState extends State<DashboardPage> {
                       if (!loading &&
                           error == null &&
                           current != null &&
-                          presented != null) ...[
-                        const SizedBox(height: 16),
-                        const _DashboardSectionHeading(
-                          title: 'Resumen general',
-                          subtitle:
-                              'Los análisis del período usan las fechas de arriba. Los saldos muestran la situación actual.',
-                        ),
-                        const SizedBox(height: 16),
-                        GuideAnchor(
-                          id: 'metrics',
-                          child: DashboardMetrics(
-                            data: presented,
-                            currency: currency,
-                            exchangeRate: rate,
-                            onEvent: openEvent,
-                          ),
-                        ),
-                      ],
-                      if (!loading && error == null && presented != null) ...[
-                        const SizedBox(height: 16),
-                        DashboardFinancialHealth(
-                          data: presented,
-                          currency: currency,
-                          onEvent: openEvent,
-                          trailingChart: current == null
-                              ? null
-                              : CreditCardSpendingChart(
-                                  spending: current.cardSpending,
-                                  currency: currency,
-                                  exchangeRate: rate,
-                                  events: current.events,
-                                  period: current.period,
-                                  onEvent: openEvent,
-                                ),
-                        ),
-                      ],
-                      if (!loading &&
-                          error == null &&
-                          current != null &&
-                          presented != null) ...[
-                        const SizedBox(height: 20),
-                        DashboardPanels(
-                          data: presented,
-                          currency: currency,
-                          onOpen: openTarget,
-                          onEvent: openEvent,
-                          receivablesPanel: ReceivableLoansDashboard(
-                            refreshToken: current.loadedAt,
-                            displayCurrency: rate == null ? null : currency,
-                            exchangeRate: rate,
-                            onChanged: () {
-                              loadData();
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _DashboardScrollFeedExtras(
-                          current: current,
-                          presented: presented,
-                          currency: currency,
-                          exchangeRate: rate,
+                          presented != null)
+                        PersonalHome(
                           refreshToken: current.loadedAt,
-                          onOpenTarget: openTarget,
-                          onOpenFloating: openFloatingHold,
-                        ),
-                        const SizedBox(height: 28),
-                        const _DashboardSectionHeading(
-                          title: 'Análisis por mes',
-                          subtitle:
-                              'Cada gráfica tiene su propio selector de mes y moneda.',
-                        ),
-                        const SizedBox(height: 16),
-                        WeeklyAccountsPanel(data: current, currency: currency),
-                        const SizedBox(height: 16),
-                        WeeklyAccountsPanel(
-                          data: current,
-                          currency: currency,
-                          paymentsOnly: true,
-                        ),
-                        const SizedBox(height: 28),
-                        const _DashboardSectionHeading(
-                          title: 'Tarjetas y próximos pagos',
-                          subtitle:
-                              'Situación actual y próximos vencimientos, sin depender del rango de fechas superior.',
-                        ),
-                        const SizedBox(height: 16),
-                        CardComparisonPanel(
-                          data: current,
-                          onOpen: () => openTarget(DashboardTarget.cards),
-                        ),
-                        const SizedBox(height: 16),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                pushPage(const CardPaymentSheetPage()),
-                            icon: const Icon(Icons.credit_card_outlined),
-                            label: const Text('Hoja de pagos de tarjetas'),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        GuideAnchor(
-                          id: 'upcoming',
-                          child: UpcomingPaymentsPanel(
-                            refreshToken: current.loadedAt,
-                            onInstallments: (debt) =>
-                                pushPage(DebtInstallmentsPage(debt: debt)),
-                            onCard: (card) =>
-                                pushPage(CreditCardStatementsPage(card: card)),
-                            onDebt: (debt) => pushPage(
-                              DebtsPage(
-                                initialSearch:
-                                    debt['description']?.toString() ?? '',
+                          sections: {
+                            'metrics': () => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const _DashboardSectionHeading(
+                                  title: 'Resumen general',
+                                  subtitle:
+                                      'Los análisis del período usan las fechas de arriba. Los saldos muestran la situación actual.',
+                                ),
+                                const SizedBox(height: 16),
+                                GuideAnchor(
+                                  id: 'metrics',
+                                  child: DashboardMetrics(
+                                    data: presented,
+                                    currency: currency,
+                                    exchangeRate: rate,
+                                    onEvent: openEvent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            'health': () => DashboardFinancialHealth(
+                              data: presented,
+                              currency: currency,
+                              onEvent: openEvent,
+                              trailingChart: CreditCardSpendingChart(
+                                spending: current.cardSpending,
+                                currency: currency,
+                                exchangeRate: rate,
+                                movements: current.creditCardTransactions,
+                                cards: current.creditCards,
+                                period: current.period,
+                                onEvent: openEvent,
                               ),
                             ),
-                          ),
+                            'panels': () => DashboardPanels(
+                              data: presented,
+                              currency: currency,
+                              onOpen: openTarget,
+                              onEvent: openEvent,
+                              receivablesPanel: ReceivableLoansDashboard(
+                                refreshToken: current.loadedAt,
+                                displayCurrency: rate == null ? null : currency,
+                                exchangeRate: rate,
+                                onChanged: loadData,
+                              ),
+                            ),
+                            'extras': () => _DashboardScrollFeedExtras(
+                              current: current,
+                              presented: presented,
+                              currency: currency,
+                              exchangeRate: rate,
+                              refreshToken: current.loadedAt,
+                              onOpenTarget: openTarget,
+                              onOpenFloating: openFloatingHold,
+                            ),
+                            'weekly': () => WeeklyAccountsPanel(
+                              data: current,
+                              currency: currency,
+                            ),
+                            'payments': () => WeeklyAccountsPanel(
+                              data: current,
+                              currency: currency,
+                              paymentsOnly: true,
+                            ),
+                            'cards': () => CardComparisonPanel(
+                              data: current,
+                              onOpen: () => openTarget(DashboardTarget.cards),
+                            ),
+                            'upcoming': () => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
+                                        pushPage(const CardPaymentSheetPage()),
+                                    icon: const Icon(
+                                      Icons.table_chart_outlined,
+                                    ),
+                                    label: const Text(
+                                      'Hoja de pagos de tarjetas',
+                                    ),
+                                  ),
+                                ),
+                                GuideAnchor(
+                                  id: 'upcoming',
+                                  child: UpcomingPaymentsPanel(
+                                    refreshToken: current.loadedAt,
+                                    onInstallments: (debt) => pushPage(
+                                      DebtInstallmentsPage(debt: debt),
+                                    ),
+                                    onCard: (card) => pushPage(
+                                      CreditCardStatementsPage(card: card),
+                                    ),
+                                    onDebt: (debt) => pushPage(
+                                      DebtsPage(
+                                        initialSearch:
+                                            debt['description']?.toString() ??
+                                            '',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          },
                         ),
-                        const SizedBox(height: 28),
-                      ],
                     ],
                   ),
                 ),

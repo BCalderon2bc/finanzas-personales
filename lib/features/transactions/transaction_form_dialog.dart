@@ -14,12 +14,16 @@ class TransactionFormDialog extends StatefulWidget {
     required this.categories,
     this.transaction,
     this.practice = false,
+    this.initialDraft,
+    this.templateMode = false,
   });
 
   final List<_Row> accounts;
   final List<_Row> categories;
   final _Row? transaction;
   final bool practice;
+  final bool templateMode;
+  final _Row? initialDraft;
 
   @override
   State<TransactionFormDialog> createState() => _TransactionFormDialogState();
@@ -38,7 +42,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
   List<_Row> get originAccounts => widget.accounts
       .where(
         (a) => !editingFx || a['currency'] == widget.transaction?['currency'],
-  )
+      )
       .toList();
 
   String transactionType = 'expense';
@@ -50,7 +54,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
   @override
   void initState() {
     super.initState();
-    final tx = widget.transaction;
+    final tx = widget.transaction ?? widget.initialDraft;
     if (tx == null) {
       if (widget.accounts.isNotEmpty) {
         accountId = widget.accounts.first['id'].toString();
@@ -63,13 +67,21 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
     accountId = tx['account_id'].toString();
     destinationAccountId = tx['destination_account_id']?.toString();
     categoryId = tx['category_id']?.toString();
+    if (widget.transaction == null) {
+      if (!widget.accounts.any((a) => a['id'].toString() == accountId))
+        accountId = widget.accounts.isEmpty
+            ? null
+            : widget.accounts.first['id'].toString();
+      if (!widget.categories.any((c) => c['id'].toString() == categoryId))
+        categoryId = null;
+    }
     amountController.text = tx['amount'].toString();
     rateController.text = tx['exchange_rate']?.toString() ?? '';
     descriptionController.text = tx['description']?.toString() ?? '';
     referenceController.text = tx['reference']?.toString() ?? '';
-    transactionDate = DateTime.parse(
-      tx['transaction_date'].toString(),
-    ).toLocal();
+    transactionDate = widget.transaction == null
+        ? DateTime.now()
+        : DateTime.parse(tx['transaction_date'].toString()).toLocal();
   }
 
   @override
@@ -91,8 +103,9 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
   }
 
   List<_Row> get filteredCategories {
-    final targetType =
-    transactionType == 'insurance' ? 'expense' : transactionType;
+    final targetType = transactionType == 'insurance'
+        ? 'expense'
+        : transactionType;
     final list = widget.categories
         .where((c) => c['category_type'] == targetType)
         .toList();
@@ -109,8 +122,8 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
 
   bool get canChangeTransferCurrency =>
       !editingFx &&
-          (widget.transaction?['transaction_type'] == 'transfer' ||
-              widget.transaction?['transaction_type'] == 'expense');
+      (widget.transaction?['transaction_type'] == 'transfer' ||
+          widget.transaction?['transaction_type'] == 'expense');
 
   List<_Row> get availableDestinations => widget.accounts.where((a) {
     if (a['id'].toString() == accountId) return false;
@@ -128,12 +141,12 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
           .where((a) => '${a['id']}' == destinationAccountId)
           .map((a) => '${a['currency']}')
           .firstOrNull ??
-          selectedCurrency;
+      selectedCurrency;
 
   bool get crossCurrency =>
       transactionType == 'transfer' &&
-          destinationAccountId != null &&
-          destinationCurrency != selectedCurrency;
+      destinationAccountId != null &&
+      destinationCurrency != selectedCurrency;
 
   int? get receivedCents {
     try {
@@ -164,7 +177,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
         return;
       }
       if (!availableDestinations.any(
-            (a) => a['id'].toString() == destinationAccountId,
+        (a) => a['id'].toString() == destinationAccountId,
       )) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Selecciona otra cuenta como destino.')),
@@ -236,10 +249,12 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
           children: [
             Expanded(
               child: Text(
-                widget.practice
+                widget.templateMode
+                    ? 'Datos de la plantilla'
+                    : widget.practice
                     ? (editing
-                    ? 'Editar movimiento de práctica'
-                    : 'Nuevo movimiento de práctica')
+                          ? 'Editar movimiento de práctica'
+                          : 'Nuevo movimiento de práctica')
                     : (editing ? 'Editar movimiento' : 'Nuevo movimiento'),
               ),
             ),
@@ -265,34 +280,36 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                           decoration: const InputDecoration(
                             labelText: 'Tipo de movimiento',
                           ),
-                          items: const [
-                            DropdownMenuItem(
+                          items: [
+                            const DropdownMenuItem(
                               value: 'income',
                               child: Text('Ingreso'),
                             ),
-                            DropdownMenuItem(
+                            const DropdownMenuItem(
                               value: 'expense',
                               child: Text('Gasto'),
                             ),
-                            DropdownMenuItem(
-                              value: 'insurance',
-                              child: Text('Seguro de tarjeta'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'transfer',
-                              child: Text('Transferencia'),
-                            ),
+                            if (!widget.templateMode)
+                              const DropdownMenuItem(
+                                value: 'insurance',
+                                child: Text('Seguro de tarjeta'),
+                              ),
+                            if (!widget.templateMode)
+                              const DropdownMenuItem(
+                                value: 'transfer',
+                                child: Text('Transferencia'),
+                              ),
                           ],
                           onChanged: editingFx
                               ? null
                               : (value) {
-                            if (value == null) return;
-                            setState(() {
-                              transactionType = value;
-                              categoryId = null;
-                              destinationAccountId = null;
-                            });
-                          },
+                                  if (value == null) return;
+                                  setState(() {
+                                    transactionType = value;
+                                    categoryId = null;
+                                    destinationAccountId = null;
+                                  });
+                                },
                         ),
                       ),
                       GuideAnchor(
@@ -300,9 +317,9 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                         child: DropdownButtonFormField<String>(
                           key: ValueKey('origin-$accountId'),
                           initialValue:
-                          originAccounts.any(
+                              originAccounts.any(
                                 (a) => a['id'].toString() == accountId,
-                          )
+                              )
                               ? accountId
                               : null,
                           isExpanded: true,
@@ -312,23 +329,23 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                           items: originAccounts
                               .map(
                                 (a) => DropdownMenuItem(
-                              value: a['id'].toString(),
-                              child: Text(
-                                '${a['name']} (${a['currency'] == 'USD' ? '\$' : 'C\$'})',
-                              ),
-                            ),
-                          )
+                                  value: a['id'].toString(),
+                                  child: Text(
+                                    '${a['name']} (${a['currency'] == 'USD' ? '\$' : 'C\$'})',
+                                  ),
+                                ),
+                              )
                               .toList(),
                           onChanged: (value) => setState(() {
                             accountId = value;
                             if (!availableDestinations.any(
-                                  (a) => a['id'].toString() == destinationAccountId,
+                              (a) => a['id'].toString() == destinationAccountId,
                             )) {
                               destinationAccountId = null;
                             }
                           }),
                           validator: (value) =>
-                          value == null ? 'Selecciona una cuenta' : null,
+                              value == null ? 'Selecciona una cuenta' : null,
                         ),
                       ),
                     ],
@@ -342,30 +359,30 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                           'destination-$accountId-$destinationAccountId',
                         ),
                         initialValue:
-                        availableDestinations.any(
+                            availableDestinations.any(
                               (a) => a['id'].toString() == destinationAccountId,
-                        )
+                            )
                             ? destinationAccountId
                             : null,
                         isExpanded: true,
                         decoration: InputDecoration(
                           labelText: 'Cuenta de destino',
                           helperText:
-                          editing &&
-                              !widget.practice &&
-                              !canChangeTransferCurrency
+                              editing &&
+                                  !widget.practice &&
+                                  !canChangeTransferCurrency
                               ? (editingFx
-                              ? 'Moneda de destino: ${widget.transaction?['destination_currency']}'
-                              : 'Selecciona una cuenta en $selectedCurrency.')
+                                    ? 'Moneda de destino: ${widget.transaction?['destination_currency']}'
+                                    : 'Selecciona una cuenta en $selectedCurrency.')
                               : null,
                         ),
                         items: availableDestinations
                             .map(
                               (a) => DropdownMenuItem(
-                            value: a['id'].toString(),
-                            child: Text('${a['name']} (${a['currency']})'),
-                          ),
-                        )
+                                value: a['id'].toString(),
+                                child: Text('${a['name']} (${a['currency']})'),
+                              ),
+                            )
                             .toList(),
                         onChanged: (value) =>
                             setState(() => destinationAccountId = value),
@@ -386,9 +403,9 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                     DropdownButtonFormField<String>(
                       key: ValueKey(transactionType),
                       initialValue:
-                      categoriesForDropdown.any(
+                          categoriesForDropdown.any(
                             (c) => c['id'].toString() == categoryId,
-                      )
+                          )
                           ? categoryId
                           : null,
                       isExpanded: true,
@@ -398,10 +415,10 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                       items: categoriesForDropdown
                           .map(
                             (c) => DropdownMenuItem(
-                          value: c['id'].toString(),
-                          child: Text(c['name'].toString()),
-                        ),
-                      )
+                              value: c['id'].toString(),
+                              child: Text(c['name'].toString()),
+                            ),
+                          )
                           .toList(),
                       onChanged: (value) => setState(() => categoryId = value),
                     ),
@@ -422,7 +439,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                       ),
                       decoration: InputDecoration(
                         labelText:
-                        'Monto (${selectedCurrency == 'USD' ? '\$' : 'C\$'})',
+                            'Monto (${selectedCurrency == 'USD' ? '\$' : 'C\$'})',
                       ),
                       validator: (value) {
                         final amount = double.tryParse(
@@ -452,7 +469,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                         decoration: const InputDecoration(
                           labelText: 'Tasa: Córdobas por \$ 1',
                           helperText:
-                          'Usa la tasa aplicada por tu banco. Máximo seis decimales.',
+                              'Usa la tasa aplicada por tu banco. Máximo seis decimales.',
                           helperMaxLines: 2,
                         ),
                         validator: (v) {
@@ -524,7 +541,9 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                       ),
                     ],
                   ),
-                  if (!widget.practice && widget.transaction == null) ...[
+                  if (!widget.practice &&
+                      !widget.templateMode &&
+                      widget.transaction == null) ...[
                     const SizedBox(height: 12),
                     ReceiptDraftField(draft: _receipt),
                   ],
@@ -543,7 +562,13 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
             child: FilledButton.icon(
               onPressed: save,
               icon: const Icon(Icons.save_outlined),
-              label: Text(widget.practice ? 'Guardar simulación' : 'Guardar'),
+              label: Text(
+                widget.templateMode
+                    ? 'Continuar'
+                    : widget.practice
+                    ? 'Guardar simulación'
+                    : 'Guardar',
+              ),
             ),
           ),
         ],

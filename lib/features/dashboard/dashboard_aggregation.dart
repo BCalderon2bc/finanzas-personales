@@ -5,6 +5,7 @@ import '../../data/period_logic.dart';
 import '../../utils/money.dart';
 import '../credit_cards/credit_card_balances.dart';
 import 'dashboard_models.dart';
+import 'dashboard_financial_flows.dart';
 
 DateTime _dashboardDate(dynamic value) {
   final date = DateTime.tryParse('$value')?.toLocal();
@@ -21,6 +22,8 @@ DashboardOverview buildDashboardOverview(
   required List<List<DashboardRecord>> rows,
   required DateTime today,
   List<DashboardRecord> receivablePayments = const [],
+  Map<String, int>? accountBalances,
+  Map<String, int>? budgetSpending,
 }) {
   final accounts = rows[0];
   final transactions = rows[1];
@@ -40,12 +43,14 @@ DashboardOverview buildDashboardOverview(
       )
       .toList();
 
-  final balances = calculateBalances(
-    accounts,
-    transactions,
-    cardPayments: cardPayments,
-    debtPayments: debtPayments,
-  );
+  final balances =
+      accountBalances ??
+      calculateBalances(
+        accounts,
+        transactions,
+        cardPayments: cardPayments,
+        debtPayments: debtPayments,
+      );
 
   final data = DashboardOverview(
     DateTime(period.start.year, period.start.month),
@@ -64,7 +69,7 @@ DashboardOverview buildDashboardOverview(
   );
   final previous = period.previous;
   today = DateTime(today.year, today.month, today.day);
-  final monthlyExpenses = <String, int>{};
+  final monthlyExpenses = <String, int>{...?budgetSpending};
 
   final accountMap = {
     for (final account in accounts) account['id'].toString(): account,
@@ -93,43 +98,20 @@ DashboardOverview buildDashboardOverview(
     ));
   }
 
-  void income(int cents, DateTime date, String currency, String label) {
-    if (cents <= 0) return;
-    final total = metric(currency);
-    if (period.contains(date)) {
-      total.income += cents;
-      addPart('income', label, cents, currency);
-    } else if (previous.contains(date)) {
-      total.previousIncome += cents;
-    }
-  }
-
   void expense(int cents, DateTime date, String currency, dynamic categoryId) {
     if (cents == 0) {
       return;
     }
 
-    for (final budget in rows[3]) {
-      if (budget['category_id'] == categoryId &&
-          budget['currency'] == currency &&
-          includesDay(date, budgetStart(budget), budgetEnd(budget))) {
-        final key = '${budget['id']}';
-        monthlyExpenses[key] = (monthlyExpenses[key] ?? 0) + cents;
+    if (budgetSpending == null)
+      for (final budget in rows[3]) {
+        if (budget['category_id'] == categoryId &&
+            budget['currency'] == currency &&
+            includesDay(date, budgetStart(budget), budgetEnd(budget))) {
+          final key = '${budget['id']}';
+          monthlyExpenses[key] = (monthlyExpenses[key] ?? 0) + cents;
+        }
       }
-    }
-    final total = metric(currency);
-
-    if (period.contains(date)) {
-      total.expense += cents;
-      final key = categoryId?.toString() ?? 'none';
-      total.categories[key] = (total.categories[key] ?? 0) + cents;
-      final catLabel = key == 'none'
-          ? 'Sin categoría'
-          : (data.categoryNames[key] ?? 'Categoría');
-      addPart('expense', catLabel, cents, currency);
-    } else if (previous.contains(date)) {
-      total.previousExpense += cents;
-    }
   }
 
   void event(DashboardEvent item) {
@@ -204,23 +186,8 @@ DashboardOverview buildDashboardOverview(
 
     final date = _dashboardDate(tx['transaction_date']);
     final amount = moneyCents(tx['amount']);
-    // Result of accounts/cash: only explicit income and expense records.
-    if (period.contains(date)) {
-      final accountTotal = metric(currency);
-      if (type == 'income') accountTotal.accountIncome += amount;
-      if (type == 'expense') accountTotal.accountExpense += amount;
-    }
     final description = tx['description']?.toString().trim() ?? '';
     final label = nativeLabels[type] ?? type;
-
-    if (positiveAccountTypes.contains(type)) {
-      income(
-        amount,
-        date,
-        currency,
-        description.isEmpty ? '$label · ${account['name']}' : description,
-      );
-    }
 
     if (type == 'expense') {
       expense(amount, date, currency, tx['category_id']);
@@ -267,7 +234,7 @@ DashboardOverview buildDashboardOverview(
     );
     final desc = cobro['description']?.toString().trim() ?? '';
     final partLabel = desc.isEmpty ? 'Cobro de préstamo' : desc;
-    income(amount, date, currency, partLabel);
+
     event(
       DashboardEvent(
         'receivable:${cobro['id']}',
@@ -326,24 +293,11 @@ DashboardOverview buildDashboardOverview(
       'source': 'credit_card',
       'card_transaction_type': type,
     });
-    if (effect != null &&
-        type != 'payment' &&
-        tx['is_receivable_funding'] != true) {
-      expense(effect * amount, date, currency, category);
-    }
+    expense(cardSpendingCents(tx), date, currency, category);
 
     final description = tx['description']?.toString().trim() ?? '';
     final label = cardLabels[type] ?? type;
     final cardLabel = agendaCardLabel(card, includeName: false);
-
-    if (type == 'refund') {
-      income(
-        amount,
-        date,
-        currency,
-        description.isEmpty ? '$label · $cardLabel' : description,
-      );
-    }
 
     event(
       DashboardEvent(
@@ -496,6 +450,61 @@ DashboardOverview buildDashboardOverview(
       'limit_cents': limit,
       'spent_cents': spent,
     });
+  }
+
+  data.financialFlows = dashboardFinancialFlows(data);
+  for (final payment in receivablePayments) {
+    if (payment['is_voided'] == true) continue;
+    final date = _dashboardDate(
+      payment['payment_date'] ?? payment['collection_date'] ?? payment['date'],
+    );
+    final cents = payment['amount'] == null
+        ? moneyCents(payment['principal_amount']) +
+              moneyCents(payment['interest_amount'])
+        : moneyCents(payment['amount']);
+    if (cents <= 0 || (!period.contains(date) && !previous.contains(date)))
+      continue;
+    data.financialFlows.add(
+      DashboardFinancialFlow(
+        eventId: 'receivable:${payment['id']}',
+        date: date,
+        currency: '${payment['currency']}',
+        cents: cents,
+        kind: 'income',
+      ),
+    );
+  }
+  final eventTitles = {for (final e in data.events) e.id: e.title};
+  for (final flow in data.financialFlows) {
+    final total = metric(flow.currency);
+    final currentPeriod = period.contains(flow.date);
+    if (flow.kind == 'income') {
+      if (currentPeriod) {
+        total.income += flow.cents;
+        if (flow.accountMovement) total.accountIncome += flow.cents;
+        addPart(
+          'income',
+          eventTitles[flow.eventId] ?? 'Ingreso',
+          flow.cents,
+          flow.currency,
+        );
+      } else {
+        total.previousIncome += flow.cents;
+      }
+    } else if (currentPeriod) {
+      total.expense += flow.cents;
+      if (flow.accountMovement) total.accountExpense += flow.cents;
+      final key = flow.categoryId ?? 'none';
+      total.categories[key] = (total.categories[key] ?? 0) + flow.cents;
+      addPart(
+        'expense',
+        data.categoryNames[key] ?? 'Sin categoría',
+        flow.cents,
+        flow.currency,
+      );
+    } else {
+      total.previousExpense += flow.cents;
+    }
   }
 
   data.accounts.sort(

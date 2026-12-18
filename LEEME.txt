@@ -1,0 +1,62 @@
+OPTIMIZACIÓN DE LECTURAS — MI BILLETE
+
+INSTALACIÓN
+1. Ejecuta completo sql/optimizar_lecturas.sql en el SQL Editor de tu proyecto Supabase.
+   Hazlo antes de instalar el código Dart. El script usa una sola transacción y se puede repetir.
+   No modifica importes ni registros financieros; añade funciones de lectura, una vista y tres índices.
+2. Copia lib/ y tools/ sobre tu proyecto, conservando sus rutas. Solo se incluyen archivos
+   modificados o nuevos. Este paquete incluye la primera optimización; no necesitas reaplicarla.
+3. Compila y abre la app. No hay paquetes nuevos ni cambios necesarios a pubspec.yaml.
+4. Comprueba Cuentas, Movimientos, Inicio, Presupuestos y los movimientos de tarjetas.
+   Prueba registrar y editar un movimiento, cambiar filtros, cargar más y abrir un comprobante.
+
+CAMBIOS
+- Movimientos: páginas de 100 registros y botón Cargar más. Los filtros de fecha, cuenta,
+  tipo, texto y comprobantes se ejecutan antes de paginar; el texto espera 300 ms al escribir.
+  Se descartan respuestas antiguas cuando cambian los filtros.
+- Cuentas: recibe los saldos calculados por PostgreSQL, sin descargar todos los movimientos.
+- Inicio: una lectura reúne los datos del período actual y anterior. El historial de tarjetas
+  y abonos fuera del intervalo viaja agrupado para mantener saldos completos.
+- Gráficas semanales: consultan el mes elegido cuando no está ya disponible en el panel.
+- Presupuestos: recibe el gasto acumulado calculado en el servidor, respetando las fechas
+  completas de cada presupuesto, aunque sean más amplias que el período visible.
+- Reporte de gastos: consulta el intervalo seleccionado.
+- Movimientos de tarjetas: consulta el corte actual o el intervalo solicitado desde el servidor.
+- Guardado en Movimientos: al confirmar la escritura, libera el formulario y refresca la lista
+  en segundo plano, sin volver a descargar los catálogos. Los comprobantes no bloquean la lista.
+- Cortes y agenda: evitan descargar compras cuando solo necesitan pagos y devoluciones.
+
+COMPATIBILIDAD
+Se conserva la actividad reciente en su moneda original y la conversión existente de los otros
+resúmenes. Se mantiene la lógica financiera actual: importes, anulaciones, pagos vinculados,
+transferencias, préstamos por cobrar y precisión de seis decimales.
+Las funciones nuevas requieren una sesión autenticada y conservan RLS: no se usa service_role
+ni SECURITY DEFINER para saltarse las políticas de las tablas.
+La migración corresponde al diagnóstico que enviaste. No se ejecutó en tu base real.
+
+VALIDACIÓN
+- Análisis estático de todo lib/: cero errores. Quedan avisos preexistentes fuera del cambio.
+- SQL probado localmente con PostgreSQL mediante PGlite y estructura derivada del diagnóstico.
+- Migración combinada instalada dos veces: correcta e idempotente.
+- Pruebas de acceso entre usuarios, rechazo de sesión anónima, paginación sin duplicados,
+  filtros antes de paginar y exclusión del gasto ya vinculado a un abono.
+- Comparación con los cálculos anteriores: saldos USD/NIO, ingresos, gastos, capital pendiente,
+  tarjetas, categorías, presupuestos y eventos visibles coinciden en el conjunto de prueba.
+- Prueba sintética: 20,000 movimientos antiguos de cuentas devolvieron 100 filas para la página;
+  20,000 movimientos antiguos de tarjetas se redujeron a 7 filas agrupadas en ese conjunto.
+  Esto verifica el volumen transferido, no mide la velocidad en producción.
+- Incluye pruebas Dart reproducibles con datos inventados, sin datos personales.
+  Desde la raíz del proyecto:
+    dart run tools/check_performance_invariants.dart
+    dart run tools/finance_performance_check.dart
+
+ALCANCE Y LÍMITES
+No se hizo una compilación Flutter completa ni prueba visual en dispositivo. La revisión automática
+bloqueó la preparación del SDK al intentar acceder a metadatos internos del entorno; se usó análisis
+Dart local y pruebas SQL sin ese acceso.
+La base todavía debe sumar el historial para obtener saldos exactos; ahora no envía ese historial
+al dispositivo. El rendimiento real depende del volumen, servidor e índices. Una búsqueda de texto
+muy amplia puede exigir más trabajo al servidor. Seleccionar Todas las fechas o exportar todo el
+historial sigue solicitando los datos de ese rango explícitamente. Pantallas secundarias que usan
+historial completo no fueron convertidas todas a agregaciones. Este cambio no promete tiempo
+constante para cualquier cantidad de datos ni mide la latencia de escritura de tu Supabase real.

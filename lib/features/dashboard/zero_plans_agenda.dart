@@ -46,7 +46,7 @@ class _ZeroPlansAgendaState extends State<ZeroPlansAgenda> {
     try {
       final uid = zeroUser();
       final values = await Future.wait<Object>([
-        loadZeroPlans(uid),
+        loadZeroPlans(uid, paymentsOnly: true),
         statementRows(
           'credit_cards',
           'id,name,currency,is_active,card_reference,financial_institutions(name)',

@@ -5,6 +5,7 @@ import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import '../../data/exchange_rate.dart';
 import '../../utils/money.dart';
+import '../../data/person_account_logic.dart';
 
 typedef PersonEntryDraft = ({
   Map<String, dynamic> values,
@@ -17,10 +18,12 @@ class PersonEntryDialog extends StatefulWidget {
     required this.personName,
     this.entry,
     this.defaultRate,
+    this.balanceBeforeCents,
   });
   final String personName;
   final Map<String, dynamic>? entry;
   final ExchangeRate? defaultRate;
+  final int? balanceBeforeCents;
   @override
   State<PersonEntryDialog> createState() => _PersonEntryDialogState();
 }
@@ -85,11 +88,15 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
   ExchangeRate? get effectiveRate =>
       ExchangeRate.tryParse(currency == 'NIO' ? '1' : rate.text);
   int? get converted {
-    final r = effectiveRate,
-        n = num.tryParse(amount.text.trim().replaceAll(',', '.'));
-    if (r == null || n == null || !n.isFinite || n <= 0 || n > 1000000000)
+    final r = effectiveRate;
+    if (r == null) return null;
+    try {
+      final units = moneyCents(amount.text.trim().replaceAll(',', '.'));
+      if (units <= 0 || units > 1000000000 * moneyScale) return null;
+      return r.convert(units, currency, 'NIO');
+    } on FormatException {
       return null;
-    return r.convert((n * moneyScale).round(), currency, 'NIO');
+    }
   }
 
   String get plus => switch (kind) {
@@ -361,6 +368,24 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
+                  if (cents != null && widget.balanceBeforeCents != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Saldo después: ${personBalanceLabel(widget.balanceBeforeCents! + direction * cents)} '
+                      '${formatMoneyCents((widget.balanceBeforeCents! + direction * cents).abs(), 'NIO')}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (kind == 'payment' &&
+                        widget.balanceBeforeCents! != 0 &&
+                        (widget.balanceBeforeCents! + direction * cents) != 0 &&
+                        widget.balanceBeforeCents!.isNegative !=
+                            (widget.balanceBeforeCents! + direction * cents)
+                                .isNegative)
+                      const Text(
+                        'El pago supera el saldo: la diferencia queda a favor de quien paga. '
+                        'La conversión usa el importe exacto y la tasa indicada; no se elimina esa diferencia automáticamente.',
+                      ),
+                  ],
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: description,

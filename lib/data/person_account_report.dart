@@ -157,7 +157,7 @@ ExportReport personAccountReport({
       ReportTotal('NIO', 'Saldo neto al cierre', closing),
     ],
     notes: [
-      'Cada movimiento en USD usa su tasa guardada y se redondea a centavos. No se aplica la tasa actual a movimientos anteriores.',
+      'Los cálculos conservan hasta seis decimales. Los importes visibles se redondean hacia arriba a dos decimales. Cada movimiento usa su tasa guardada; no se aplica la tasa actual a movimientos anteriores.',
       if (detail.isEmpty)
         'No hay movimientos vigentes para el período seleccionado.',
     ],

@@ -1,3 +1,4 @@
+import '../../data/finance_read_repository.dart';
 import '../../core/app_theme.dart' show appMuted;
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/date_period_field.dart';
@@ -5,7 +6,6 @@ import '../../data/period_logic.dart';
 import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
-import '../../data/transaction_repository.dart';
 import '../../data/credit_card_repository.dart';
 import '../../data/debt_payment_repository.dart';
 import '../../data/expense_report_categories.dart';
@@ -82,10 +82,16 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
           break;
         }
       }
+      final untilExclusive = DateTime(until.year, until.month, until.day + 1);
+      final sources = await Future.wait([
+        loadAccountPeriod(user.id, start, untilExclusive),
+        loadUserCardExpenses(user.id, from: start, until: untilExclusive),
+        loadUserDebtPayments(user.id, from: start, until: untilExclusive),
+      ]);
       final rows = [
-        ...await loadUserTransactions(user.id),
-        ...await loadUserCardExpenses(user.id),
-        ...debtPaymentExpenses(await loadUserDebtPayments(user.id)),
+        ...sources[0],
+        ...sources[1],
+        ...debtPaymentExpenses(sources[2]),
       ];
       ExchangeRate? rate;
       try {

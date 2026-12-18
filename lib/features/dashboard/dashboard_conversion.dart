@@ -1,5 +1,6 @@
 import '../../data/exchange_rate.dart';
-import 'dashboard_overview.dart';
+import '../../data/movement_exchange_rate.dart';
+import 'dashboard_models.dart';
 
 /// Crea una vista equivalente. Nunca modifica los registros ni el original.
 DashboardOverview convertDashboard(
@@ -16,6 +17,11 @@ DashboardOverview convertDashboard(
   if (total == null) {
     throw ArgumentError('Moneda de presentación inválida.');
   }
+  result.presentationRate = rate;
+  result.financialFlows = source.financialFlows;
+  result.rateNote = source.rateNote;
+  result.transactions = source.transactions;
+  result.debts = source.debts;
   result.categoryNames.addAll(source.categoryNames);
   result.categoryStyles.addAll(source.categoryStyles);
   result.cardSpending = source.cardSpending;
@@ -27,12 +33,6 @@ DashboardOverview convertDashboard(
     final c = entry.value;
     int convert(int value) => rate.convert(value, entry.key, target);
     total.cash += convert(c.cash);
-    total.income += convert(c.income);
-    total.accountIncome += convert(c.accountIncome);
-    total.accountExpense += convert(c.accountExpense);
-    total.expense += convert(c.expense);
-    total.previousIncome += convert(c.previousIncome);
-    total.previousExpense += convert(c.previousExpense);
     total.loans += convert(c.loans);
     total.overdue += convert(c.overdue);
     total.dueToday += convert(c.dueToday);
@@ -47,10 +47,47 @@ DashboardOverview convertDashboard(
     total.activeAccounts += c.activeAccounts;
     total.exceededBudgets += c.exceededBudgets;
     total.movements += c.movements;
-    for (final category in c.categories.entries) {
-      total.categories[category.key] =
-          (total.categories[category.key] ?? 0) + convert(category.value);
+  }
+
+  final eventTitles = {
+    for (final event in source.events) event.id: event.title,
+  };
+  for (final flow in source.financialFlows) {
+    final amount = flow.converted(target, rate);
+    if (source.period.contains(flow.date)) {
+      if (flow.kind == 'income') {
+        total.income += amount;
+        if (flow.accountMovement) total.accountIncome += amount;
+      } else {
+        total.expense += amount;
+        if (flow.accountMovement) total.accountExpense += amount;
+        final key = flow.categoryId ?? 'none';
+        total.categories[key] = (total.categories[key] ?? 0) + amount;
+      }
+      (result.totalParts[flow.kind] ??= []).add((
+        label: flow.kind == 'income'
+            ? eventTitles[flow.eventId] ?? 'Ingreso'
+            : source.categoryNames[flow.categoryId] ?? 'Sin categoría',
+        cents: amount,
+        currency: target,
+      ));
+    } else if (source.period.previous.contains(flow.date)) {
+      if (flow.kind == 'income')
+        total.previousIncome += amount;
+      else
+        total.previousExpense += amount;
     }
+  }
+  for (final entry in source.totalParts.entries) {
+    if (entry.key == 'income' || entry.key == 'expense') continue;
+    result.totalParts[entry.key] = [
+      for (final part in entry.value)
+        (
+          label: part.label,
+          cents: rate.convert(part.cents, part.currency, target),
+          currency: target,
+        ),
+    ];
   }
 
   for (final account in source.accounts) {
@@ -85,9 +122,55 @@ DashboardOverview convertDashboard(
       ),
     });
   }
+  // Los listados de detalle conservan los importes y monedas originales.
   result.events.addAll(source.events);
   result.accounts.sort(
     (a, b) => (b['balance_cents'] as int).compareTo(a['balance_cents'] as int),
   );
+  return result;
+}
+
+/// Importe de la fila del resumen; nunca transforma el evento original.
+int? dashboardEventAmount(
+  DashboardOverview data,
+  DashboardEvent event,
+  String target,
+) {
+  final from = event.currency.isEmpty ? target : event.currency;
+  if (from == target) return event.cents;
+  Map<String, dynamic>? movement;
+  final records = event.id.startsWith('account:')
+      ? data.transactions
+      : event.id.startsWith('card:')
+      ? data.creditCardTransactions
+      : event.id.startsWith('debt:')
+      ? data.debtPayments
+      : const <Map<String, dynamic>>[];
+  final id = event.id.substring(event.id.indexOf(':') + 1);
+  for (final record in records) {
+    if ('${record['id']}' == id) {
+      movement = record;
+      break;
+    }
+  }
+  final rate =
+      (movement == null ? null : movementExchangeRate(movement)) ??
+      data.presentationRate;
+  if (rate == null) return null;
+  return rate.convert(event.cents, from, target);
+}
+
+/// Mismos aportes y redondeo por registro que la cabecera del período.
+Map<String, int> dashboardCategoryAmounts(
+  DashboardOverview source,
+  String target,
+  ExchangeRate appRate,
+) {
+  final result = <String, int>{};
+  for (final flow in source.financialFlows) {
+    if (flow.kind != 'expense' || !source.period.contains(flow.date)) continue;
+    final key = flow.categoryId ?? 'none';
+    result[key] = (result[key] ?? 0) + flow.converted(target, appRate);
+  }
   return result;
 }

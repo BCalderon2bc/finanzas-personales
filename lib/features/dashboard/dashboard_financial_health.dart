@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'dashboard_overview.dart';
 import 'dashboard_models.dart';
+import 'dashboard_financial_flows.dart';
 
 Color get _blue => primaryColor;
 const _green = Color(0xFF397455);
@@ -59,67 +60,22 @@ class DashboardFinancialHealth extends StatelessWidget {
     bool inPeriod(DashboardEvent e) =>
         !e.date.isBefore(startDay) && !e.date.isAfter(endDay);
 
-    bool matchesEvent(DashboardEvent e) {
-      if (cardIdFilter != null) {
-        return e.target == DashboardTarget.cards && e.entityId == cardIdFilter;
-      }
-
-      for (final catId in categoryIds) {
-        if (catId == 'none') {
-          if (e.categoryId == null ||
-              e.categoryId!.isEmpty ||
-              e.categoryId == 'none') {
-            return true;
-          }
-          continue;
-        }
-
-        if (e.categoryId == catId) return true;
-
-        final catName = (data.categoryNames[catId] ?? '').trim().toLowerCase();
-        final resolvedEventCatName = e.categoryId == null
-            ? ''
-            : (data.categoryNames[e.categoryId!] ?? '').trim().toLowerCase();
-
-        if (catName.isNotEmpty &&
-            resolvedEventCatName.isNotEmpty &&
-            catName == resolvedEventCatName) {
-          return true;
-        }
-
-        if (catName == 'abonos de deuda' && e.target == DashboardTarget.debts) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    var filtered = data.events
-        .where(
-          (e) =>
-              matchesEvent(e) &&
-              (e.currency.isEmpty || e.currency == currency) &&
-              inPeriod(e),
-        )
-        .toList();
-
-    if (filtered.isEmpty) {
-      filtered = data.events
-          .where((e) => matchesEvent(e) && inPeriod(e))
-          .toList();
-    }
-
-    if (filtered.isEmpty && cardIdFilter == null && categoryIds.length == 1) {
-      final targetName = title.trim().toLowerCase();
-      filtered = data.events
-          .where(
-            (e) =>
-                inPeriod(e) &&
-                (e.title.toLowerCase().contains(targetName) ||
-                    e.detail.toLowerCase().contains(targetName)),
-          )
-          .toList();
-    }
+    final filtered =
+        dashboardFinancialEvents(
+              data,
+              'expense',
+              targetCurrency: currency,
+              appRate: data.presentationRate,
+            )
+            .where(
+              (event) =>
+                  inPeriod(event) &&
+                  (cardIdFilter == null
+                      ? categoryIds.contains(event.categoryId)
+                      : event.target == DashboardTarget.cards &&
+                            event.entityId == cardIdFilter),
+            )
+            .toList();
 
     filtered.sort((a, b) => b.date.compareTo(a.date));
 
@@ -995,7 +951,8 @@ class CreditCardSpendingChart extends StatelessWidget {
     required this.spending,
     required this.currency,
     this.exchangeRate,
-    this.events = const [],
+    required this.movements,
+    required this.cards,
     this.period,
     this.onEvent,
   });
@@ -1003,7 +960,7 @@ class CreditCardSpendingChart extends StatelessWidget {
   final List<CardSpending> spending;
   final String currency;
   final ExchangeRate? exchangeRate;
-  final List<DashboardEvent> events;
+  final List<Map<String, dynamic>> movements, cards;
   final DashboardPeriod? period;
   final ValueChanged<DashboardEvent>? onEvent;
 
@@ -1109,7 +1066,14 @@ class CreditCardSpendingChart extends StatelessWidget {
       return !e.date.isBefore(startDay) && !e.date.isAfter(endDay);
     }
 
-    var filtered = events
+    final events = dashboardCardExpenseEvents(
+      movements: movements,
+      cards: cards,
+      currency: currency,
+      appRate: exchangeRate,
+      period: period,
+    );
+    final filtered = events
         .where(
           (e) =>
               e.target == DashboardTarget.cards &&
@@ -1117,14 +1081,6 @@ class CreditCardSpendingChart extends StatelessWidget {
               inPeriod(e),
         )
         .toList();
-
-    if (filtered.isEmpty) {
-      filtered = events
-          .where(
-            (e) => e.target == DashboardTarget.cards && e.entityId == cardId,
-          )
-          .toList();
-    }
 
     filtered.sort((a, b) => b.date.compareTo(a.date));
 
@@ -1330,9 +1286,9 @@ class CreditCardSpendingChart extends StatelessWidget {
       ],
       footer: [
         'Solo los gastos netos positivos forman parte de la dona. Los pagos de tarjeta quedan fuera del gasto.',
-        'La conversión usa la tasa configurada en cada tarjeta.',
+        'La conversión usa la tasa del movimiento o, si no tiene, la tasa de la app.',
         if (usedGeneralRate)
-          'Para tarjetas sin tasa propia se usó la tasa general.',
+          'Para movimientos sin tasa propia se usó la tasa de la app.',
         if (omittedForeignSpending)
           'Los gastos en otra moneda sin una tasa disponible quedaron fuera del cálculo.',
       ].join(' '),

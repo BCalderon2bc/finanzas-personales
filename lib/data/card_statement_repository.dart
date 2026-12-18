@@ -7,12 +7,23 @@ Future<List<Map<String, dynamic>>> statementRows(
   String columns,
   String userId, {
   String? cardId,
+  List<String>? transactionTypes,
+  DateTime? from,
+  DateTime? until,
+  String dateColumn = 'transaction_date',
 }) async {
   final rows = <Map<String, dynamic>>[];
   final order = table == 'credit_card_statement_payments' ? 'payment_id' : 'id';
   for (var offset = 0; ; offset += 500) {
     var query = supabase.from(table).select(columns).eq('user_id', userId);
     if (cardId != null) query = query.eq('credit_card_id', cardId);
+    if (transactionTypes != null) {
+      query = query.inFilter('transaction_type', transactionTypes);
+    }
+    if (from != null)
+      query = query.gte(dateColumn, from.toUtc().toIso8601String());
+    if (until != null)
+      query = query.lt(dateColumn, until.toUtc().toIso8601String());
     final result = await query.order(order).range(offset, offset + 499);
     final page = List<Map<String, dynamic>>.from(result);
     rows.addAll(page);
@@ -39,6 +50,7 @@ Future<CardStatementData> loadCardStatements(String userId) async {
       'credit_card_transactions',
       'id,credit_card_id,transaction_type,amount,currency,transaction_date,reference,description,is_voided',
       userId,
+      transactionTypes: const ['payment', 'refund'],
     ),
     statementRows('credit_card_statement_credits', '*', userId),
   ]);

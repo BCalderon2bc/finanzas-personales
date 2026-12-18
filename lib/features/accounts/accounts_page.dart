@@ -1,3 +1,4 @@
+import '../../data/finance_read_repository.dart';
 import '../transactions/transactions_page.dart';
 import '../../core/app_theme.dart' show primaryColor;
 import '../../widgets/mobile_navigation.dart';
@@ -7,10 +8,6 @@ import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase_client.dart';
-import '../../data/transaction_repository.dart';
-import '../../data/credit_card_repository.dart';
-import '../../data/debt_payment_repository.dart';
-import '../../utils/money.dart';
 import 'account_form_dialog.dart';
 import 'account_wallet.dart';
 import 'account_details.dart';
@@ -55,7 +52,7 @@ class _AccountsPageState extends State<AccountsPage> {
     try {
       final user = supabase.auth.currentUser;
       if (user == null) throw Exception('Debes iniciar sesión nuevamente.');
-      final result = await supabase
+      final accountFuture = supabase
           .from('accounts')
           .select(
             'id, name, account_type, currency, opening_balance, '
@@ -64,16 +61,13 @@ class _AccountsPageState extends State<AccountsPage> {
           )
           .eq('user_id', user.id)
           .order('created_at', ascending: false);
-      final accountRows = List<Map<String, dynamic>>.from(result);
-      final rows = await loadUserTransactions(user.id);
-      final payments = await loadUserCardPayments(user.id);
-      final debtPayments = await loadUserDebtPayments(user.id);
-      final balances = calculateBalances(
-        accountRows,
-        rows,
-        cardPayments: payments,
-        debtPayments: debtPayments,
-      );
+      final values = await Future.wait<Object>([
+        accountFuture,
+        loadAccountBalances(user.id),
+      ]);
+      if (supabase.auth.currentUser?.id != user.id) return;
+      final result = values[0] as List;
+      final balances = values[1] as Map<String, int>;
       if (!mounted || request != requestId) return;
 
       final sortedAccounts = List<Map<String, dynamic>>.from(result)

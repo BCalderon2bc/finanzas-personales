@@ -1,28 +1,26 @@
-import 'dart:async' as dart_async;
-
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart'
     show
-    appBorder,
-    appMuted,
-    appPrimaryDeep,
-    appSurfaceMuted,
-    appSurfaceSubtle,
-    appText,
-    primaryColor;
-import '../../core/supabase_client.dart';
+        appBorder,
+        appMuted,
+        appPrimaryDeep,
+        appSurfaceMuted,
+        appSurfaceSubtle,
+        appText,
+        primaryColor;
 import '../../data/exchange_rate.dart';
-import '../../data/transaction_repository.dart';
 import '../../utils/total_parts.dart';
 import '../../widgets/adaptive_layout.dart';
 import '../../widgets/category_style.dart';
 import '../../widgets/total_details.dart';
-import 'dashboard_aggregation.dart';
 import 'dashboard_models.dart';
+import 'dashboard_financial_flows.dart';
+import 'dashboard_conversion.dart';
 import 'dashboard_overview.dart';
 
 export 'dashboard_models.dart';
+export 'dashboard_overview.dart' show loadDashboardOverview;
 
 typedef _Row = Map<String, dynamic>;
 
@@ -31,48 +29,6 @@ const _green = Color(0xFF397455);
 const _red = Color(0xFFB13D32);
 Color get _muted => appMuted;
 Color get _border => appBorder;
-
-double? _parsePositiveRate(dynamic raw) {
-  if (raw == null) return null;
-  final val = switch (raw) {
-    num n => n.toDouble(),
-    String s => double.tryParse(s.replaceAll(',', '.').trim()),
-    _ => null,
-  };
-  if (val == null || !val.isFinite || val <= 0) return null;
-  return val;
-}
-
-int _convertCentsWithRate(
-    int cents, {
-      required String fromCurrency,
-      required String toCurrency,
-      ExchangeRate? appRate,
-      double? movementRate,
-    }) {
-  final from = fromCurrency.trim().toUpperCase();
-  final to = toCurrency.trim().toUpperCase();
-  if (from.isEmpty || from == to) {
-    return cents.ceil();
-  }
-
-  if (appRate != null) {
-    return appRate.convert(cents, from, to).ceil();
-  }
-
-  final fallbackRate = _parsePositiveRate(movementRate);
-  if (fallbackRate == null) {
-    return cents.ceil();
-  }
-
-  if (from == 'USD' && to == 'NIO') {
-    return (cents * fallbackRate).ceil();
-  }
-  if (from == 'NIO' && to == 'USD') {
-    return (cents / fallbackRate).ceil();
-  }
-  return cents.ceil();
-}
 
 String _formatMoneyCeil2(int cents, String curr) {
   return dashboardMoney(cents.ceil(), curr);
@@ -117,101 +73,29 @@ class DashboardMetrics extends StatelessWidget {
     bool inPeriod(DashboardEvent e) =>
         !e.date.isBefore(startDay) && !e.date.isAfter(endDay);
 
-    bool isIncomeEvent(DashboardEvent e) {
-      if (!inPeriod(e)) return false;
-      final detailLower = e.detail.toLowerCase();
-      return e.flow > 0 &&
-          (e.target == DashboardTarget.transactions ||
-              detailLower.startsWith('devolución'));
-    }
+    int convertedCents(DashboardEvent event) =>
+        dashboardEventAmount(data, event, currency) ?? event.cents;
 
-    bool isExpenseEvent(DashboardEvent e) {
-      if (!inPeriod(e)) return false;
-      return e.flow < 0 ||
-          (e.target == DashboardTarget.debts && e.categoryId == 'debt_costs');
-    }
+    List<DashboardEvent> movementsFor(String kind, {String? partLabel}) =>
+        dashboardFinancialEvents(
+          data,
+          kind,
+          targetCurrency: currency,
+          appRate: exchangeRate ?? data.presentationRate,
+        ).where((event) {
+          if (!inPeriod(event)) return false;
+          if (partLabel == null || partLabel.trim().isEmpty) return true;
+          final needle = partLabel.trim().toLowerCase();
+          return event.title.toLowerCase().contains(needle) ||
+              event.detail.toLowerCase().contains(needle) ||
+              (data.categoryNames[event.categoryId] ?? '')
+                  .toLowerCase()
+                  .contains(needle);
+        }).toList();
 
-    // Busca tasa de conversión en el evento si existe, o en las transacciones de tarjeta
-    // del dashboard como respaldo cuando la app no tiene tasa configurada.
-    double? movementRateForEvent(DashboardEvent e) {
-      if (e.entityId != null && e.target == DashboardTarget.cards) {
-        for (final tx in data.creditCardTransactions) {
-          if ('${tx['id'] ?? ''}' == e.entityId) {
-            final r = _parsePositiveRate(
-              tx['payment_exchange_rate'] ??
-                  tx['exchange_rate'] ??
-                  tx['conversion_rate'],
-            );
-            if (r != null) return r;
-          }
-        }
-      }
-      return null;
-    }
-
-    int convertedCents(DashboardEvent e) {
-      final evCurr = e.currency.isEmpty ? currency : e.currency;
-      return _convertCentsWithRate(
-        e.cents,
-        fromCurrency: evCurr,
-        toCurrency: currency,
-        appRate: exchangeRate,
-        movementRate: movementRateForEvent(e),
-      );
-    }
-
-    List<DashboardEvent> movementsFor(String kind, {String? partLabel}) {
-      final list = data.events.where((e) {
-        final evCurr = e.currency.isEmpty ? currency : e.currency;
-
-        if (!inPeriod(e)) return false;
-
-        if (kind == 'income') {
-          return isIncomeEvent(e);
-        }
-
-        if (kind == 'expense') {
-          return isExpenseEvent(e);
-        }
-
-        if (kind == 'net') {
-          return isIncomeEvent(e) || isExpenseEvent(e);
-        }
-
-        return evCurr == currency;
-      }).where((e) {
-        if (partLabel == null || partLabel.trim().isEmpty) return true;
-        final needle = partLabel.trim().toLowerCase();
-        final catName = e.categoryId == null
-            ? ''
-            : (data.categoryNames[e.categoryId!] ?? '').toLowerCase();
-        return e.title.toLowerCase().contains(needle) ||
-            e.detail.toLowerCase().contains(needle) ||
-            catName.contains(needle);
-      }).toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
-
-      return list;
-    }
-
-    final incomeEventsAllCurrencies = movementsFor('income');
-    final totalIncomeConvertedCents = incomeEventsAllCurrencies.isNotEmpty
-        ? incomeEventsAllCurrencies.fold<int>(
-      0,
-          (sum, e) => sum + convertedCents(e),
-    )
-        : c.income.ceil();
-
-    final expenseEventsAllCurrencies = movementsFor('expense');
-    final totalExpenseConvertedCents = expenseEventsAllCurrencies.isNotEmpty
-        ? expenseEventsAllCurrencies.fold<int>(
-      0,
-          (sum, e) => sum + convertedCents(e),
-    )
-        : c.expense.ceil();
-
-    final totalNetConvertedCents =
-        totalIncomeConvertedCents - totalExpenseConvertedCents;
+    final totalIncomeConvertedCents = c.income;
+    final totalExpenseConvertedCents = c.expense;
+    final totalNetConvertedCents = c.net;
 
     String delta(int amount) =>
         '${amount > 0 ? '+' : ''}${_formatMoneyCeil2(amount, currency)} vs período anterior';
@@ -230,24 +114,25 @@ class DashboardMetrics extends StatelessWidget {
         'other': 'Otra cuenta',
       };
 
-      final fundedAccounts = data.accounts.where((a) {
-        if (a['is_active'] == false) return false;
-        final accCurr =
-        '${a['currency'] ?? a['original_currency'] ?? currency}'
-            .trim()
-            .toUpperCase();
-        if (accCurr != currency.toUpperCase()) return false;
-        final cents = (a['balance_cents'] as int?) ?? 0;
-        return cents != 0;
-      }).toList()
-        ..sort(
-              (a, b) => ((b['balance_cents'] as int?) ?? 0)
-              .compareTo((a['balance_cents'] as int?) ?? 0),
-        );
+      final fundedAccounts =
+          data.accounts.where((a) {
+            if (a['is_active'] == false) return false;
+            final accCurr =
+                '${a['currency'] ?? a['original_currency'] ?? currency}'
+                    .trim()
+                    .toUpperCase();
+            if (accCurr != currency.toUpperCase()) return false;
+            final cents = (a['balance_cents'] as int?) ?? 0;
+            return cents != 0;
+          }).toList()..sort(
+            (a, b) => ((b['balance_cents'] as int?) ?? 0).compareTo(
+              (a['balance_cents'] as int?) ?? 0,
+            ),
+          );
 
       final totalCents = fundedAccounts.fold<int>(
         0,
-            (sum, a) => sum + (((a['balance_cents'] as int?) ?? 0).ceil()),
+        (sum, a) => sum + (((a['balance_cents'] as int?) ?? 0).ceil()),
       );
 
       final scopeText =
@@ -294,10 +179,7 @@ class DashboardMetrics extends StatelessWidget {
                       scopeText,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _muted,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: _muted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -309,93 +191,95 @@ class DashboardMetrics extends StatelessWidget {
             height: MediaQuery.sizeOf(ctx).height * 0.5,
             child: fundedAccounts.isEmpty
                 ? Center(
-              child: Text(
-                'No hay cuentas con saldo en $currency.',
-                style: TextStyle(color: _muted),
-                textAlign: TextAlign.center,
-              ),
-            )
+                    child: Text(
+                      'No hay cuentas con saldo en $currency.',
+                      style: TextStyle(color: _muted),
+                      textAlign: TextAlign.center,
+                    ),
+                  )
                 : ListView.separated(
-              itemCount: fundedAccounts.length,
-              separatorBuilder: (_, __) =>
-                  Divider(height: 1, color: _border),
-              itemBuilder: (_, idx) {
-                final acc = fundedAccounts[idx];
-                final cents = ((acc['balance_cents'] as int?) ?? 0).ceil();
-                final typeKey =
-                '${acc['account_type'] ?? ''}'.toLowerCase();
-                final typeLabel =
-                    accountTypeLabels[typeKey] ?? 'Cuenta activa';
-                final accCurr =
-                '${acc['currency'] ?? currency}'.toUpperCase();
-                final origCurr =
-                '${acc['original_currency'] ?? ''}'.toUpperCase();
-                final origCents = acc['original_balance_cents'] as int?;
-                final showOrig = origCurr.isNotEmpty &&
-                    origCurr != accCurr &&
-                    origCents != null;
+                    itemCount: fundedAccounts.length,
+                    separatorBuilder: (_, __) =>
+                        Divider(height: 1, color: _border),
+                    itemBuilder: (_, idx) {
+                      final acc = fundedAccounts[idx];
+                      final cents = ((acc['balance_cents'] as int?) ?? 0)
+                          .ceil();
+                      final typeKey = '${acc['account_type'] ?? ''}'
+                          .toLowerCase();
+                      final typeLabel =
+                          accountTypeLabels[typeKey] ?? 'Cuenta activa';
+                      final accCurr = '${acc['currency'] ?? currency}'
+                          .toUpperCase();
+                      final origCurr = '${acc['original_currency'] ?? ''}'
+                          .toUpperCase();
+                      final origCents = acc['original_balance_cents'] as int?;
+                      final showOrig =
+                          origCurr.isNotEmpty &&
+                          origCurr != accCurr &&
+                          origCents != null;
 
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 6,
-                    horizontal: 4,
-                  ),
-                  leading: Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: _blue.withAlpha(14),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      typeKey == 'cash'
-                          ? Icons.payments_outlined
-                          : Icons.account_balance_outlined,
-                      color: _blue,
-                      size: 20,
-                    ),
-                  ),
-                  title: Text(
-                    '${acc['name'] ?? 'Cuenta'}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    showOrig
-                        ? '$typeLabel · Original: ${_formatMoneyCeil2(origCents.ceil(), origCurr)}'
-                        : typeLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _formatMoneyCeil2(cents, accCurr),
-                        style: TextStyle(
-                          color: cents < 0 ? _red : _green,
-                          fontWeight: FontWeight.w700,
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 4,
                         ),
-                      ),
-                      if (onOpenAccounts != null) ...[
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: _muted,
-                          size: 18,
+                        leading: Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: _blue.withAlpha(14),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            typeKey == 'cash'
+                                ? Icons.payments_outlined
+                                : Icons.account_balance_outlined,
+                            color: _blue,
+                            size: 20,
+                          ),
                         ),
-                      ],
-                    ],
+                        title: Text(
+                          '${acc['name'] ?? 'Cuenta'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          showOrig
+                              ? '$typeLabel · Original: ${_formatMoneyCeil2(origCents.ceil(), origCurr)}'
+                              : typeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _formatMoneyCeil2(cents, accCurr),
+                              style: TextStyle(
+                                color: cents < 0 ? _red : _green,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (onOpenAccounts != null) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: _muted,
+                                size: 18,
+                              ),
+                            ],
+                          ],
+                        ),
+                        onTap: onOpenAccounts == null
+                            ? null
+                            : () {
+                                Navigator.pop(ctx);
+                                onOpenAccounts!();
+                              },
+                      );
+                    },
                   ),
-                  onTap: onOpenAccounts == null
-                      ? null
-                      : () {
-                    Navigator.pop(ctx);
-                    onOpenAccounts!();
-                  },
-                );
-              },
-            ),
           ),
           actions: [
             TextButton(
@@ -422,11 +306,11 @@ class DashboardMetrics extends StatelessWidget {
     }
 
     void openMovementsDialog(
-        String kind,
-        String title,
-        int total, {
-          String? partLabel,
-        }) {
+      String kind,
+      String title,
+      int total, {
+      String? partLabel,
+    }) {
       final filtered = movementsFor(kind, partLabel: partLabel);
       final includesAllCurrencies =
           kind == 'income' || kind == 'expense' || kind == 'net';
@@ -487,10 +371,7 @@ class DashboardMetrics extends StatelessWidget {
                       scopeText,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _muted,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: _muted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -502,96 +383,97 @@ class DashboardMetrics extends StatelessWidget {
             height: MediaQuery.sizeOf(ctx).height * 0.58,
             child: filtered.isEmpty
                 ? Center(
-              child: Text(
-                'No hay movimientos registrados para este detalle.',
-                style: TextStyle(color: _muted),
-                textAlign: TextAlign.center,
-              ),
-            )
+                    child: Text(
+                      'No hay movimientos registrados para este detalle.',
+                      style: TextStyle(color: _muted),
+                      textAlign: TextAlign.center,
+                    ),
+                  )
                 : ListView.separated(
-              itemCount: filtered.length,
-              separatorBuilder: (_, __) =>
-                  Divider(height: 1, color: _border),
-              itemBuilder: (_, idx) {
-                final e = filtered[idx];
-                final evCurrency =
-                e.currency.isEmpty ? currency : e.currency;
-                final flowColor = e.flow > 0
-                    ? _green
-                    : e.flow < 0
-                    ? _red
-                    : _blue;
-                final prefix = e.flow > 0
-                    ? '+'
-                    : e.flow < 0
-                    ? '−'
-                    : '';
-                final originalText =
-                    '$prefix${_formatMoneyCeil2(e.cents, evCurrency)}';
-                final convCents = convertedCents(e);
-                final showConvertedSubtitle =
-                    evCurrency.toUpperCase() != currency.toUpperCase();
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) =>
+                        Divider(height: 1, color: _border),
+                    itemBuilder: (_, idx) {
+                      final e = filtered[idx];
+                      final evCurrency = e.currency.isEmpty
+                          ? currency
+                          : e.currency;
+                      final flowColor = e.flow > 0
+                          ? _green
+                          : e.flow < 0
+                          ? _red
+                          : _blue;
+                      final prefix = e.flow > 0
+                          ? '+'
+                          : e.flow < 0
+                          ? '−'
+                          : '';
+                      final originalText =
+                          '$prefix${_formatMoneyCeil2(e.cents, evCurrency)}';
+                      final convCents = convertedCents(e);
+                      final showConvertedSubtitle =
+                          evCurrency.toUpperCase() != currency.toUpperCase();
 
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 6,
-                    horizontal: 4,
-                  ),
-                  onTap: onEvent == null
-                      ? null
-                      : () {
-                    Navigator.pop(ctx);
-                    onEvent!(e);
-                  },
-                  title: Text(
-                    e.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    '${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} · ${e.detail}'
-                        '${showConvertedSubtitle ? ' · Conv: $prefix${_formatMoneyCeil2(convCents, currency)}' : ''}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        originalText,
-                        style: TextStyle(
-                          color: flowColor,
-                          fontWeight: FontWeight.w700,
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 4,
                         ),
-                      ),
-                      if (onEvent != null) ...[
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: _muted,
-                          size: 18,
+                        onTap: onEvent == null
+                            ? null
+                            : () {
+                                Navigator.pop(ctx);
+                                onEvent!(e);
+                              },
+                        title: Text(
+                          e.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                      ],
-                    ],
+                        subtitle: Text(
+                          '${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} · ${e.detail}'
+                          '${showConvertedSubtitle ? ' · Conv: $prefix${_formatMoneyCeil2(convCents, currency)}' : ''}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              originalText,
+                              style: TextStyle(
+                                color: flowColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (onEvent != null) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: _muted,
+                                size: 18,
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
           actions: [
             TextButton(
               onPressed: () {
                 final parts = kind == 'net'
                     ? [
-                  ...partsFor('income'),
-                  for (final part in partsFor('expense'))
-                    (
-                    label: part.label,
-                    cents: -part.cents,
-                    currency: currency,
-                    ),
-                ]
+                        ...partsFor('income'),
+                        for (final part in partsFor('expense'))
+                          (
+                            label: part.label,
+                            cents: -part.cents,
+                            currency: currency,
+                          ),
+                      ]
                     : partsFor(kind);
                 Navigator.pop(ctx);
                 showTotalDetails(
@@ -731,10 +613,10 @@ class _Metric extends StatelessWidget {
             color: hero ? null : Colors.white,
             gradient: hero
                 ? LinearGradient(
-              colors: [appPrimaryDeep, primaryColor],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            )
+                    colors: [appPrimaryDeep, primaryColor],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
                 : null,
             borderRadius: radius,
             border: hero ? null : Border.all(color: _border),
@@ -833,9 +715,9 @@ class DashboardQuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     const items = [
       (
-      DashboardTarget.accounts,
-      Icons.account_balance_wallet_outlined,
-      'Cuentas',
+        DashboardTarget.accounts,
+        Icons.account_balance_wallet_outlined,
+        'Cuentas',
       ),
       (DashboardTarget.transactions, Icons.swap_horiz, 'Movimientos'),
       (DashboardTarget.budgets, Icons.donut_large_outlined, 'Presupuestos'),
@@ -850,14 +732,14 @@ class DashboardQuickActions extends StatelessWidget {
       children: items
           .map(
             (item) => ActionChip(
-          avatar: Icon(item.$2, color: _blue, size: 19),
-          label: Text(item.$3),
-          backgroundColor: Colors.white,
-          side: BorderSide(color: _border),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          onPressed: () => onOpen(item.$1),
-        ),
-      )
+              avatar: Icon(item.$2, color: _blue, size: 19),
+              label: Text(item.$3),
+              backgroundColor: Colors.white,
+              side: BorderSide(color: _border),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              onPressed: () => onOpen(item.$1),
+            ),
+          )
           .toList(),
     );
   }
@@ -883,14 +765,14 @@ class DashboardPanels extends StatelessWidget {
   String money(int? value) => dashboardMoney(value, currency);
 
   void openCategoryMovements(
-      BuildContext context, {
-        required String categoryId,
-        required String categoryName,
-        required int netCents,
-        required int positiveTotalCents,
-        required Color accentColor,
-        required IconData icon,
-      }) {
+    BuildContext context, {
+    required String categoryId,
+    required String categoryName,
+    required int netCents,
+    required int positiveTotalCents,
+    required Color accentColor,
+    required IconData icon,
+  }) {
     final startDay = DateTime(
       data.period.start.year,
       data.period.start.month,
@@ -909,57 +791,15 @@ class DashboardPanels extends StatelessWidget {
     bool inPeriod(DashboardEvent e) =>
         !e.date.isBefore(startDay) && !e.date.isAfter(endDay);
 
-    bool matchesCategory(DashboardEvent e) {
-      if (categoryId == 'none') {
-        return e.categoryId == null ||
-            e.categoryId!.isEmpty ||
-            e.categoryId == 'none';
-      }
-      if (e.categoryId == categoryId) return true;
-
-      final resolvedEventCatName = e.categoryId == null
-          ? ''
-          : (data.categoryNames[e.categoryId!] ?? '').trim().toLowerCase();
-      final targetName = categoryName.trim().toLowerCase();
-      if (resolvedEventCatName.isNotEmpty &&
-          resolvedEventCatName == targetName) {
-        return true;
-      }
-
-      if (targetName == 'abonos de deuda' &&
-          e.target == DashboardTarget.debts) {
-        return true;
-      }
-
-      return false;
-    }
-
-    var filtered = data.events
-        .where(
-          (e) =>
-      matchesCategory(e) &&
-          (e.currency.isEmpty || e.currency == currency) &&
-          inPeriod(e),
-    )
-        .toList();
-
-    if (filtered.isEmpty) {
-      filtered = data.events
-          .where((e) => matchesCategory(e) && inPeriod(e))
-          .toList();
-    }
-
-    if (filtered.isEmpty) {
-      final targetName = categoryName.trim().toLowerCase();
-      filtered = data.events
-          .where(
-            (e) =>
-        inPeriod(e) &&
-            (e.title.toLowerCase().contains(targetName) ||
-                e.detail.toLowerCase().contains(targetName)),
-      )
-          .toList();
-    }
+    final filtered =
+        dashboardFinancialEvents(
+              data,
+              'expense',
+              targetCurrency: currency,
+              appRate: data.presentationRate,
+            )
+            .where((event) => event.categoryId == categoryId && inPeriod(event))
+            .toList();
 
     filtered.sort((a, b) => b.date.compareTo(a.date));
 
@@ -1024,68 +864,71 @@ class DashboardPanels extends StatelessWidget {
           height: MediaQuery.sizeOf(ctx).height * 0.55,
           child: filtered.isEmpty
               ? Center(
-            child: Text(
-              'No hay movimientos en este rango y moneda.',
-              style: TextStyle(color: _muted),
-            ),
-          )
+                  child: Text(
+                    'No hay movimientos en este rango y moneda.',
+                    style: TextStyle(color: _muted),
+                  ),
+                )
               : ListView.separated(
-            itemCount: filtered.length,
-            separatorBuilder: (_, __) => Divider(height: 1, color: _border),
-            itemBuilder: (_, idx) {
-              final e = filtered[idx];
-              final evCurrency = e.currency.isEmpty ? currency : e.currency;
-              final flowColor = e.flow > 0
-                  ? _green
-                  : e.flow < 0
-                  ? _red
-                  : _blue;
-              final prefix = e.flow > 0
-                  ? '+'
-                  : e.flow < 0
-                  ? '−'
-                  : '';
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: 6,
-                  horizontal: 4,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onEvent(e);
-                },
-                title: Text(
-                  e.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  '${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} · ${e.detail}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$prefix${dashboardMoney(e.cents, evCurrency)}',
-                      style: TextStyle(
-                        color: flowColor,
-                        fontWeight: FontWeight.w700,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) =>
+                      Divider(height: 1, color: _border),
+                  itemBuilder: (_, idx) {
+                    final e = filtered[idx];
+                    final evCurrency = e.currency.isEmpty
+                        ? currency
+                        : e.currency;
+                    final flowColor = e.flow > 0
+                        ? _green
+                        : e.flow < 0
+                        ? _red
+                        : _blue;
+                    final prefix = e.flow > 0
+                        ? '+'
+                        : e.flow < 0
+                        ? '−'
+                        : '';
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        vertical: 6,
+                        horizontal: 4,
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: _muted,
-                      size: 18,
-                    ),
-                  ],
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onEvent(e);
+                      },
+                      title: Text(
+                        e.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        '${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} · ${e.detail}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$prefix${dashboardMoney(e.cents, evCurrency)}',
+                            style: TextStyle(
+                              color: flowColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: _muted,
+                            size: 18,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
         actions: [
           TextButton(
@@ -1098,44 +941,43 @@ class DashboardPanels extends StatelessWidget {
   }
 
   Widget amountRow(
-      String label,
-      int? amount, {
-        Color? color,
-        bool bold = false,
-      }) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final caption = Text(label, style: const TextStyle(fontSize: 14));
-            final value = Text(
-              money(amount),
-              style: TextStyle(
-                fontSize: 15,
-                color: color,
-                fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
-              ),
-            );
-            if (box.maxWidth < 300 ||
-                MediaQuery.textScalerOf(context).scale(14) > 17.5) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [caption, const SizedBox(height: 4), value],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: caption),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Align(alignment: Alignment.centerRight, child: value),
-                ),
-              ],
-            );
-          },
-        ),
-      );
+    String label,
+    int? amount, {
+    Color? color,
+    bool bold = false,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final caption = Text(label, style: const TextStyle(fontSize: 14));
+        final value = Text(
+          money(amount),
+          style: TextStyle(
+            fontSize: 15,
+            color: color,
+            fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+          ),
+        );
+        if (box.maxWidth < 300 ||
+            MediaQuery.textScalerOf(context).scale(14) > 17.5) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [caption, const SizedBox(height: 4), value],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: caption),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Align(alignment: Alignment.centerRight, child: value),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 
   Widget categoriesPanel() {
     final entries = c.categories.entries.toList()
@@ -1145,7 +987,7 @@ class DashboardPanels extends StatelessWidget {
       });
     final positiveTotal = entries.fold<int>(
       0,
-          (sum, entry) => sum + (entry.value > 0 ? entry.value : 0),
+      (sum, entry) => sum + (entry.value > 0 ? entry.value : 0),
     );
 
     return _Panel(
@@ -1168,8 +1010,9 @@ class DashboardPanels extends StatelessWidget {
           ...entries.take(10).map((entry) {
             final style = data.categoryStyles[entry.key];
             final uncategorized = entry.key == 'none';
-            final color =
-            uncategorized ? _muted : categoryColor(style?['color']);
+            final color = uncategorized
+                ? _muted
+                : categoryColor(style?['color']);
             final icon = uncategorized
                 ? Icons.help_outline_rounded
                 : categoryIcon(style?['icon']);
@@ -1301,11 +1144,12 @@ class DashboardPanels extends StatelessWidget {
   }
 
   Widget budgetsPanel() {
-    final budgets =
-    data.budgets.where((b) => b['currency'] == currency).toList();
+    final budgets = data.budgets
+        .where((b) => b['currency'] == currency)
+        .toList();
     double score(_Row b) =>
         (b['spent_cents'] as int) /
-            ((b['limit_cents'] as int) > 0 ? b['limit_cents'] as int : 1);
+        ((b['limit_cents'] as int) > 0 ? b['limit_cents'] as int : 1);
     budgets.sort((a, b) => score(b).compareTo(score(a)));
 
     return _Panel(
@@ -1371,8 +1215,9 @@ class DashboardPanels extends StatelessWidget {
                 : limit == 0
                 ? 'Sin margen asignado'
                 : 'Dentro del límite';
-            final percentage =
-            limit > 0 ? '${(ratio * 100).toStringAsFixed(0)}%' : '—';
+            final percentage = limit > 0
+                ? '${(ratio * 100).toStringAsFixed(0)}%'
+                : '—';
             final progress = limit > 0
                 ? ratio.clamp(0.0, 1.0).toDouble()
                 : spent > 0
@@ -1510,7 +1355,7 @@ class DashboardPanels extends StatelessWidget {
                 currency: currency,
                 total: c.liabilities!,
                 scope:
-                'Capital pendiente de préstamos y deuda de tarjetas · todas las fechas${data.rateNote}',
+                    'Capital pendiente de préstamos y deuda de tarjetas · todas las fechas${data.rateNote}',
                 parts: [
                   ...?data.totalParts['loans'],
                   ...?data.totalParts['cardDebt'],
@@ -1520,11 +1365,7 @@ class DashboardPanels extends StatelessWidget {
             ),
           ),
         if (c.cardKnown && c.cardCredit > 0)
-          amountRow(
-            'Saldo a favor en tarjetas',
-            c.cardCredit,
-            color: _green,
-          ),
+          amountRow('Saldo a favor en tarjetas', c.cardCredit, color: _green),
         amountRow(
           'Disponible en tarjetas activas',
           c.cardKnown ? c.cardAvailable : null,
@@ -1538,7 +1379,7 @@ class DashboardPanels extends StatelessWidget {
         amountRow('Saldo menos deuda registrada', c.position, bold: true),
         Text(
           'Considera cuentas activas y saldos a favor de tarjetas. '
-              'No incluye bienes ni intereses futuros.',
+          'No incluye bienes ni intereses futuros.',
           style: TextStyle(color: _muted, fontSize: 14),
         ),
         if (c.overdueCount > 0 || c.todayCount > 0) ...[
@@ -1574,8 +1415,9 @@ class DashboardPanels extends StatelessWidget {
   );
 
   Widget accountsPanel() {
-    final accounts =
-    data.accounts.where((a) => a['currency'] == currency).take(5);
+    final accounts = data.accounts
+        .where((a) => a['currency'] == currency)
+        .take(5);
     const types = {
       'cash': 'Efectivo',
       'savings': 'Ahorro',
@@ -1598,7 +1440,7 @@ class DashboardPanels extends StatelessWidget {
               style: TextStyle(color: _muted),
             ),
           ...accounts.map(
-                (a) => Padding(
+            (a) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 children: [
@@ -1665,150 +1507,156 @@ class DashboardPanels extends StatelessWidget {
       onAction: () => onOpen(DashboardTarget.transactions),
       child: events.isEmpty
           ? Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Column(
-          children: [
-            Icon(Icons.receipt_long_outlined, size: 36, color: _muted),
-            const SizedBox(height: 10),
-            Text(
-              'Sin actividad para este rango.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: _muted),
-            ),
-          ],
-        ),
-      )
-          : Column(
-        children: List.generate(events.length, (index) {
-          final e = events[index];
-          final eventCurrency = e.currency.isEmpty ? currency : e.currency;
-          final color = e.flow > 0
-              ? _green
-              : e.flow < 0
-              ? _red
-              : _blue;
-          final fallbackIcon = e.target == DashboardTarget.cards
-              ? Icons.credit_card_outlined
-              : e.target == DashboardTarget.debts
-              ? Icons.payments_outlined
-              : e.flow > 0
-              ? Icons.south_west_rounded
-              : e.flow < 0
-              ? Icons.north_east_rounded
-              : Icons.swap_horiz_rounded;
-          final style = data.categoryStyles[e.categoryId];
-          final icon = style == null
-              ? fallbackIcon
-              : categoryIcon(style['icon']);
-          final visualColor = style == null
-              ? color
-              : categoryColor(style['color'], income: e.flow > 0);
-          final amount = Text(
-            '${e.flow > 0 ? '+' : e.flow < 0 ? '−' : ''}${dashboardMoney(e.cents, eventCurrency)}',
-            style: TextStyle(color: color, fontWeight: FontWeight.w700),
-          );
-
-          return Column(
-            children: [
-              InkWell(
-                onTap: () => onEvent(e),
-                borderRadius: BorderRadius.circular(14),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 4,
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Column(
+                children: [
+                  Icon(Icons.receipt_long_outlined, size: 36, color: _muted),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Sin actividad para este rango.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _muted),
                   ),
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final compact = box.maxWidth < 480;
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(11),
-                            decoration: BoxDecoration(
-                              color: visualColor.withAlpha(16),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(
-                              icon,
-                              color: visualColor,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  e.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${e.date.day.toString().padLeft(2, '0')}/'
-                                      '${e.date.month.toString().padLeft(2, '0')} · ${e.detail}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: _muted,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                if (style != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      top: 4,
-                                    ),
-                                    child: Text(
-                                      style['name'].toString(),
-                                      style: TextStyle(
-                                        color: visualColor,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                if (compact) ...[
-                                  const SizedBox(height: 8),
-                                  amount,
-                                ],
-                              ],
-                            ),
-                          ),
-                          if (!compact) ...[
-                            const SizedBox(width: 16),
-                            Flexible(
-                              child: Align(
-                                alignment: Alignment.topRight,
-                                child: amount,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: _muted,
-                            size: 18,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
+                ],
               ),
-              if (index < events.length - 1)
-                Divider(height: 1, color: _border),
-            ],
-          );
-        }),
-      ),
+            )
+          : Column(
+              children: List.generate(events.length, (index) {
+                final e = events[index];
+                final eventCurrency = e.currency.isEmpty
+                    ? currency
+                    : e.currency;
+                final color = e.flow > 0
+                    ? _green
+                    : e.flow < 0
+                    ? _red
+                    : _blue;
+                final fallbackIcon = e.target == DashboardTarget.cards
+                    ? Icons.credit_card_outlined
+                    : e.target == DashboardTarget.debts
+                    ? Icons.payments_outlined
+                    : e.flow > 0
+                    ? Icons.south_west_rounded
+                    : e.flow < 0
+                    ? Icons.north_east_rounded
+                    : Icons.swap_horiz_rounded;
+                final style = data.categoryStyles[e.categoryId];
+                final icon = style == null
+                    ? fallbackIcon
+                    : categoryIcon(style['icon']);
+                final visualColor = style == null
+                    ? color
+                    : categoryColor(style['color'], income: e.flow > 0);
+                final amount = Text(
+                  '${e.flow > 0
+                      ? '+'
+                      : e.flow < 0
+                      ? '−'
+                      : ''}${dashboardMoney(e.cents, eventCurrency)}',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w700),
+                );
+
+                return Column(
+                  children: [
+                    InkWell(
+                      onTap: () => onEvent(e),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 4,
+                        ),
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final compact = box.maxWidth < 480;
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(11),
+                                  decoration: BoxDecoration(
+                                    color: visualColor.withAlpha(16),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Icon(
+                                    icon,
+                                    color: visualColor,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        e.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${e.date.day.toString().padLeft(2, '0')}/'
+                                        '${e.date.month.toString().padLeft(2, '0')} · ${e.detail}',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: _muted,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      if (style != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 4,
+                                          ),
+                                          child: Text(
+                                            style['name'].toString(),
+                                            style: TextStyle(
+                                              color: visualColor,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      if (compact) ...[
+                                        const SizedBox(height: 8),
+                                        amount,
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (!compact) ...[
+                                  const SizedBox(width: 16),
+                                  Flexible(
+                                    child: Align(
+                                      alignment: Alignment.topRight,
+                                      child: amount,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(width: 6),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: _muted,
+                                  size: 18,
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    if (index < events.length - 1)
+                      Divider(height: 1, color: _border),
+                  ],
+                );
+              }),
+            ),
     );
   }
 
@@ -1890,13 +1738,10 @@ class _Panel extends StatelessWidget {
               );
               final button = box.maxWidth < 360
                   ? IconButton(
-                tooltip: action,
-                onPressed: onAction,
-                icon: const Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 21,
-                ),
-              )
+                      tooltip: action,
+                      onPressed: onAction,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 21),
+                    )
                   : TextButton(onPressed: onAction, child: Text(action));
               return Row(
                 children: [
@@ -1914,97 +1759,3 @@ class _Panel extends StatelessWidget {
     ),
   );
 }
-
-dart_async.Future<List<_Row>> _dashboardRows(
-    String table,
-    String columns,
-    String userId,
-    ) async {
-  final rows = <_Row>[];
-
-  for (var offset = 0; ; offset += 500) {
-    final result = await supabase
-        .from(table)
-        .select(columns)
-        .eq('user_id', userId)
-        .order('id')
-        .range(offset, offset + 499);
-
-    final page = List<_Row>.from(result);
-    rows.addAll(page);
-
-    if (page.length < 500) {
-      break;
-    }
-  }
-
-  return rows;
-}
-
-dart_async.Future<DashboardOverview> loadDashboardOverview(
-    DateTime month, {
-      DateTime? until,
-    }) async {
-  final period = until == null
-      ? DashboardPeriod.forMonth(month)
-      : DashboardPeriod(month, until);
-  final user = supabase.auth.currentUser;
-
-  if (user == null) {
-    throw StateError('Debes iniciar sesión nuevamente.');
-  }
-
-  final rows = await dart_async.Future.wait([
-    _dashboardRows(
-      'accounts',
-      'id, name, account_type, currency, opening_balance, is_active',
-      user.id,
-    ),
-    loadUserTransactions(user.id),
-    _dashboardRows('categories', 'id, name, icon, color', user.id),
-    _dashboardRows(
-      'budgets',
-      'id, category_id, currency, budget_amount, month, start_date, end_date',
-      user.id,
-    ),
-    _dashboardRows(
-      'debts',
-      'id, description, currency, original_amount, status, due_date',
-      user.id,
-    ),
-    _dashboardRows(
-      'debt_payments',
-      'id, debt_id, account_id, principal_amount, interest_amount, '
-          'fee_amount, insurance_amount, currency, payment_date, is_voided',
-      user.id,
-    ),
-    _dashboardRows(
-      'credit_cards',
-      'id, name, currency, credit_limit, opening_balance, '
-          'opening_balance_nio, opening_balance_usd, '
-          'limit_exchange_rate, is_active, card_reference, card_tier, card_product, financial_institutions(name)',
-      user.id,
-    ),
-    _dashboardRows(
-      'credit_card_transactions',
-      'id, credit_card_id, account_id, category_id, '
-          'transaction_type, amount, currency, transaction_date, '
-          'charge_kind, cash_advance_fee, excludes_from_limit, '
-          'description, is_voided, is_receivable_funding, account_debit_amount, account_debit_currency, payment_exchange_rate',
-      user.id,
-    ),
-  ]);
-
-  if (supabase.auth.currentUser?.id != user.id) {
-    throw StateError('La sesión cambió. Actualiza el panel.');
-  }
-
-  return buildDashboardOverview(
-    period,
-    rows: [
-      for (final r in rows) List<_Row>.from(r as Iterable),
-    ],
-    today: DateTime.now(),
-  );
-}
-

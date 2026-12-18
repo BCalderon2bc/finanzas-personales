@@ -1,4 +1,6 @@
 import '../utils/money.dart';
+import '../utils/card_cash_advance.dart';
+import 'card_spending.dart';
 import '../features/credit_cards/credit_card_balances.dart';
 import 'export_report_models.dart';
 import 'payment_agenda_labels.dart';
@@ -369,8 +371,10 @@ ExportReport creditCardExpensesExport({
     if (!inReportRange(date, start, end)) continue;
     final c = '${tx['currency']}';
     if (!charges.containsKey(c)) throw StateError('Moneda no admitida.');
-    final refund = tx['transaction_type'] == 'refund';
-    final amount = moneyCents(tx['amount']);
+    final net = cardSpendingCents(tx);
+    if (net == 0) continue;
+    final refund = net < 0;
+    final amount = net.abs();
     if (refund) {
       refunds[c] = refunds[c]! + amount;
     } else {
@@ -380,6 +384,7 @@ ExportReport creditCardExpensesExport({
       tx['transaction_type'],
       tx['charge_kind'],
     )) {
+      cardCashAdvance => cardCashAdvanceFeeLabel,
       'purchase' => 'Compra',
       'interest' => 'Intereses',
       'fee' => 'Comisión',
@@ -429,7 +434,7 @@ ExportReport creditCardExpensesExport({
         ],
     ],
     notes: const [
-      'Pagos de tarjeta y préstamos desde tarjeta se excluyen del gasto. Cada compra se cuenta una vez. Los reembolsos restan. Las monedas se presentan separadas.',
+      'Pagos de tarjeta y préstamos desde tarjeta se excluyen del gasto. Cada compra se cuenta una vez. Los reembolsos restan. En retiros de efectivo solo se incluye la comisión. Las monedas se presentan separadas.',
     ],
   );
 }

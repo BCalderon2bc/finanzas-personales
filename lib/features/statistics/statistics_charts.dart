@@ -261,16 +261,15 @@ class _MonthlyBarsPainter extends CustomPainter {
   final String currency;
   final Color color, textColor, gridColor;
 
-  String compact(int cents) {
-    final amount = cents.abs() / 100;
-    final symbol = currency == 'USD' ? r'$' : r'C$';
-    if (amount >= 1000000) return '$symbol${(amount / 1000000).toStringAsFixed(1)} M';
-    if (amount >= 1000) return '$symbol${(amount / 1000).toStringAsFixed(0)} mil';
-    return '$symbol${amount.toStringAsFixed(0)}';
-  }
+  String compact(int cents) => formatMoneyCents(cents, currency);
 
-  void drawText(Canvas canvas, String value, Offset offset, TextStyle style,
-      {double? maxWidth}) {
+  void drawText(
+    Canvas canvas,
+    String value,
+    Offset offset,
+    TextStyle style, {
+    double? maxWidth,
+  }) {
     final painter = TextPainter(
       text: TextSpan(text: value, style: style),
       textDirection: TextDirection.ltr,
@@ -295,8 +294,13 @@ class _MonthlyBarsPainter extends CustomPainter {
       final y = top + chartHeight * i / 3;
       canvas.drawLine(Offset(left, y), Offset(size.width - right, y), grid);
       final value = (maxValue * (3 - i) / 3).round();
-      drawText(canvas, compact(value), Offset(0, y - 6), axisStyle,
-          maxWidth: left - 7);
+      drawText(
+        canvas,
+        compact(value),
+        Offset(0, y - 6),
+        axisStyle,
+        maxWidth: left - 7,
+      );
     }
     final slot = chartWidth / values.length;
     final barWidth = math.min(34.0, slot * .58);
@@ -326,8 +330,10 @@ class _MonthlyBarsPainter extends CustomPainter {
       )..layout(maxWidth: math.max(22, slot - 2));
       labelPainter.paint(
         canvas,
-        Offset(left + slot * i + (slot - labelPainter.width) / 2,
-            size.height - bottom + 9),
+        Offset(
+          left + slot * i + (slot - labelPainter.width) / 2,
+          size.height - bottom + 9,
+        ),
       );
     }
   }

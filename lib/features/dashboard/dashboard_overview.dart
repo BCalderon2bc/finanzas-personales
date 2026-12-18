@@ -1,39 +1,12 @@
 import 'dart:async' as dart_async;
 
 import '../../core/supabase_client.dart';
-import '../../data/transaction_repository.dart';
+import '../../data/finance_read_repository.dart';
+import '../../utils/money.dart';
 import 'dashboard_aggregation.dart';
 import 'dashboard_models.dart';
 
 export 'dashboard_models.dart';
-
-typedef _Row = Map<String, dynamic>;
-
-dart_async.Future<List<_Row>> _dashboardRows(
-  String table,
-  String columns,
-  String userId,
-) async {
-  final rows = <_Row>[];
-
-  for (var offset = 0; ; offset += 500) {
-    final result = await supabase
-        .from(table)
-        .select(columns)
-        .eq('user_id', userId)
-        .order('id')
-        .range(offset, offset + 499);
-
-    final page = List<_Row>.from(result);
-    rows.addAll(page);
-
-    if (page.length < 500) {
-      break;
-    }
-  }
-
-  return rows;
-}
 
 dart_async.Future<DashboardOverview> loadDashboardOverview(
   DateTime month, {
@@ -48,46 +21,20 @@ dart_async.Future<DashboardOverview> loadDashboardOverview(
     throw StateError('Debes iniciar sesión nuevamente.');
   }
 
-  final rows = await dart_async.Future.wait([
-    _dashboardRows(
-      'accounts',
-      'id, name, account_type, currency, opening_balance, is_active',
-      user.id,
-    ),
-    loadUserTransactions(user.id),
-    _dashboardRows('categories', 'id, name, icon, color', user.id),
-    _dashboardRows(
-      'budgets',
-      'id, category_id, currency, budget_amount, month, start_date, end_date',
-      user.id,
-    ),
-    _dashboardRows(
-      'debts',
-      'id, description, currency, original_amount, status, due_date',
-      user.id,
-    ),
-    _dashboardRows(
-      'debt_payments',
-      'id, debt_id, account_id, principal_amount, interest_amount, '
-          'fee_amount, insurance_amount, currency, payment_date, is_voided, linked_transaction_id',
-      user.id,
-    ),
-    _dashboardRows(
-      'credit_cards',
-      'id, name, currency, credit_limit, opening_balance, '
-          'opening_balance_nio, opening_balance_usd, '
-          'limit_exchange_rate, is_active, card_reference, card_tier, card_product, financial_institutions(name)',
-      user.id,
-    ),
-    _dashboardRows(
-      'credit_card_transactions',
-      'id, credit_card_id, account_id, category_id, '
-          'transaction_type, amount, currency, transaction_date, '
-          'charge_kind, cash_advance_fee, excludes_from_limit, '
-          'description, is_voided, is_receivable_funding, account_debit_amount, account_debit_currency, payment_exchange_rate',
-      user.id,
-    ),
-  ]);
+  final from = period.previous.start;
+  final untilExclusive = DateTime(
+    period.end.year,
+    period.end.month,
+    period.end.day + 1,
+  );
+  final snapshot = await loadDashboardSnapshot(
+    user.id,
+    from,
+    untilExclusive,
+    period.start,
+    period.end,
+  );
+  final rows = snapshot.rows;
 
   if (supabase.auth.currentUser?.id != user.id) {
     throw StateError('La sesión cambió. Actualiza el panel.');
@@ -95,7 +42,11 @@ dart_async.Future<DashboardOverview> loadDashboardOverview(
 
   return buildDashboardOverview(
     period,
-    rows: [for (final r in rows) List<_Row>.from(r as Iterable)],
+    rows: rows,
     today: DateTime.now(),
+    accountBalances: snapshot.balances,
+    budgetSpending: {
+      for (final b in rows[3]) '${b['id']}': moneyCents(b['spent_amount']),
+    },
   );
 }

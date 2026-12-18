@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart' show appBorder, appMuted, primaryColor;
 import '../../data/card_spending.dart';
 import '../../data/exchange_rate.dart';
+import '../../data/movement_exchange_rate.dart';
+import '../../utils/card_cash_advance.dart';
 import '../../data/payment_agenda_labels.dart';
 import '../../data/period_logic.dart';
 import '../../utils/money.dart';
@@ -16,16 +18,7 @@ enum _ViewportTier { mobile, tablet, desktop }
 
 /// Formatea cualquier valor escalado por [moneyScale] exactamente a 2 decimales
 /// (ej. 78.38, 4,538.00) sin símbolo de moneda.
-String _formatTwoDecimals(int scaledAmount) {
-  final sign = scaledAmount < 0 ? '-' : '';
-  final cents = (scaledAmount.abs() * 100 / moneyScale).round();
-  final integerPart = (cents ~/ 100).toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (_) => ',',
-  );
-  final decimalPart = (cents % 100).toString().padLeft(2, '0');
-  return '$sign$integerPart.$decimalPart';
-}
+String _formatTwoDecimals(int scaledAmount) => formatAmountCents(scaledAmount);
 
 const Map<String, String> _cardTxTypeLabels = {
   'purchase': 'Compra',
@@ -121,13 +114,13 @@ class _CreditCardExpensesBarChartState
     setState(() {
       _range = isStart
           ? DateTimeRange(
-        start: picked,
-        end: picked.isAfter(_range.end) ? picked : _range.end,
-      )
+              start: picked,
+              end: picked.isAfter(_range.end) ? picked : _range.end,
+            )
           : DateTimeRange(
-        start: picked.isBefore(_range.start) ? picked : _range.start,
-        end: picked,
-      );
+              start: picked.isBefore(_range.start) ? picked : _range.start,
+              end: picked,
+            );
     });
   }
 
@@ -135,8 +128,8 @@ class _CreditCardExpensesBarChartState
     final filtered = _currency == 'BOTH'
         ? bucket.movements
         : bucket.movements
-        .where((m) => m.effectiveCurrency == _currency)
-        .toList();
+              .where((m) => m.effectiveCurrency == _currency)
+              .toList();
 
     showModalBottomSheet<void>(
       context: ctx,
@@ -188,8 +181,8 @@ class _CreditCardExpensesBarChartState
                           final amountColor = isRefund
                               ? const Color(0xFF277354)
                               : (item.effectiveCurrency == 'USD'
-                              ? _usdBarColor
-                              : const Color(0xFFB14838));
+                                    ? _usdBarColor
+                                    : const Color(0xFFB14838));
                           final sign = isRefund ? '-' : '+';
 
                           return ListTile(
@@ -206,7 +199,7 @@ class _CreditCardExpensesBarChartState
                             ),
                             subtitle: Text(
                               '${isoDay(item.date)} · ${item.cardLabel}'
-                                  '${item.wasConverted ? ' · Orig: ${formatMoneyCents(item.originalCents, item.originalCurrency)}' : ''}',
+                              '${item.wasConverted ? ' · Orig: ${formatMoneyCents(item.originalCents, item.originalCurrency)}' : ''}',
                               style: TextStyle(color: appMuted, fontSize: 12),
                             ),
                             trailing: Text(
@@ -277,7 +270,7 @@ class _CreditCardExpensesBarChartState
     final computed = _computeSeries();
     final isBoth = _currency == 'BOTH';
     final hasAnySpending = computed.buckets.any(
-          (b) => isBoth ? (b.usdCents > 0 || b.nioCents > 0) : b.singleCents > 0,
+      (b) => isBoth ? (b.usdCents > 0 || b.nioCents > 0) : b.singleCents > 0,
     );
     final latestDate = hasAnySpending ? null : _latestMovementDate();
 
@@ -469,11 +462,11 @@ class _CreditCardExpensesBarChartState
   }
 
   Widget _buildHeader(
-      BuildContext context,
-      _ChartSeriesResult computed,
-      _ViewportTier tier,
-      bool hasAnySpending,
-      ) {
+    BuildContext context,
+    _ChartSeriesResult computed,
+    _ViewportTier tier,
+    bool hasAnySpending,
+  ) {
     final isMobile = tier == _ViewportTier.mobile;
     final isBoth = _currency == 'BOTH';
 
@@ -505,10 +498,11 @@ class _CreditCardExpensesBarChartState
                 children: [
                   Text(
                     widget.title,
-                    style: (isMobile
-                        ? Theme.of(context).textTheme.titleMedium
-                        : Theme.of(context).textTheme.titleLarge)
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style:
+                        (isMobile
+                                ? Theme.of(context).textTheme.titleMedium
+                                : Theme.of(context).textTheme.titleLarge)
+                            ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
                     '${isoDay(_range.start)} al ${isoDay(_range.end)}',
@@ -536,10 +530,11 @@ class _CreditCardExpensesBarChartState
                       ),
                       Text(
                         _formatTwoDecimals(computed.totalUsdCents),
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: _usdBarColor,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: _usdBarColor,
+                            ),
                       ),
                     ],
                   ),
@@ -552,10 +547,11 @@ class _CreditCardExpensesBarChartState
                       ),
                       Text(
                         _formatTwoDecimals(computed.totalNioCents),
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: _nioBarColor,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: _nioBarColor,
+                            ),
                       ),
                     ],
                   ),
@@ -594,7 +590,7 @@ class _CreditCardExpensesBarChartState
 
   Widget _buildFilters(BuildContext context, _ViewportTier tier) {
     final validSelectedId =
-    widget.cards.any((c) => '${c['id']}' == _selectedCardId)
+        widget.cards.any((c) => '${c['id']}' == _selectedCardId)
         ? _selectedCardId
         : null;
 
@@ -757,9 +753,9 @@ class _CreditCardExpensesBarChartState
       if (isBoth)
         'En modo Ambos cada moneda se muestra en su valor original.'
       else ...[
-        'Conversión aplicada con la tasa de cada tarjeta.',
+        'Conversión aplicada con la tasa del movimiento.',
         if (computed.usedGeneralRate)
-          'En tarjetas sin tasa propia se usó la tasa general.',
+          'En movimientos sin tasa propia se usó la tasa de la app.',
         if (computed.omittedForeign)
           'Algunos movimientos en otra moneda sin tasa configurada fueron omitidos.',
       ],
@@ -774,13 +770,6 @@ class _CreditCardExpensesBarChartState
     final cardMap = <String, CardDataRecord>{
       for (final card in widget.cards) '${card['id']}': card,
     };
-    final cardRates = <String, ExchangeRate?>{
-      for (final card in widget.cards)
-        '${card['id']}': ExchangeRate.tryParse(
-          card['limit_exchange_rate']?.toString() ?? '',
-        ),
-    };
-
     final start = dayOnly(_range.start);
     final end = dayOnly(_range.end);
 
@@ -838,14 +827,17 @@ class _CreditCardExpensesBarChartState
 
       final rawType =
           movement['transaction_type']?.toString().trim().toLowerCase() ?? '';
-      final typeLabel = _cardTxTypeLabels[rawType] ??
-          (rawType.isEmpty ? 'Movimiento' : rawType);
+      final typeLabel = isCardCashAdvance(movement)
+          ? cardCashAdvanceFeeLabel
+          : _cardTxTypeLabels[rawType] ??
+                (rawType.isEmpty ? 'Movimiento' : rawType);
       final description = movement['description']?.toString().trim() ?? '';
-      final title = description.isEmpty ? typeLabel : '$typeLabel · $description';
+      final title = description.isEmpty
+          ? typeLabel
+          : '$typeLabel · $description';
       final card = cardMap[cardId];
-      final cardLabel =
-      card == null ? 'Tarjeta' : _cardBankAndNumber(card);
-      final originalCents = moneyCents(movement['amount']);
+      final cardLabel = card == null ? 'Tarjeta' : _cardBankAndNumber(card);
+      final originalCents = rawCents.abs();
 
       if (isBoth) {
         if (txCurrency == 'USD') {
@@ -872,14 +864,18 @@ class _CreditCardExpensesBarChartState
         var convertedCents = rawCents;
         var wasConverted = false;
         if (txCurrency != _currency) {
-          final cardRate = cardRates[cardId];
+          final cardRate = movementExchangeRate(movement);
           final effectiveRate = cardRate ?? widget.generalExchangeRate;
           if (effectiveRate == null) {
             omittedForeign = true;
             continue;
           }
           if (cardRate == null) usedGeneralRate = true;
-          convertedCents = effectiveRate.convert(rawCents, txCurrency, _currency);
+          convertedCents = effectiveRate.convert(
+            rawCents,
+            txCurrency,
+            _currency,
+          );
           wasConverted = true;
         }
         singleTotals[key] = (singleTotals[key] ?? 0) + convertedCents;
@@ -922,18 +918,28 @@ class _CreditCardExpensesBarChartState
   }
 
   void _seedBuckets(
-      DateTime start,
-      DateTime end,
-      List<String> order,
-      Map<String, String> labels,
-      Map<String, int> usdTotals,
-      Map<String, int> nioTotals,
-      Map<String, int> singleTotals,
-      Map<String, List<_BucketMovementDetail>> bucketMovements,
-      ) {
+    DateTime start,
+    DateTime end,
+    List<String> order,
+    Map<String, String> labels,
+    Map<String, int> usdTotals,
+    Map<String, int> nioTotals,
+    Map<String, int> singleTotals,
+    Map<String, List<_BucketMovementDetail>> bucketMovements,
+  ) {
     const monthNames = [
-      'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-      'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
+      'Ene',
+      'Feb',
+      'Mar',
+      'Abr',
+      'May',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dic',
     ];
 
     void addBucket(String key, String label) {
@@ -949,7 +955,11 @@ class _CreditCardExpensesBarChartState
       case CardChartGranularity.day:
         final totalDays = end.difference(start).inDays + 1;
         if (totalDays > 120) return;
-        for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
+        for (
+          var d = start;
+          !d.isAfter(end);
+          d = d.add(const Duration(days: 1))
+        ) {
           addBucket(_bucketKey(d), '${d.day}/${d.month}');
         }
       case CardChartGranularity.week:
@@ -988,7 +998,7 @@ class _CreditCardExpensesBarChartState
       CardChartGranularity.day => isoDay(d),
       CardChartGranularity.week => isoDay(_weekStart(d)),
       CardChartGranularity.month =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}',
+        '${d.year}-${d.month.toString().padLeft(2, '0')}',
       CardChartGranularity.year => '${d.year}',
     };
   }
@@ -1127,7 +1137,8 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
     final isBoth = widget.currencyMode == 'BOTH';
     return LayoutBuilder(
       builder: (context, constraints) {
-        final chartHeight = widget.forcedHeight ??
+        final chartHeight =
+            widget.forcedHeight ??
             switch (widget.tier) {
               _ViewportTier.mobile => 320.0,
               _ViewportTier.tablet => 370.0,
@@ -1246,12 +1257,12 @@ class _GranularBarsPainter extends CustomPainter {
   final Map<int, Rect> hitRectsOut;
 
   void _drawText(
-      Canvas canvas,
-      String text,
-      Offset offset,
-      TextStyle style, {
-        double? maxWidth,
-      }) {
+    Canvas canvas,
+    String text,
+    Offset offset,
+    TextStyle style, {
+    double? maxWidth,
+  }) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
@@ -1276,7 +1287,10 @@ class _GranularBarsPainter extends CustomPainter {
 
     final maxUsd = buckets.fold<int>(1, (m, b) => math.max(m, b.usdCents));
     final maxNio = buckets.fold<int>(1, (m, b) => math.max(m, b.nioCents));
-    final maxSingle = buckets.fold<int>(1, (m, b) => math.max(m, b.singleCents));
+    final maxSingle = buckets.fold<int>(
+      1,
+      (m, b) => math.max(m, b.singleCents),
+    );
 
     final gridPaint = Paint()
       ..color = gridColor.withAlpha(115)
@@ -1290,7 +1304,11 @@ class _GranularBarsPainter extends CustomPainter {
     const gridSteps = 4;
     for (var i = 0; i <= gridSteps; i++) {
       final y = top + chartHeight * i / gridSteps;
-      canvas.drawLine(Offset(left, y), Offset(size.width - right, y), gridPaint);
+      canvas.drawLine(
+        Offset(left, y),
+        Offset(size.width - right, y),
+        gridPaint,
+      );
 
       if (isBoth) {
         final usdVal = (maxUsd * (gridSteps - i) / gridSteps).round();
@@ -1365,10 +1383,7 @@ class _GranularBarsPainter extends CustomPainter {
             )..layout();
             tp.paint(
               canvas,
-              Offset(
-                x + (barWidth - tp.width) / 2,
-                math.max(2.0, y - 16),
-              ),
+              Offset(x + (barWidth - tp.width) / 2, math.max(2.0, y - 16)),
             );
           }
         }
@@ -1383,8 +1398,9 @@ class _GranularBarsPainter extends CustomPainter {
             nioPaint,
           );
           final inflated = rect.inflate(6);
-          bucketHit =
-          bucketHit == null ? inflated : bucketHit.expandToInclude(inflated);
+          bucketHit = bucketHit == null
+              ? inflated
+              : bucketHit.expandToInclude(inflated);
 
           if (showBarValueLabels) {
             final label = _formatTwoDecimals(bucket.nioCents);
@@ -1398,10 +1414,7 @@ class _GranularBarsPainter extends CustomPainter {
             )..layout();
             tp.paint(
               canvas,
-              Offset(
-                x + (barWidth - tp.width) / 2,
-                math.max(2.0, y - 16),
-              ),
+              Offset(x + (barWidth - tp.width) / 2, math.max(2.0, y - 16)),
             );
           }
         }
@@ -1483,10 +1496,10 @@ class _GranularBarsPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _GranularBarsPainter oldDelegate) =>
       oldDelegate.buckets != buckets ||
-          oldDelegate.currencyMode != currencyMode ||
-          oldDelegate.usdColor != usdColor ||
-          oldDelegate.nioColor != nioColor ||
-          oldDelegate.maxBarWidth != maxBarWidth ||
-          oldDelegate.textColor != textColor ||
-          oldDelegate.gridColor != gridColor;
+      oldDelegate.currencyMode != currencyMode ||
+      oldDelegate.usdColor != usdColor ||
+      oldDelegate.nioColor != nioColor ||
+      oldDelegate.maxBarWidth != maxBarWidth ||
+      oldDelegate.textColor != textColor ||
+      oldDelegate.gridColor != gridColor;
 }

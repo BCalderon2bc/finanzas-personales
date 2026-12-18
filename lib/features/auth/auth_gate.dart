@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase_client.dart';
-import '../dashboard/dashboard_page.dart';
+import '../productivity/setup_gate.dart';
 import 'login_page.dart';
 
 class AuthGate extends StatelessWidget {
@@ -14,7 +14,7 @@ class AuthGate extends StatelessWidget {
       builder: (context, snapshot) {
         final user = supabase.auth.currentSession?.user;
         if (user != null) {
-          return DashboardPage(key: ValueKey(user.id));
+          return PersonalSetupGate(key: ValueKey(user.id));
         }
 
         return const LoginPage();

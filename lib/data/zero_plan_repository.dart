@@ -16,7 +16,10 @@ void zeroSession(String id) {
     throw StateError('La sesión cambió. Vuelve a abrir la pantalla.');
 }
 
-Future<ZeroPlanData> loadZeroPlans(String uid) async {
+Future<ZeroPlanData> loadZeroPlans(
+  String uid, {
+  bool paymentsOnly = false,
+}) async {
   final rows = await Future.wait([
     statementRows('card_zero_plans', '*', uid),
     statementRows('card_zero_installments', '*', uid),
@@ -26,6 +29,7 @@ Future<ZeroPlanData> loadZeroPlans(String uid) async {
       'id,credit_card_id,account_id,transaction_type,amount,currency,transaction_date,description,is_voided,'
           'charge_kind,cash_advance_fee,excludes_from_limit',
       uid,
+      transactionTypes: paymentsOnly ? const ['payment'] : null,
     ),
   ]);
   zeroSession(uid);

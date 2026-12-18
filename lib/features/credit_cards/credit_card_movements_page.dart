@@ -54,8 +54,9 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
   bool useLatestCut = true;
   bool restoredDateState = false;
 
-  PageStorageKey<String> get dateStateKey =>
-      PageStorageKey<String>('credit-card-date-filter/${widget.cardId ?? 'all'}');
+  PageStorageKey<String> get dateStateKey => PageStorageKey<String>(
+    'credit-card-date-filter/${widget.cardId ?? 'all'}',
+  );
 
   void saveDateState() {
     PageStorage.maybeOf(context)?.writeState(context, {
@@ -70,10 +71,9 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
     super.didChangeDependencies();
     if (restoredDateState) return;
     restoredDateState = true;
-    final saved = PageStorage.maybeOf(context)?.readState(
+    final saved = PageStorage.maybeOf(
       context,
-      identifier: dateStateKey,
-    );
+    )?.readState(context, identifier: dateStateKey);
     if (saved is Map) {
       useLatestCut = saved['useLatestCut'] != false;
       final start = DateTime.tryParse('${saved['start']}');
@@ -83,6 +83,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
       }
     }
   }
+
   Map<String, DateTime> latestCuts = {};
   Map<String, int> closingDays = {};
 
@@ -559,7 +560,55 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
         return [row];
       }
 
+      final cardsFuture = selectedCards();
+      final cutsFuture = statementRows(
+        'credit_card_statements',
+        'id,credit_card_id,closing_date,is_voided',
+        user.id,
+        cardId: cardId,
+      );
       Future<List<Map<String, dynamic>>> transactionRows() async {
+        DateTimeRange? queryRange = customDates;
+        if (useLatestCut) {
+          final meta = await Future.wait([cardsFuture, cutsFuture]);
+          final today = dayOnly(DateTime.now());
+          final starts = <DateTime>[];
+          for (final card in meta[0]) {
+            DateTime? last;
+            for (final cut in meta[1]) {
+              final date = statementDate(cut['closing_date']);
+              if (cut['credit_card_id'] == card['id'] &&
+                  cut['is_voided'] != true &&
+                  date != null &&
+                  !date.isAfter(today) &&
+                  (last == null || date.isAfter(last)))
+                last = date;
+            }
+            final closing = (card['closing_day'] as num?)?.toInt();
+            if (closing != null && closing >= 1 && closing <= 31) {
+              DateTime scheduled(int year, int month) => DateTime(
+                year,
+                month,
+                closing.clamp(1, DateTime(year, month + 1, 0).day),
+              );
+              var day = scheduled(today.year, today.month);
+              if (day.isAfter(today))
+                day = scheduled(today.year, today.month - 1);
+              if (last == null || day.isAfter(last)) last = day;
+            }
+            starts.add(
+              last == null
+                  ? DateTime(today.year, today.month)
+                  : DateTime(last.year, last.month, last.day + 1),
+            );
+          }
+          starts.sort();
+          if (starts.isNotEmpty)
+            queryRange = DateTimeRange(
+              start: starts.first,
+              end: starts.first.isAfter(today) ? starts.first : today,
+            );
+        }
         final rows = <Map<String, dynamic>>[];
         for (var offset = 0; ; offset += 500) {
           var query = supabase
@@ -573,6 +622,21 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
               )
               .eq('user_id', user.id);
           if (cardId != null) query = query.eq('credit_card_id', cardId);
+          if (queryRange != null) {
+            query = query
+                .gte(
+                  'transaction_date',
+                  queryRange.start.toUtc().toIso8601String(),
+                )
+                .lt(
+                  'transaction_date',
+                  DateTime(
+                    queryRange.end.year,
+                    queryRange.end.month,
+                    queryRange.end.day + 1,
+                  ).toUtc().toIso8601String(),
+                );
+          }
           final page = List<Map<String, dynamic>>.from(
             await query
                 .order(
@@ -589,13 +653,8 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
       }
 
       final results = await Future.wait([
-        selectedCards(),
-        statementRows(
-          'credit_card_statements',
-          'id,credit_card_id,closing_date,is_voided',
-          user.id,
-          cardId: cardId,
-        ),
+        cardsFuture,
+        cutsFuture,
         cardId == null
             ? statementRows(
                 'credit_card_additionals',
@@ -1126,6 +1185,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
                   customDates = range;
                   saveDateState();
                 });
+                loadData();
               }
             },
             icon: const Icon(Icons.date_range_outlined),
@@ -1133,19 +1193,25 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
           ),
           if (!useLatestCut)
             TextButton(
-              onPressed: () => setState(() {
-                useLatestCut = true;
-                saveDateState();
-              }),
+              onPressed: () {
+                setState(() {
+                  useLatestCut = true;
+                  saveDateState();
+                });
+                loadData();
+              },
               child: const Text('Corte actual'),
             ),
           if (dateLabel != 'Todas las fechas')
             TextButton(
-              onPressed: () => setState(() {
-                useLatestCut = false;
-                customDates = null;
-                saveDateState();
-              }),
+              onPressed: () {
+                setState(() {
+                  useLatestCut = false;
+                  customDates = null;
+                  saveDateState();
+                });
+                loadData();
+              },
               child: const Text('Todas las fechas'),
             ),
         ],

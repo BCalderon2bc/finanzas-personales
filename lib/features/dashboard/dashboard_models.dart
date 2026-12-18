@@ -1,7 +1,9 @@
 import '../../data/card_spending.dart';
+import '../../data/exchange_rate.dart';
 import '../../utils/total_parts.dart';
 import '../credit_cards/credit_card_balances.dart';
 import 'dashboard_period.dart';
+import 'dashboard_financial_flows.dart';
 export 'dashboard_period.dart';
 
 typedef DashboardRecord = Map<String, dynamic>;
@@ -94,9 +96,11 @@ class DashboardOverview {
   final Map<String, List<TotalPart>> totalParts = {};
 
   String rateNote = '';
+  ExchangeRate? presentationRate;
   final accounts = <DashboardRecord>[];
   final budgets = <DashboardRecord>[];
   final events = <DashboardEvent>[];
+  List<DashboardFinancialFlow> financialFlows = const [];
 }
 
 String dashboardMoney(int? cents, String currency) =>

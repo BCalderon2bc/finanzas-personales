@@ -27,11 +27,6 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
       'all',
       DateTime.now(),
     );
-    int nativeTotal(String currency) => report.totals
-        .singleWhere(
-          (t) => t.currency == currency && t.label == 'Gasto neto total',
-        )
-        .cents;
     final rate = exchangeRate;
     final selected = movements.where((m) => inReportRange(m.date, start, end));
     return Card(
@@ -184,14 +179,19 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                               ),
                               Text(
                                 formatMoneyCents(
-                                  nativeTotal(currency) +
-                                      rate.convert(
-                                        nativeTotal(
-                                          currency == 'USD' ? 'NIO' : 'USD',
-                                        ),
-                                        currency == 'USD' ? 'NIO' : 'USD',
-                                        currency,
-                                      ),
+                                  selected.fold<int>(0, (sum, row) {
+                                    final principal =
+                                        row.values[1] == 'Abono de préstamo'
+                                        ? (row.values[6] as MoneyCell).cents -
+                                              row.expense
+                                        : 0;
+                                    return sum +
+                                        (row.movementRate ?? rate).convert(
+                                          row.expense + principal,
+                                          row.currency,
+                                          currency,
+                                        );
+                                  }),
                                   currency,
                                 ),
                                 style: theme.textTheme.titleLarge?.copyWith(

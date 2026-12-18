@@ -26,12 +26,24 @@ class PersonAccountExportReport extends ExportReport {
   String get direction =>
       settled ? 'Ninguno le debe al otro' : '$debtor le debe a $creditor';
   String get amountLabel => formatMoneyCents(closingCents.abs(), 'NIO');
-  int? get paymentUsdCents =>
-      settled ? 0 : settlementRate?.convert(closingCents.abs(), 'NIO', 'USD');
+  int? get paymentUsdCents => settled
+      ? 0
+      : settlementRate?.paymentAmountUp(closingCents.abs(), 'NIO', 'USD');
   String get paymentNioLabel => 'Si paga en córdobas: $amountLabel';
   String get paymentUsdLabel => paymentUsdCents == null
       ? 'Si paga en dólares: indica una tasa de pago'
       : 'Si paga en dólares: ${formatMoneyCents(paymentUsdCents!, 'USD')}';
+  int? get paymentUsdExcessNio =>
+      paymentUsdCents == null || settlementRate == null
+      ? null
+      : settlementRate!.convert(paymentUsdCents!, 'USD', 'NIO') -
+            closingCents.abs();
+  String get paymentRoundingNote =>
+      paymentUsdExcessNio == null || paymentUsdExcessNio == 0
+      ? 'El saldo se conserva con su precisión original; la pantalla muestra dos decimales.'
+      : 'El pago en dólares está redondeado hacia arriba. Con esta tasa deja '
+            '${formatMoneyCents(paymentUsdExcessNio!.abs(), 'NIO')} a favor de quien paga. '
+            'El saldo se calcula con hasta seis decimales. Cualquier ajuste acordado debe registrarse explícitamente.';
   String get paymentRateLabel => settlementRate == null
       ? 'Sin tasa de pago indicada'
       : 'Tasa de pago: C\$ ${settlementRate!.decimal} por \$ 1';
