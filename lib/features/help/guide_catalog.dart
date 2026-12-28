@@ -4,6 +4,28 @@ class GuideStep {
 }
 
 const guideCatalog = <String, List<GuideStep>>{
+  'quick_actions': [
+    GuideStep(
+      'title',
+      'Tus accesos en Inicio',
+      'Elige las pantallas que usas más sin cambiar sus datos ni permisos.',
+    ),
+    GuideStep(
+      'overview',
+      'Activa los que necesitas',
+      'Marca o desmarca accesos. Los botones Mostrar todos, Ocultar todos y Restaurar iniciales permiten preparar la selección.',
+    ),
+    GuideStep(
+      'order',
+      'Ordena cada acceso',
+      'Arrastra por el asa o elige una posición. Para mover el bloque entero, abre Personalizar Inicio.',
+    ),
+    GuideStep(
+      'save',
+      'Guarda tus preferencias',
+      'Guardar accesos confirma la selección y el orden por usuario. Al volver se actualiza Inicio.',
+    ),
+  ],
   'initial_setup': [
     GuideStep(
       'title',
@@ -506,9 +528,14 @@ const guideCatalog = <String, List<GuideStep>>{
   ],
   'settings': [
     GuideStep(
+      'quick_actions',
+      'Elige tus accesos de Inicio',
+      'En Personalización puedes agregar, quitar y ordenar cada botón. Para cambiar la posición del bloque completo usa Personalizar Inicio.',
+    ),
+    GuideStep(
       'initial_setup',
       'Configuración inicial guiada',
-      'En Primeros pasos revisa saldos iniciales, tarjetas y deudas. El recorrido conserva el avance en este dispositivo y no duplica datos automáticamente.',
+      'En el acceso superior revisa saldos iniciales, tarjetas y deudas. El recorrido conserva el avance en este dispositivo y no duplica datos automáticamente.',
     ),
     GuideStep(
       'categories',
@@ -519,7 +546,7 @@ const guideCatalog = <String, List<GuideStep>>{
     GuideStep(
       "title",
       "Ajustes por sección",
-      "Configuración se organiza en Personalización, Finanzas, Avisos y datos, y Cuenta y ayuda. En pantallas grandes se aprovechan dos columnas.",
+      "Configuración tiene un acceso inicial compacto y cinco grupos de ajustes. En PC usa dos columnas independientes, sin reservar la altura de las tarjetas vecinas. En móvil o con texto grande pasa a una columna.",
     ),
     GuideStep(
       "appearance",

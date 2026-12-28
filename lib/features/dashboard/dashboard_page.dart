@@ -1,3 +1,5 @@
+import 'home_quick_actions.dart';
+import '../settings/quick_actions_settings_page.dart';
 import '../../widgets/responsive_app_bar.dart';
 import '../statistics/briefs/home_highlight.dart';
 import '../statistics/briefs/financial_brief.dart';
@@ -458,6 +460,15 @@ class _DashboardPageState extends State<DashboardPage> {
                           current != null &&
                           presented != null)
                         PersonalHome(
+                          quickActions: (prefs) => GuideAnchor(
+                            id: 'quick_actions',
+                            child: HomeQuickActions(
+                              preferences: prefs,
+                              onOpen: pushPage,
+                              onCustomize: () =>
+                                  pushPage(const QuickActionsSettingsPage()),
+                            ),
+                          ),
                           refreshToken: current.loadedAt,
                           sections: {
                             for (final kind in [

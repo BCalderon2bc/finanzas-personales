@@ -1,3 +1,4 @@
+import '../settings/quick_actions_settings_page.dart';
 import '../onboarding/initial_setup_page.dart';
 import '../attachments/attachments_page.dart';
 import '../settings/username_login_page.dart';
@@ -33,6 +34,7 @@ import '../settings/settings_page.dart';
 import 'interactive_guide.dart';
 
 bool hasGuideDestination(String topic) => const {
+  'quick_actions',
   'initial_setup',
   'attachments',
   'username_login',
@@ -75,6 +77,7 @@ bool hasGuideDestination(String topic) => const {
 }.contains(topic);
 Future<void> openGuideDestination(BuildContext context, String topic) async {
   final Widget page = switch (topic) {
+    'quick_actions' => const QuickActionsSettingsPage(),
     'initial_setup' => const InitialSetupPage(),
     'attachments' => const AttachmentsPage(),
     'username_login' => const UsernameLoginPage(),

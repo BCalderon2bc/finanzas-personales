@@ -6,9 +6,11 @@ class PersonalHome extends StatefulWidget {
     super.key,
     required this.sections,
     required this.refreshToken,
+    this.quickActions,
   });
   final Map<String, Widget Function()> sections;
   final Object refreshToken;
+  final Widget Function(Map<String, dynamic>)? quickActions;
   @override
   State<PersonalHome> createState() => _PersonalHomeState();
 }
@@ -84,11 +86,14 @@ class _PersonalHomeState extends State<PersonalHome>
         for (final id in orderedHome(prefs['dashboard_order']))
           if (!loading &&
               !hidden.contains(id) &&
-              widget.sections.containsKey(id))
+              (widget.sections.containsKey(id) ||
+                  id == 'quick_actions' && widget.quickActions != null))
             Padding(
               key: ValueKey(id),
               padding: const EdgeInsets.only(top: 16),
-              child: widget.sections[id]!(),
+              child: id == 'quick_actions' && widget.quickActions != null
+                  ? widget.quickActions!(prefs)
+                  : widget.sections[id]!(),
             ),
         if (hidden.length == homeSections.length)
           const Padding(

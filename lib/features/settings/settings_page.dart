@@ -1,3 +1,4 @@
+import 'quick_actions_settings_page.dart';
 import '../onboarding/initial_setup_page.dart';
 import '../attachments/attachments_page.dart';
 import 'username_login_page.dart';
@@ -7,7 +8,6 @@ import '../tools/import_page.dart';
 import '../tools/queue_page.dart';
 import '../reliability/audit_page.dart';
 import '../../widgets/responsive_app_bar.dart';
-import '../../widgets/page_intro.dart';
 import '../../widgets/app_motion.dart';
 import 'cash_denominations_page.dart';
 import '../reliability/menu_preferences_page.dart';
@@ -159,43 +159,56 @@ class _SettingsPageState extends State<SettingsPage> {
   ) => AppReveal(
     child: Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(icon, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: Theme.of(context).textTheme.titleLarge,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            color: Theme.of(
+              context,
+            ).colorScheme.primary.withValues(alpha: .035),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  icon,
+                  size: 22,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.35,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            for (var i = 0; i < buttons.length; i++) ...[
-              if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
-              buttons[i],
-            ],
+          ),
+          for (var i = 0; i < buttons.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+            buttons[i],
           ],
-        ),
+        ],
       ),
     ),
   );
@@ -208,199 +221,220 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const GuideAnchor(id: 'title', child: Text('Configuración')),
         actions: const [AppHelpButton(topic: 'settings')],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              const PageIntro(
-                icon: Icons.tune_rounded,
-                title: 'Tu app, a tu manera',
-                description:
-                    'Personaliza tu espacio y encuentra cada ajuste por sección.',
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1280),
+            child: ListView(
+              padding: EdgeInsets.all(
+                MediaQuery.sizeOf(context).width < 600 ? 12 : 24,
               ),
-              LayoutBuilder(
-                builder: (ctx, box) {
-                  final columns =
-                      box.maxWidth >= 850 &&
-                          MediaQuery.textScalerOf(ctx).scale(16) <= 22
-                      ? 2
-                      : 1;
-                  final width = (box.maxWidth - 20 * (columns - 1)) / columns;
-                  final groups = [
-                    settingsGroup(
-                      'Primeros pasos',
-                      'Empieza con saldos correctos, sin duplicar movimientos',
-                      Icons.flag_outlined,
-                      [
-                        settingsButton(
+              children: [
+                LayoutBuilder(
+                  builder: (ctx, box) {
+                    final textScale =
+                        MediaQuery.textScalerOf(ctx).scale(16) / 16;
+                    final twoColumns =
+                        box.maxWidth >= 880 && box.maxWidth >= 850 * textScale;
+                    final groups = [
+                      Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: settingsButton(
                           'initial_setup',
                           'Configuración inicial guiada',
-                          'Cuentas, tarjetas y deudas paso a paso',
-                          Icons.playlist_add_check_circle_outlined,
+                          'Empieza paso a paso o retoma tu revisión',
+                          Icons.flag_outlined,
                           const InitialSetupPage(),
                         ),
+                      ),
+                      settingsGroup(
+                        'Personalización',
+                        'Cómo se ve y qué opciones aparecen',
+                        Icons.tune,
+                        [
+                          settingsButton(
+                            'appearance',
+                            'Apariencia',
+                            'Colores, fuente y animaciones',
+                            Icons.palette_outlined,
+                            const AppearancePage(),
+                          ),
+                          settingsButton(
+                            'personal_home',
+                            'Personalizar Inicio',
+                            'Secciones, orden y recordatorios',
+                            Icons.dashboard_customize_outlined,
+                            const PersonalPreferencesPage(),
+                          ),
+                          settingsButton(
+                            'quick_actions',
+                            'Accesos rápidos',
+                            'Elige los botones de Inicio y su orden',
+                            Icons.apps_rounded,
+                            const QuickActionsSettingsPage(),
+                          ),
+                          settingsButton(
+                            'menu',
+                            'Personalizar menú',
+                            'Muestra solo las opciones que utilizas',
+                            Icons.menu_open_rounded,
+                            const MenuPreferencesPage(),
+                          ),
+                        ],
+                      ),
+                      settingsGroup(
+                        'Finanzas',
+                        'Monedas y efectivo',
+                        Icons.account_balance_wallet_outlined,
+                        [
+                          settingsButton(
+                            'rate',
+                            'Tasa de cambio',
+                            'Tasa general en córdobas por dólar',
+                            Icons.currency_exchange,
+                            const SettingsPage(financeOnly: true),
+                          ),
+                          settingsButton(
+                            'denominations',
+                            'Denominaciones de efectivo',
+                            'Agrega o edita billetes y monedas',
+                            Icons.payments_outlined,
+                            const CashDenominationsPage(),
+                          ),
+                        ],
+                      ),
+                      settingsGroup(
+                        'Organización y mantenimiento',
+                        'Categorías, automatización y control de datos',
+                        Icons.build_circle_outlined,
+                        [
+                          settingsButton(
+                            'categories',
+                            'Categorías',
+                            'Crea, edita o desactiva categorías',
+                            Icons.category_outlined,
+                            const CategoriesPage(),
+                          ),
+                          settingsButton(
+                            'rules',
+                            'Reglas de categoría',
+                            'Organiza la clasificación automática',
+                            Icons.rule,
+                            const ToolCollectionPage(kind: 'rule'),
+                          ),
+                          settingsButton(
+                            'import',
+                            'Importar archivo',
+                            'Revisa e importa movimientos',
+                            Icons.file_upload_outlined,
+                            const BankImportPage(),
+                          ),
+                          settingsButton(
+                            'pending',
+                            'Pendientes de sincronizar',
+                            'Revisa registros guardados en este dispositivo',
+                            Icons.sync_outlined,
+                            const PendingQueuePage(),
+                          ),
+                          settingsButton(
+                            'audit',
+                            'Historial de cambios',
+                            'Consulta quién cambió tus registros',
+                            Icons.history_outlined,
+                            const FinancialAuditPage(),
+                          ),
+                        ],
+                      ),
+                      settingsGroup(
+                        'Avisos y datos',
+                        'Notificaciones y copias de seguridad',
+                        Icons.notifications_outlined,
+                        [
+                          settingsButton(
+                            'notifications',
+                            'Notificaciones',
+                            'Resumen diario, horario y privacidad',
+                            Icons.notifications_outlined,
+                            const WebPushSettingsPage(),
+                          ),
+                          settingsButton(
+                            'attachments',
+                            'Adjuntos',
+                            'Consulta archivos, tamaños y elimina los que no necesitas',
+                            Icons.folder_open_outlined,
+                            const AttachmentsPage(),
+                          ),
+                          settingsButton(
+                            'backup',
+                            'Respaldar y restaurar',
+                            'Exporta o recupera tus datos',
+                            Icons.backup_outlined,
+                            const FinanceBackupPage(),
+                          ),
+                        ],
+                      ),
+                      settingsGroup(
+                        'Cuenta y ayuda',
+                        'Tu acceso y las instrucciones de uso',
+                        Icons.person_outline,
+                        [
+                          settingsButton(
+                            'username_login',
+                            'Acceso con nombre de usuario',
+                            'Define un usuario como alternativa al correo',
+                            Icons.alternate_email,
+                            const UsernameLoginPage(),
+                          ),
+                          settingsButton(
+                            'profile',
+                            'Perfil',
+                            'Nombre, correo y contraseña',
+                            Icons.person_outline,
+                            const SettingsPage(profileOnly: true),
+                          ),
+                          settingsButton(
+                            'manual',
+                            'Manual y ayuda',
+                            'Busca cómo usar cada función',
+                            Icons.menu_book_outlined,
+                            const AppManualPage(),
+                          ),
+                        ],
+                      ),
+                    ];
+                    Widget stack(List<int> indices) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < indices.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 16),
+                          groups[indices[i]],
+                        ],
                       ],
-                    ),
-                    settingsGroup(
-                      'Personalización',
-                      'Cómo se ve y qué opciones aparecen',
-                      Icons.tune,
-                      [
-                        settingsButton(
-                          'appearance',
-                          'Apariencia',
-                          'Colores, fuente y animaciones',
-                          Icons.palette_outlined,
-                          const AppearancePage(),
-                        ),
-                        settingsButton(
-                          'personal_home',
-                          'Personalizar Inicio',
-                          'Secciones, orden y recordatorios',
-                          Icons.dashboard_customize_outlined,
-                          const PersonalPreferencesPage(),
-                        ),
-                        settingsButton(
-                          'menu',
-                          'Personalizar menú',
-                          'Muestra solo las opciones que utilizas',
-                          Icons.menu_open_rounded,
-                          const MenuPreferencesPage(),
-                        ),
+                    );
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        groups.first,
+                        const SizedBox(height: 16),
+                        if (twoColumns)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: stack([1, 2, 5])),
+                              const SizedBox(width: 16),
+                              Expanded(child: stack([3, 4])),
+                            ],
+                          )
+                        else
+                          stack([1, 2, 3, 4, 5]),
                       ],
-                    ),
-                    settingsGroup(
-                      'Finanzas',
-                      'Monedas y efectivo',
-                      Icons.account_balance_wallet_outlined,
-                      [
-                        settingsButton(
-                          'rate',
-                          'Tasa de cambio',
-                          'Tasa general en córdobas por dólar',
-                          Icons.currency_exchange,
-                          const SettingsPage(financeOnly: true),
-                        ),
-                        settingsButton(
-                          'denominations',
-                          'Denominaciones de efectivo',
-                          'Agrega o edita billetes y monedas',
-                          Icons.payments_outlined,
-                          const CashDenominationsPage(),
-                        ),
-                      ],
-                    ),
-                    settingsGroup(
-                      'Organización y mantenimiento',
-                      'Categorías, automatización y control de datos',
-                      Icons.build_circle_outlined,
-                      [
-                        settingsButton(
-                          'categories',
-                          'Categorías',
-                          'Crea, edita o desactiva categorías',
-                          Icons.category_outlined,
-                          const CategoriesPage(),
-                        ),
-                        settingsButton(
-                          'rules',
-                          'Reglas de categoría',
-                          'Organiza la clasificación automática',
-                          Icons.rule,
-                          const ToolCollectionPage(kind: 'rule'),
-                        ),
-                        settingsButton(
-                          'import',
-                          'Importar archivo',
-                          'Revisa e importa movimientos',
-                          Icons.file_upload_outlined,
-                          const BankImportPage(),
-                        ),
-                        settingsButton(
-                          'pending',
-                          'Pendientes de sincronizar',
-                          'Revisa registros guardados en este dispositivo',
-                          Icons.sync_outlined,
-                          const PendingQueuePage(),
-                        ),
-                        settingsButton(
-                          'audit',
-                          'Historial de cambios',
-                          'Consulta quién cambió tus registros',
-                          Icons.history_outlined,
-                          const FinancialAuditPage(),
-                        ),
-                      ],
-                    ),
-                    settingsGroup(
-                      'Avisos y datos',
-                      'Notificaciones y copias de seguridad',
-                      Icons.notifications_outlined,
-                      [
-                        settingsButton(
-                          'notifications',
-                          'Notificaciones',
-                          'Resumen diario, horario y privacidad',
-                          Icons.notifications_outlined,
-                          const WebPushSettingsPage(),
-                        ),
-                        settingsButton(
-                          'attachments',
-                          'Adjuntos',
-                          'Consulta archivos, tamaños y elimina los que no necesitas',
-                          Icons.folder_open_outlined,
-                          const AttachmentsPage(),
-                        ),
-                        settingsButton(
-                          'backup',
-                          'Respaldar y restaurar',
-                          'Exporta o recupera tus datos',
-                          Icons.backup_outlined,
-                          const FinanceBackupPage(),
-                        ),
-                      ],
-                    ),
-                    settingsGroup(
-                      'Cuenta y ayuda',
-                      'Tu acceso y las instrucciones de uso',
-                      Icons.person_outline,
-                      [
-                        settingsButton(
-                          'username_login',
-                          'Acceso con nombre de usuario',
-                          'Define un usuario como alternativa al correo',
-                          Icons.alternate_email,
-                          const UsernameLoginPage(),
-                        ),
-                        settingsButton(
-                          'profile',
-                          'Perfil',
-                          'Nombre, correo y contraseña',
-                          Icons.person_outline,
-                          const SettingsPage(profileOnly: true),
-                        ),
-                        settingsButton(
-                          'manual',
-                          'Manual y ayuda',
-                          'Busca cómo usar cada función',
-                          Icons.menu_book_outlined,
-                          const AppManualPage(),
-                        ),
-                      ],
-                    ),
-                  ];
-                  return Wrap(
-                    spacing: 20,
-                    runSpacing: 20,
-                    children: [
-                      for (final g in groups) SizedBox(width: width, child: g),
-                    ],
-                  );
-                },
-              ),
-            ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -416,11 +450,40 @@ class _SettingsPageState extends State<SettingsPage> {
   ) => GuideAnchor(
     id: id,
     child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      minTileHeight: 76,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      horizontalTitleGap: 12,
+      minLeadingWidth: 36,
+      leading: Container(
+        width: 36,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: .07),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          icon,
+          size: 21,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          height: 1.3,
+        ),
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Text(
+          subtitle,
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded, size: 20),
       onTap: () => openSetting(page),
     ),
   );

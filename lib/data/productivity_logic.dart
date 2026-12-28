@@ -1,4 +1,5 @@
 const homeSections = <String, String>{
+  'quick_actions': 'Accesos rápidos',
   'metrics': 'Resumen general',
   'financial_status': 'Así van tus finanzas',
   'health': 'Gráficas de categorías y gasto por tarjeta',
@@ -31,6 +32,7 @@ const reminderKinds = <String, String>{
 List<String> orderedHome(dynamic saved) {
   final result = <String>[];
   final previous = saved is List ? saved.map((e) => '$e').toList() : <String>[];
+  if (!previous.contains('quick_actions')) previous.insert(0, 'quick_actions');
   // La antigua sección health incluía el resumen: conservar su ubicación al separarlo.
   if (!previous.contains('financial_status') && previous.contains('health')) {
     previous.insert(previous.indexOf('health'), 'financial_status');

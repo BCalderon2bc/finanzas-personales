@@ -34,13 +34,35 @@ bool matchesHelp(HelpArticle article, String query) {
 }
 
 const helpArticles = <String, HelpArticle>{
+  'quick_actions': HelpArticle(
+    'Accesos rápidos',
+    'Elige los botones que quieres tener a mano en la pantalla principal.',
+    [
+      HelpSection(
+        'Agregar o quitar',
+        'Abre Configuración → Personalización → Accesos rápidos. Marca las opciones que quieres mostrar y desmarca las que no utilizas. Mostrar todos, Ocultar todos y Restaurar iniciales cambian esta selección; pulsa Guardar accesos para confirmarla. Ocultar no elimina datos ni cambia permisos.',
+      ),
+      HelpSection(
+        'Orden de cada botón',
+        'Arrastra cada fila por su asa o elige Posición en su lista. El orden se aplica a los accesos visibles. Los ocultos conservan su posición para cuando vuelvas a activarlos.',
+      ),
+      HelpSection(
+        'Posición del bloque',
+        'En Personalizar Inicio mueve Accesos rápidos al lugar deseado y guarda. También puedes ocultar el bloque completo sin perder la selección de botones. Si todos sus accesos están ocultos, no muestra un bloque vacío.',
+      ),
+      HelpSection(
+        'Guardado y uso',
+        'Las preferencias se guardan por usuario en Supabase y se recuperan en otros dispositivos al cargar Inicio. Cada botón abre su módulo; al regresar se actualiza la pantalla principal. Incluye cuentas, movimientos, presupuestos, deudas, tarjetas, reportes y categorías; puedes añadir otros accesos del catálogo.',
+      ),
+    ],
+  ),
   'initial_setup': HelpArticle(
     'Configuración inicial guiada',
     'Registra o revisa tu punto de partida sin convertir saldos iniciales en ingresos ni duplicar compras o pagos.',
     [
       HelpSection(
         'Dónde y cómo continuar',
-        'Abre Configuración → Primeros pasos → Configuración inicial guiada. El recorrido tiene cinco pasos: fecha de referencia, cuentas, tarjetas, préstamos y revisión. El avance se guarda por usuario en este dispositivo. Abrir un módulo no marca el paso: confirma cuando hayas revisado o si no necesitas registrarlo.',
+        'Abre Configuración → Configuración inicial guiada. El recorrido tiene cinco pasos: fecha de referencia, cuentas, tarjetas, préstamos y revisión. El avance se guarda por usuario en este dispositivo. Abrir un módulo no marca el paso: confirma cuando hayas revisado o si no necesitas registrarlo.',
       ),
       HelpSection(
         'Cuentas y efectivo',
@@ -666,11 +688,15 @@ const helpArticles = <String, HelpArticle>{
   ),
   "settings": HelpArticle(
     "Configuración",
-    "Ajustes agrupados en Personalización, Finanzas, Avisos y datos, y Cuenta y ayuda.",
+    "Acceso inicial compacto y ajustes por secciones. En PC se apilan en dos columnas independientes; en móvil, en una columna. Incluye Personalización, Finanzas, Organización y mantenimiento, Avisos y datos, y Cuenta y ayuda.",
     [
       HelpSection(
+        'Accesos rápidos',
+        'En Personalización → Accesos rápidos activa o quita botones y cambia el orden de cada uno. La posición del bloque completo se cambia en Personalizar Inicio. Guarda los cambios en ambas pantallas.',
+      ),
+      HelpSection(
         'Primeros pasos',
-        'Configuración inicial guiada te lleva por cuentas, tarjetas y deudas usando los formularios existentes. Puedes retomarla sin volver a registrar los datos que ya tienes.',
+        'El acceso superior Configuración inicial guiada te lleva por cuentas, tarjetas y deudas usando los formularios existentes. Puedes retomarla sin volver a registrar los datos que ya tienes.',
       ),
       HelpSection(
         'Adjuntos',
