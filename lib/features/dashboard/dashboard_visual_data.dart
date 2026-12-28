@@ -166,10 +166,15 @@ List<Map<String, dynamic>> weeklyAccountRows(
       if (!linked.contains('${tx['id']}') && tx['source'] != 'debt_payment')
         {
           ...tx,
-          if (tx['source'] == 'receivable_loan' &&
-              tx['transaction_type'] == 'deposit' &&
-              '${tx['id']}'.startsWith('receivable:payment:'))
+          '_original_transaction_type': tx['transaction_type'],
+          if (['income', 'deposit'].contains(tx['transaction_type']))
             'transaction_type': 'income',
+          if ([
+            'expense',
+            'withdrawal',
+            'card_payment',
+          ].contains(tx['transaction_type']))
+            'transaction_type': 'expense',
         },
     for (final p in live)
       {

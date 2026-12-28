@@ -1,3 +1,4 @@
+import 'app_motion.dart';
 import '../core/app_theme.dart' show appMuted, primaryColor;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -259,11 +260,16 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
     final target = (start + direction * itemExtent)
         .clamp(0.0, controller.position.maxScrollExtent)
         .toDouble();
-    controller.animateTo(
-      target,
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-    );
+    final duration = appMotionDuration(context, milliseconds: 220);
+    if (duration == Duration.zero) {
+      controller.jumpTo(target);
+    } else {
+      controller.animateTo(
+        target,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   @override
@@ -347,9 +353,14 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
                       key: ValueKey('measure-${entry.value['id']}'),
                       id: '${entry.value['id']}',
                       measurements: measurements,
-                      child: widget.itemBuilder(
-                        entry.value,
-                        '${entry.value['id']}' == widget.selectedId,
+                      child: AppInteractiveSurface(
+                        enabled:
+                            '${entry.value['id']}' == widget.selectedId &&
+                            widget.onSelected != null,
+                        child: widget.itemBuilder(
+                          entry.value,
+                          '${entry.value['id']}' == widget.selectedId,
+                        ),
                       ),
                     ),
                   ),

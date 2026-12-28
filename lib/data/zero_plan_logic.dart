@@ -37,7 +37,9 @@ class ZeroPlanData {
       allocations,
       transactions;
   List<Map<String, dynamic>> forPlan(String id) =>
-      installments.where((i) => i['plan_id'] == id).toList()
+      installments
+          .where((i) => i['plan_id'] == id && i['is_archived'] != true)
+          .toList()
         ..sort((a, b) => (a['number'] as num).compareTo(b['number'] as num));
   Map<String, dynamic>? payment(dynamic id) =>
       transactions.where((t) => t['id'] == id).firstOrNull;
@@ -62,6 +64,33 @@ class ZeroPlanData {
       statements.any(
         (s) => s['id'] == installment['statement_id'] && s['is_voided'] != true,
       );
+
+  /// Una cuota incluida en un corte sigue representada allí al archivarlo.
+  /// Solo anular o quitar su vínculo la devuelve a la revisión de cuotas.
+  List<Map<String, dynamic>> agendaInstallments(
+    Iterable<Map<String, dynamic>> statements, {
+    required DateTime today,
+  }) {
+    final end = DateTime(today.year, today.month, today.day + 8);
+    final livePlans = {
+      for (final p in plans.where((p) => p['is_voided'] != true)) '${p['id']}',
+    };
+    final result = installments
+        .where(
+          (i) =>
+              i['is_archived'] != true &&
+              livePlans.contains('${i['plan_id']}') &&
+              remaining(i) > 0 &&
+              DateTime.parse('${i['due_date']}').isBefore(end) &&
+              !includedInCut(i, statements),
+        )
+        .toList();
+    result.sort((a, b) {
+      final date = '${a['due_date']}'.compareTo('${b['due_date']}');
+      return date != 0 ? date : '${a['id']}'.compareTo('${b['id']}');
+    });
+    return result;
+  }
 
   int pendingOutsideCuts(
     String id,

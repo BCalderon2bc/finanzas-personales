@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/adaptive_layout.dart';
 import '../help/app_help.dart';
@@ -176,7 +177,8 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
       topic: 'people',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: responsiveAppBar(
+          context,
           title: GuideAnchor(
             id: 'title',
             child: const Text('Cuentas con personas'),
@@ -353,9 +355,9 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                               minColumnWidth: 320,
                               children: visible.map((a) {
                                 final b = balance(a);
-                                final color = b > 0
+                                final color = balanceDisplayUnits(b) > 0
                                     ? Theme.of(context).colorScheme.error
-                                    : b < 0
+                                    : balanceDisplayUnits(b) < 0
                                     ? const Color(0xFF397455)
                                     : Theme.of(context).colorScheme.primary;
                                 final name = accountName(a);

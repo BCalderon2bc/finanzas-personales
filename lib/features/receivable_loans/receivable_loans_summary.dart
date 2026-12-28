@@ -1,3 +1,5 @@
+import '../../widgets/total_details.dart';
+import '../../utils/total_parts.dart';
 import '../../widgets/adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import '../../data/exchange_rate.dart';
@@ -22,6 +24,7 @@ class ReceivableLoansSummary extends StatelessWidget {
     int present(int amount, dynamic from) => consolidated
         ? exchangeRate!.convert(amount, from.toString(), currency)
         : amount;
+    final parts = <TotalPart>[];
     var pending = 0, overdue = 0, count = 0, interests = 0;
     final active = loans
         .where(
@@ -33,6 +36,12 @@ class ReceivableLoansSummary extends StatelessWidget {
     final ids = active.map((l) => l['id'].toString()).toSet();
     for (final loan in active) {
       final amount = receivablePending(loan, payments);
+      parts.add((
+        label:
+            '${loan['borrower_name']} · Capital prestado ${receivableMoney(moneyCents(loan['principal_amount']), '${loan['currency']}')} − capital recuperado ${receivableMoney(receivablePrincipalPaid('${loan['id']}', payments, loanCurrency: '${loan['currency']}'), '${loan['currency']}')}',
+        cents: amount,
+        currency: '${loan['currency']}',
+      ));
       pending += present(amount, loan['currency']);
       if (amount > 0) {
         count++;
@@ -85,6 +94,19 @@ class ReceivableLoansSummary extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
             ),
           ],
+          TextButton.icon(
+            onPressed: () => showTotalDetails(
+              context,
+              title: '¿Cómo se calcula lo que te deben?',
+              scope:
+                  'Capital prestado menos capital aplicado en cobros vigentes. Los intereses cobrados se muestran aparte. ${consolidated ? 'El total se convierte a la tasa general; el detalle conserva su moneda original.' : 'Sin conversión de moneda.'}',
+              total: pending,
+              currency: currency,
+              parts: parts,
+            ),
+            icon: const Icon(Icons.info_outline),
+            label: const Text('Ver cálculo'),
+          ),
           if (interests != 0) ...[
             const SizedBox(height: 4),
             Text(

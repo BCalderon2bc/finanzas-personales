@@ -1,3 +1,5 @@
+import '../help/app_help.dart' show GuideAnchor;
+import 'card_tools_page.dart';
 import '../../core/app_theme.dart' show appBorder, appMuted, primaryColor;
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
@@ -8,6 +10,7 @@ import '../../widgets/adaptive_layout.dart';
 import '../../widgets/bank_brand.dart';
 import 'credit_card_face.dart';
 import 'credit_card_balances.dart';
+import 'credit_card_summary_dialog.dart';
 
 class CreditCardDetails extends StatefulWidget {
   const CreditCardDetails({
@@ -15,6 +18,8 @@ class CreditCardDetails extends StatefulWidget {
     required this.card,
     required this.balances,
     required this.usedLimit,
+    required this.summaryMovements,
+    this.onToolsChanged,
     this.onEdit,
     this.onToggle,
     this.onHistory,
@@ -26,7 +31,9 @@ class CreditCardDetails extends StatefulWidget {
   final Map<String, dynamic> card;
   final Map<String, int?> balances;
   final int? usedLimit;
-  final VoidCallback? onEdit,
+  final List<Map<String, dynamic>> summaryMovements;
+  final VoidCallback? onToolsChanged,
+      onEdit,
       onToggle,
       onHistory,
       onMovement,
@@ -78,12 +85,13 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
     final limit = moneyCents(card['credit_limit']);
     final used = widget.usedLimit;
     final available = cardAvailable(card, used);
-    final rate = card['limit_exchange_rate'];
-    final exceeded = used != null && used > limit;
+    final exceeded = used != null && balanceDisplayUnits(used - limit) > 0;
     final color = exceeded ? Theme.of(context).colorScheme.error : blue;
     Widget balanceBox(String currency) {
       final amount = balances[currency];
-      final credit = amount != null && amount < 0;
+      final credit = amount != null && balanceDisplayUnits(amount) < 0;
+      final tiny =
+          amount != null && amount != 0 && balanceDisplayUnits(amount) == 0;
       final accent = credit ? green : blue;
       return Container(
         padding: const EdgeInsets.all(12),
@@ -104,7 +112,11 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
             ),
             const SizedBox(height: 8),
             Text(
-              credit ? 'Saldo a favor' : 'Deuda registrada',
+              tiny
+                  ? 'Saldo inferior a un centavo'
+                  : credit
+                  ? 'Saldo a favor'
+                  : 'Deuda registrada',
               style: TextStyle(color: muted, fontSize: 14),
             ),
             const SizedBox(height: 8),
@@ -195,6 +207,38 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
               ],
             ),
             if (!compact) ...[const SizedBox(height: 16), bankStatus],
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: () => showCreditCardSummaryDialog(
+                  context,
+                  card,
+                  widget.summaryMovements,
+                ),
+                icon: const Icon(Icons.insights_outlined),
+                label: const Text('Resumen de la tarjeta'),
+              ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: GuideAnchor(
+                id: 'review_tools',
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => CardToolsPage(card: card),
+                      ),
+                    );
+                    if (mounted) widget.onToolsChanged?.call();
+                  },
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: const Text('Revisar y organizar'),
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, box) => box.maxWidth < 560
@@ -301,7 +345,7 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                       children: [
                         for (final additional in cards)
                           ListTile(
-                            dense: true,
+                            dense: false,
                             visualDensity: VisualDensity.compact,
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.credit_card_outlined),

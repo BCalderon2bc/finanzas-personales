@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 
@@ -21,8 +20,7 @@ class CreditCardFormDialog extends StatefulWidget {
   final List<Map<String, dynamic>> institutions;
 
   @override
-  State<CreditCardFormDialog> createState() =>
-      _CreditCardFormDialogState();
+  State<CreditCardFormDialog> createState() => _CreditCardFormDialogState();
 }
 
 class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
@@ -41,6 +39,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
 
   final annualRateNio = TextEditingController();
   final annualRateUsd = TextEditingController();
+  final annualFee = TextEditingController(text: '0');
 
   String currency = 'USD';
   String bankId = '';
@@ -137,9 +136,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
     bankId = c['institution_id']?.toString() ?? '';
 
     if (bankId.isNotEmpty &&
-        !widget.institutions.any(
-              (b) => b['id'].toString() == bankId,
-        )) {
+        !widget.institutions.any((b) => b['id'].toString() == bankId)) {
       bankId = '';
     }
 
@@ -167,6 +164,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
         : 'USD';
 
     limit.text = '${c['credit_limit'] ?? 0}';
+    annualFee.text = '${c['annual_fee'] ?? 0}';
 
     nio.text = (cardOpening(c, 'NIO') / moneyScale).toStringAsFixed(6);
     usd.text = (cardOpening(c, 'USD') / moneyScale).toStringAsFixed(6);
@@ -201,6 +199,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
       payment,
       annualRateNio,
       annualRateUsd,
+      annualFee,
     ]) {
       controller.dispose();
     }
@@ -210,13 +209,11 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
 
   Map<String, dynamic> get preview {
     final banks = widget.institutions.where(
-          (b) => b['id'].toString() == bankId,
+      (b) => b['id'].toString() == bankId,
     );
 
     return {
-      'name': name.text.trim().isEmpty
-          ? 'Mi tarjeta'
-          : name.text.trim(),
+      'name': name.text.trim().isEmpty ? 'Mi tarjeta' : name.text.trim(),
       'card_reference': reference.text.trim(),
       'network': network,
       'card_tier': tier,
@@ -248,42 +245,31 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
     });
   }
 
-  String? validateAmount(
-      String? value, {
-        bool allowNegative = false,
-      }) {
+  String? validateAmount(String? value, {bool allowNegative = false}) {
     final text = (value ?? '').trim();
 
-    final amount = double.tryParse(
-      text.replaceAll(',', '.'),
-    );
+    final amount = double.tryParse(text.replaceAll(',', '.'));
 
-    if (amount == null ||
-        !amount.isFinite ||
-        (!allowNegative && amount < 0)) {
+    if (amount == null || !amount.isFinite || (!allowNegative && amount < 0)) {
       return 'Introduce un monto válido';
     }
 
     return RegExp(
-      allowNegative
-          ? r'^-?\d+([.,]\d{1,6})?$'
-          : r'^\d+([.,]\d{1,6})?$',
-    ).hasMatch(text)
+          allowNegative ? r'^-?\d+([.,]\d{1,6})?$' : r'^\d+([.,]\d{1,6})?$',
+        ).hasMatch(text)
         ? null
         : 'Usa máximo seis decimales, sin separadores de miles';
   }
 
   double number(TextEditingController controller) {
-    return double.parse(
-      controller.text.trim().replaceAll(',', '.'),
-    );
+    return double.parse(controller.text.trim().replaceAll(',', '.'));
   }
 
   Widget amountField(
-      String label,
-      TextEditingController controller, {
-        bool allowNegative = false,
-      }) {
+    String label,
+    TextEditingController controller, {
+    bool allowNegative = false,
+  }) {
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(labelText: label),
@@ -291,17 +277,11 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
         decimal: true,
         signed: allowNegative,
       ),
-      validator: (value) => validateAmount(
-        value,
-        allowNegative: allowNegative,
-      ),
+      validator: (value) => validateAmount(value, allowNegative: allowNegative),
     );
   }
 
-  Widget dayField(
-      String label,
-      TextEditingController controller,
-      ) {
+  Widget dayField(String label, TextEditingController controller) {
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(labelText: label),
@@ -328,20 +308,13 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           if (description != null) ...[
             const SizedBox(height: 5),
             Text(
               description,
-              style: TextStyle(
-                color: appMuted,
-                fontSize: 13,
-                height: 1.4,
-              ),
+              style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
             ),
           ],
         ],
@@ -364,36 +337,28 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
     final rateNio = readAnnualRate(annualRateNio);
     final rateUsd = readAnnualRate(annualRateUsd);
 
-    Navigator.pop<Map<String, dynamic>>(
-      context,
-      {
-        'name': name.text.trim(),
-        'card_reference': reference.text.trim().isEmpty
-            ? null
-            : reference.text.trim(),
-        'institution_id': bankId.isEmpty ? null : bankId,
-        'network': network.isEmpty ? null : network,
-        'card_tier': tier,
-        'card_product': product,
-        'currency': currency,
-        'credit_limit': number(limit),
-        'opening_balance_nio': number(nio),
-        'opening_balance_usd': number(usd),
-        'opening_balance': currency == 'USD'
-            ? number(usd)
-            : number(nio),
-        'limit_exchange_rate': rate.text.trim().isEmpty
-            ? null
-            : number(rate),
-        'closing_day': int.tryParse(closing.text.trim()),
-        'payment_day': int.tryParse(payment.text.trim()),
-        'annual_interest_rate_nio': rateNio,
-        'annual_interest_rate_usd': rateUsd,
-        'annual_interest_rate': currency == 'USD'
-            ? rateUsd
-            : rateNio,
-      },
-    );
+    Navigator.pop<Map<String, dynamic>>(context, {
+      'name': name.text.trim(),
+      'card_reference': reference.text.trim().isEmpty
+          ? null
+          : reference.text.trim(),
+      'institution_id': bankId.isEmpty ? null : bankId,
+      'network': network.isEmpty ? null : network,
+      'card_tier': tier,
+      'card_product': product,
+      'currency': currency,
+      'credit_limit': number(limit),
+      'opening_balance_nio': number(nio),
+      'opening_balance_usd': number(usd),
+      'opening_balance': currency == 'USD' ? number(usd) : number(nio),
+      'limit_exchange_rate': rate.text.trim().isEmpty ? null : number(rate),
+      'closing_day': int.tryParse(closing.text.trim()),
+      'payment_day': int.tryParse(payment.text.trim()),
+      'annual_fee': number(annualFee),
+      'annual_interest_rate_nio': rateNio,
+      'annual_interest_rate_usd': rateUsd,
+      'annual_interest_rate': currency == 'USD' ? rateUsd : rateNio,
+    });
   }
 
   @override
@@ -451,10 +416,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
           ),
           GuideAnchor(
             id: 'save',
-            child: FilledButton(
-              onPressed: save,
-              child: const Text('Guardar'),
-            ),
+            child: FilledButton(onPressed: save, child: const Text('Guardar')),
           ),
         ],
         title: Row(
@@ -474,12 +436,9 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
         content: SizedBox(
           width: dialogWidth,
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: maxContentHeight,
-            ),
+            constraints: BoxConstraints(maxHeight: maxContentHeight),
             child: SingleChildScrollView(
-              keyboardDismissBehavior:
-              ScrollViewKeyboardDismissBehavior.onDrag,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Form(
                 key: formKey,
                 child: Column(
@@ -500,7 +459,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                     sectionTitle(
                       'Identidad de la tarjeta',
                       description:
-                      'Selecciona el banco y las características de tu tarjeta.',
+                          'Selecciona el banco y las características de tu tarjeta.',
                     ),
 
                     DropdownButtonFormField<String>(
@@ -515,7 +474,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                           child: Text('Sin banco asignado'),
                         ),
                         ...widget.institutions.map(
-                              (b) => DropdownMenuItem<String>(
+                          (b) => DropdownMenuItem<String>(
                             value: b['id'].toString(),
                             child: Text(
                               b['name'].toString(),
@@ -551,24 +510,22 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                           key: ValueKey('network-$network'),
                           initialValue: network,
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Marca',
-                          ),
+                          decoration: const InputDecoration(labelText: 'Marca'),
                           items: networks.entries
                               .map(
                                 (e) => DropdownMenuItem<String>(
-                              value: e.key,
-                              child: Text(e.value),
-                            ),
-                          )
+                                  value: e.key,
+                                  child: Text(e.value),
+                                ),
+                              )
                               .toList(),
                           onChanged: product != 'standard'
                               ? null
                               : (v) {
-                            if (v != null) {
-                              setState(() => network = v);
-                            }
-                          },
+                                  if (v != null) {
+                                    setState(() => network = v);
+                                  }
+                                },
                         ),
                         DropdownButtonFormField<String>(
                           key: ValueKey('tier-$tier'),
@@ -580,18 +537,18 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                           items: cardTierLabels.entries
                               .map(
                                 (e) => DropdownMenuItem<String>(
-                              value: e.key,
-                              child: Text(e.value),
-                            ),
-                          )
+                                  value: e.key,
+                                  child: Text(e.value),
+                                ),
+                              )
                               .toList(),
                           onChanged: product != 'standard'
                               ? null
                               : (v) {
-                            if (v != null) {
-                              setState(() => tier = v);
-                            }
-                          },
+                                  if (v != null) {
+                                    setState(() => tier = v);
+                                  }
+                                },
                         ),
                       ],
                     ),
@@ -609,16 +566,14 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                             decoration: const InputDecoration(
                               labelText: 'Nombre',
                             ),
-                            validator: (v) =>
-                            (v ?? '').trim().isEmpty
+                            validator: (v) => (v ?? '').trim().isEmpty
                                 ? 'Escribe un nombre'
                                 : null,
                           ),
                         ),
                         TextFormField(
                           controller: reference,
-                          maxLengthEnforcement:
-                          MaxLengthEnforcement.enforced,
+                          maxLengthEnforcement: MaxLengthEnforcement.enforced,
                           maxLength: 4,
                           keyboardType: TextInputType.number,
                           onChanged: (_) => setState(() {}),
@@ -645,7 +600,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                     sectionTitle(
                       'Límite y moneda',
                       description:
-                      'Las compras y pagos se registran en su moneda. El límite corresponde a toda la tarjeta.',
+                          'Las compras y pagos se registran en su moneda. El límite corresponde a toda la tarjeta.',
                     ),
 
                     GuideAnchor(
@@ -656,7 +611,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                         decoration: const InputDecoration(
                           labelText: 'Moneda del límite compartido',
                           helperText:
-                          'Al cambiarla, ingresa el límite que informa el banco en esa moneda. Tus deudas conservan su moneda e importe.',
+                              'Al cambiarla, ingresa el límite que informa el banco en esa moneda. Tus deudas conservan su moneda e importe.',
                           helperMaxLines: 3,
                         ),
                         items: const [
@@ -680,23 +635,19 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       children: [
                         GuideAnchor(
                           id: 'limit',
-                          child: amountField(
-                            'Límite total ($currency)',
-                            limit,
-                          ),
+                          child: amountField('Límite total ($currency)', limit),
                         ),
                         GuideAnchor(
                           id: 'rate',
                           child: TextFormField(
                             controller: rate,
-                            keyboardType:
-                            const TextInputType.numberWithOptions(
+                            keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
                             decoration: const InputDecoration(
                               labelText: 'Córdobas por \$ 1 (opcional)',
                               helperText:
-                              'Estima el disponible; no convierte tus deudas.',
+                                  'Estima el disponible; no convierte tus deudas.',
                               helperMaxLines: 2,
                             ),
                             validator: (v) {
@@ -711,11 +662,11 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                               );
 
                               return r == null ||
-                                  !r.isFinite ||
-                                  r <= 0 ||
-                                  !RegExp(
-                                    r'^\d+([.,]\d{1,6})?$',
-                                  ).hasMatch(text)
+                                      !r.isFinite ||
+                                      r <= 0 ||
+                                      !RegExp(
+                                        r'^\d+([.,]\d{1,6})?$',
+                                      ).hasMatch(text)
                                   ? 'Introduce una tasa positiva con máximo seis decimales'
                                   : null;
                             },
@@ -730,7 +681,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                     sectionTitle(
                       'Tasas de interés',
                       description:
-                      'Registra la tasa anual correspondiente a cada moneda.',
+                          'Registra la tasa anual correspondiente a cada moneda.',
                     ),
 
                     AdaptiveColumns(
@@ -738,8 +689,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       children: [
                         TextFormField(
                           controller: annualRateNio,
-                          keyboardType:
-                          const TextInputType.numberWithOptions(
+                          keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                           decoration: const InputDecoration(
@@ -750,8 +700,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                         ),
                         TextFormField(
                           controller: annualRateUsd,
-                          keyboardType:
-                          const TextInputType.numberWithOptions(
+                          keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                           decoration: const InputDecoration(
@@ -765,11 +714,20 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
 
                     sectionDivider(),
 
+                    amountField(
+                      'Membresía anual configurada ($currency)',
+                      annualFee,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Es una condición de referencia; no registra un cargo. Cuando el banco la cobre, registra el movimiento correspondiente. Los cambios de límite y condiciones se guardan en Revisar y organizar → Historial.',
+                    ),
+                    sectionDivider(),
                     // Saldos iniciales
                     sectionTitle(
                       'Saldos iniciales',
                       description:
-                      'Ingresa el saldo anterior al historial registrado: positivo si debías o negativo si tenías saldo a favor (ejemplo: -40). Los movimientos existentes se suman a estos importes.',
+                          'Ingresa el saldo anterior al historial registrado: positivo si debías o negativo si tenías saldo a favor (ejemplo: -40). Los movimientos existentes se suman a estos importes.',
                     ),
 
                     AdaptiveColumns(
@@ -797,20 +755,14 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                     sectionTitle(
                       'Ciclo de pago',
                       description:
-                      'Configura las fechas habituales de corte y pago de tu tarjeta.',
+                          'Configura las fechas habituales de corte y pago de tu tarjeta.',
                     ),
 
                     AdaptiveColumns(
                       minColumnWidth: 210,
                       children: [
-                        dayField(
-                          'Día de corte (opcional)',
-                          closing,
-                        ),
-                        dayField(
-                          'Día de pago (opcional)',
-                          payment,
-                        ),
+                        dayField('Día de corte (opcional)', closing),
+                        dayField('Día de pago (opcional)', payment),
                       ],
                     ),
 

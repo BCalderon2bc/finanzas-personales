@@ -224,7 +224,7 @@ class _CurrencyPeriod extends StatelessWidget {
             Text('Saldo al corte · ${cardMoney(progress.balance, currency)}'),
             ExpansionTile(
               initiallyExpanded: false,
-              dense: true,
+              dense: false,
               visualDensity: VisualDensity.compact,
               shape: const Border(),
               collapsedShape: const Border(),

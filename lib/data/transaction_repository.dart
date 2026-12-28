@@ -31,7 +31,7 @@ Future<List<Map<String, dynamic>>> _nativeTransactions(String userId) async {
         .select(
           'id, account_id, destination_account_id, category_id, transaction_type, amount, '
           'currency, expense_kind, transaction_date, description, reference, created_at, '
-          'linked_payments:debt_payments!debt_payments_linked_transaction_id_fkey(id)',
+          'app_transaction_splits(parts),linked_payments:debt_payments!debt_payments_linked_transaction_id_fkey(id)',
         )
         .eq('user_id', userId)
         .eq('linked_payments.is_voided', false)
@@ -40,7 +40,12 @@ Future<List<Map<String, dynamic>>> _nativeTransactions(String userId) async {
         .order('id', ascending: false)
         .range(offset, offset + pageSize - 1);
     final page = List<Map<String, dynamic>>.from(result);
-    rows.addAll(page);
+    rows.addAll(
+      page.map((r) {
+        final split = r['app_transaction_splits'];
+        return {...r, if (split is Map) 'category_splits': split['parts']};
+      }),
+    );
     if (page.length < pageSize) {
       break;
     }

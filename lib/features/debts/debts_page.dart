@@ -1,7 +1,11 @@
-import 'dart:developer';
-
+import '../../widgets/responsive_app_bar.dart';
+import '../../widgets/app_empty_state.dart';
+import '../../widgets/page_intro.dart';
+import '../../widgets/app_motion.dart';
+import '../../data/financial_payment_repository.dart';
+import '../../widgets/payment_recovery.dart';
 import '../../widgets/collapsible_filters.dart';
-import '../../data/transaction_repository.dart';
+import '../../widgets/debt_candidate_picker.dart';
 import '../person_accounts/receipt_draft_field.dart';
 import '../../widgets/adaptive_layout.dart';
 import '../help/app_help.dart';
@@ -215,26 +219,27 @@ class _DebtsPageState extends State<DebtsPage> {
     return list;
   }
 
+  void checkSession(String userId) {
+    if (supabase.auth.currentUser?.id != userId) {
+      throw StateError('La sesión cambió. Abre nuevamente esta pantalla.');
+    }
+  }
+
   Future<void> editDebt(Map<String, dynamic> debt) async {
     if (loading || saving) return;
-
-    final data = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => DebtEditDialog(
-        debt: debt,
-        principalPaidCents: principalPaid[debt['id'].toString()] ?? 0,
-      ),
-    );
-
-    if (data == null || !mounted) return;
-
     final user = supabase.auth.currentUser;
-
-    if (user == null) return;
-
+    if (user == null) {
+      message('Debes iniciar sesión nuevamente.');
+      return;
+    }
     setState(() => saving = true);
-
     try {
+      final data = await showAppMotionDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => DebtEditDialog(debt: debt),
+      );
+      if (data == null || !mounted) return;
+      checkSession(user.id);
       await supabase
           .from('debts')
           .update(data)
@@ -242,46 +247,21 @@ class _DebtsPageState extends State<DebtsPage> {
           .eq('user_id', user.id)
           .select('id')
           .single();
-
+      checkSession(user.id);
       if (!mounted) return;
-
       message('Deuda actualizada.');
-
       await loadData();
     } on PostgrestException catch (e) {
       message('No se pudo actualizar: ${e.message}');
     } catch (e) {
       message('No se pudo actualizar: $e');
     } finally {
-      if (mounted) {
-        setState(() => saving = false);
-      }
+      if (mounted) setState(() => saving = false);
     }
   }
 
   Future<void> addPayment(Map<String, dynamic> debt) async {
     if (loading || saving) return;
-
-    final normalizedStatus = _normalizeStatus(debt['status']);
-
-    if (!['active', 'overdue'].contains(normalizedStatus)) {
-      message('La deuda no admite abonos en su estado actual.');
-      return;
-    }
-
-    final pending =
-        moneyCents(debt['original_amount']) -
-        (principalPaid[debt['id'].toString()] ?? 0);
-
-    if (pending < 0) {
-      message('Revisa los abonos: superan el capital original.');
-      return;
-    }
-
-    if (pending == 0) {
-      message('Esta deuda ya no tiene capital pendiente.');
-      return;
-    }
 
     setState(() => saving = true);
 
@@ -293,20 +273,36 @@ class _DebtsPageState extends State<DebtsPage> {
         return;
       }
 
+      if (await recoverFinancialPayment(context, user.id)) {
+        await loadData();
+        return;
+      }
+      final normalizedStatus = _normalizeStatus(debt['status']);
+
+      if (!['active', 'overdue'].contains(normalizedStatus)) {
+        message('La deuda no admite abonos en su estado actual.');
+        return;
+      }
+
+      final pending =
+          moneyCents(debt['original_amount']) -
+          (principalPaid[debt['id'].toString()] ?? 0);
+
+      if (pending < 0) {
+        message('Revisa los abonos: superan el capital original.');
+        return;
+      }
+
+      if (pending == 0) {
+        message('Esta deuda ya no tiene capital pendiente.');
+        return;
+      }
+
       final rows = await readRows(
         'accounts',
         'id, name, currency, is_active',
         user.id,
       );
-
-      final expenses = (await loadUserTransactions(user.id))
-          .where(
-            (row) =>
-                row['transaction_type'] == 'expense' &&
-                row['source'] == null &&
-                row['currency'] == debt['currency'],
-          )
-          .toList();
 
       final accounts = rows
           .where(
@@ -318,35 +314,34 @@ class _DebtsPageState extends State<DebtsPage> {
 
       if (!mounted) return;
 
-      if (accounts.isEmpty && expenses.isEmpty) {
-        message('Necesitas una cuenta activa en la misma moneda.');
-        return;
-      }
-
-      final data = await showDialog<Map<String, dynamic>>(
+      final data = await showAppMotionDialog<Map<String, dynamic>>(
         context: context,
         builder: (_) => DebtPaymentDialog(
           currency: debt['currency'].toString(),
           remainingCents: pending,
           accounts: accounts,
-          expenses: expenses,
+          pickExpense: () => pickDebtCandidate(
+            context,
+            kind: 'expense',
+            currency: '${debt['currency']}',
+          ),
           installments: installmentData?.payableFor('${debt['id']}') ?? [],
         ),
       );
 
-      // debugger();
-
       if (data == null || !mounted) return;
 
+      checkSession(user.id);
       final installmentId = data['installment_id'];
 
       final receipt = data.remove(receiptDraftKey) as PendingReceipt?;
 
-      final saved = await supabase.rpc(
+      final saved = await confirmFinancialPayment(
+        user.id,
         data['transaction_id'] == null
             ? 'register_debt_payment_breakdown'
             : 'register_debt_payment_from_expense',
-        params: {
+        {
           'p_debt_id': debt['id'],
 
           if (data['transaction_id'] == null)
@@ -367,8 +362,11 @@ class _DebtsPageState extends State<DebtsPage> {
 
           if (installmentId != null) 'p_installment_id': installmentId,
         },
+        label: '${debt['description']} · ${debt['currency']}',
+        hasReceipt: receipt != null,
       );
 
+      checkSession(user.id);
       if (mounted) {
         await attachFinancialReceipt(
           context,
@@ -445,39 +443,19 @@ class _DebtsPageState extends State<DebtsPage> {
         throw Exception('Debes iniciar sesión nuevamente.');
       }
 
-      final debtRows = await readRows(
-        'debts',
-        'id, description, creditor_name, currency, original_amount, status, due_date',
-        user.id,
-      );
+      final values = await Future.wait<Object>([
+        readRows(
+          'debts',
+          'id, description, creditor_name, currency, original_amount, status, due_date',
+          user.id,
+        ),
+        loadDebtWorkspace(user.id),
+      ]);
+      final debtRows = values[0] as List<Map<String, dynamic>>;
+      final schedules = values[1] as DebtInstallmentData;
+      final paid = schedules.principalPaid;
 
-      final paymentRows = await readRows(
-        'debt_payments',
-        'id, debt_id, principal_amount, currency',
-        user.id,
-      );
-
-      final currencies = <String, dynamic>{
-        for (final debt in debtRows) debt['id'].toString(): debt['currency'],
-      };
-
-      final paid = <String, int>{};
-
-      for (final payment in paymentRows) {
-        final id = payment['debt_id'].toString();
-
-        if (!currencies.containsKey(id)) continue;
-
-        if (currencies[id] != payment['currency']) {
-          throw StateError('Hay un abono con moneda diferente a la deuda.');
-        }
-
-        paid[id] = (paid[id] ?? 0) + moneyCents(payment['principal_amount']);
-      }
-
-      final schedules = await loadDebtInstallments(user.id);
-
-      if (supabase.auth.currentUser?.id != user.id) return;
+      checkSession(user.id);
 
       if (!mounted || request != requestId) return;
 
@@ -507,38 +485,31 @@ class _DebtsPageState extends State<DebtsPage> {
   }
 
   Future<void> addDebt() async {
-    // debugger();
     if (loading || saving) return;
-
-    final data = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => const DebtFormDialog(),
-    );
-
-    if (data == null || !mounted) return;
-
     final user = supabase.auth.currentUser;
-
-    if (user == null) return;
-
+    if (user == null) {
+      message('Debes iniciar sesión nuevamente.');
+      return;
+    }
     setState(() => saving = true);
-
     try {
+      final data = await showAppMotionDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => const DebtFormDialog(),
+      );
+      if (data == null || !mounted) return;
+      checkSession(user.id);
       await supabase.from('debts').insert({...data, 'user_id': user.id});
-
+      checkSession(user.id);
       if (!mounted) return;
-
       message('Deuda registrada.');
-
       await loadData();
     } on PostgrestException catch (e) {
       message('No se pudo guardar: ${e.message}');
     } catch (e) {
       message('No se pudo guardar: $e');
     } finally {
-      if (mounted) {
-        setState(() => saving = false);
-      }
+      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -622,12 +593,15 @@ class _DebtsPageState extends State<DebtsPage> {
       topic: 'debts',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: responsiveAppBar(
+          context,
           title: GuideAnchor(
             id: 'title',
             child: const Text('Deudas y préstamos'),
           ),
           actions: [
+            if (supabase.auth.currentUser case final user?)
+              PaymentRecoveryButton(userId: user.id, onChanged: loadData),
             const AppHelpButton(topic: 'debts'),
 
             IconButton(
@@ -697,6 +671,12 @@ class _DebtsPageState extends State<DebtsPage> {
                       compactLayout(context) ? 24 : 100,
                     ),
                     children: [
+                      const PageIntro(
+                        icon: Icons.payments_outlined,
+                        title: 'Avanza con tus deudas',
+                        description:
+                            'Revisa capital pendiente, cuotas y abonos de cada préstamo.',
+                      ),
                       GuideAnchor(
                         id: 'summary',
                         child: DebtsSummary(
@@ -837,11 +817,20 @@ class _DebtsPageState extends State<DebtsPage> {
                       ),
 
                       if (visibleDebts.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text(
-                            'No hay deudas para este filtro.',
-                            textAlign: TextAlign.center,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          child: AppEmptyState(
+                            icon: Icons.payments_outlined,
+                            title: debts.isEmpty
+                                ? 'Aún no hay deudas registradas'
+                                : 'Sin resultados para este filtro',
+                            description: debts.isEmpty
+                                ? 'Registra un préstamo para organizar sus cuotas y ver cómo disminuye el capital pendiente.'
+                                : 'Prueba con otra descripción, acreedor o estado.',
+                            actionLabel: debts.isEmpty
+                                ? 'Registrar deuda'
+                                : null,
+                            onAction: saving ? null : addDebt,
                           ),
                         ),
 

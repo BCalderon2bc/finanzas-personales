@@ -1,10 +1,11 @@
+import '../../data/financial_rules.dart';
+import '../tools/tools_logic.dart' show categoryParts;
 import '../../data/card_spending.dart';
 import '../../data/payment_agenda_labels.dart' show agendaCardLabel;
 import '../../data/expense_report_categories.dart';
 import '../../data/exchange_rate.dart';
 import '../../data/movement_exchange_rate.dart';
 import '../../utils/card_cash_advance.dart';
-import '../../utils/money.dart';
 import 'dashboard_models.dart';
 
 /// Aporte financiero de un registro, separado de su efecto sobre saldos/deuda.
@@ -64,12 +65,11 @@ List<DashboardFinancialFlow> dashboardFinancialFlows(DashboardOverview data) {
     );
   }
 
-  for (final row in data.transactions) {
+  for (final row in data.transactions.expand(categoryParts)) {
     final type = '${row['transaction_type']}'.trim().toLowerCase();
-    final amount = moneyCents(row['amount']);
-    if (['income', 'deposit', 'refund'].contains(type) &&
-        row['source'] != cashAdvanceDepositSource &&
-        amount > 0) {
+    final effect = financialEffect(row, 'account');
+    final amount = effect.income;
+    if (amount > 0) {
       add(
         row,
         'account:${row['id']}',
@@ -84,7 +84,7 @@ List<DashboardFinancialFlow> dashboardFinancialFlows(DashboardOverview data) {
         row,
         'account:${row['id']}',
         'expense',
-        amount,
+        effect.expense,
         row['transaction_date'],
         category: row['category_id']?.toString() ?? 'none',
         account: true,
@@ -96,7 +96,7 @@ List<DashboardFinancialFlow> dashboardFinancialFlows(DashboardOverview data) {
       row,
       'card:${row['id']}',
       'expense',
-      cardSpendingCents(row),
+      financialEffect(row, 'card').expense,
       row['transaction_date'],
       category: expenseReportCategoryKey({
         ...row,
@@ -111,7 +111,7 @@ List<DashboardFinancialFlow> dashboardFinancialFlows(DashboardOverview data) {
       row,
       'debt:${row['id']}',
       'expense',
-      moneyCents(row['interest_amount']) + moneyCents(row['fee_amount']),
+      financialEffect(row, 'debt').expense,
       row['payment_date'],
       category: 'debt_costs',
       label: 'Intereses y cargos de deuda',

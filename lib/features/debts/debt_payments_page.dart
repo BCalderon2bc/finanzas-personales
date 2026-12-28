@@ -1,4 +1,5 @@
-
+import '../../widgets/responsive_app_bar.dart';
+import '../help/app_help.dart';
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/adaptive_layout.dart';
 import '../person_accounts/receipt_history.dart';
@@ -118,10 +119,10 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
         final result = await supabase
             .from('debt_payments')
             .select(
-          'id, principal_amount, interest_amount, fee_amount, '
+              'id, principal_amount, interest_amount, fee_amount, '
               'insurance_amount, currency, payment_date, reference, '
               'linked_transaction_id, is_voided, void_reason, voided_at',
-        )
+            )
             .eq('debt_id', widget.debtId)
             .eq('user_id', user.id)
             .order('payment_date', ascending: false)
@@ -146,18 +147,14 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
         if (payment['is_voided'] == true) continue;
 
         if (payment['currency'] != debtCurrency) {
-          throw StateError(
-            'Hay un abono con moneda diferente a la deuda.',
-          );
+          throw StateError('Hay un abono con moneda diferente a la deuda.');
         }
 
         capital += moneyCents(payment['principal_amount']);
         interests += moneyCents(payment['interest_amount']);
         commissions += moneyCents(payment['fee_amount']);
 
-        insuranceTotal += moneyCents(
-          payment['insurance_amount'] ?? 0,
-        );
+        insuranceTotal += moneyCents(payment['insurance_amount'] ?? 0);
       }
 
       final originalAmount = moneyCents(debt['original_amount']);
@@ -216,29 +213,23 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Abono anulado.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Abono anulado.')));
 
       await loadData();
     } on PostgrestException catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('No se pudo anular: ${e.message}'),
-        ),
+        SnackBar(content: Text('No se pudo anular: ${e.message}')),
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('No se pudo anular: $e'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No se pudo anular: $e')));
     } finally {
       if (mounted) {
         setState(() {
@@ -248,31 +239,30 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
     }
   }
 
-  Future<void> deleteVoidedPayment(
-      Map<String, dynamic> payment,
-      ) async {
+  Future<void> deleteVoidedPayment(Map<String, dynamic> payment) async {
     if (loading || saving || payment['is_voided'] != true) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Eliminar abono anulado'),
-        content: const Text(
-          'Este abono ya está anulado y no afecta los saldos. '
+    final confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Eliminar abono anulado'),
+            content: const Text(
+              'Este abono ya está anulado y no afecta los saldos. '
               '¿Deseas eliminarlo permanentemente del historial?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancelar'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Eliminar'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Eliminar'),
-          ),
-        ],
-      ),
-    ) ??
+        ) ??
         false;
 
     if (!confirmed || !mounted || loading || saving) return;
@@ -286,39 +276,42 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
     });
 
     try {
-      await supabase
-          .from('debt_payments')
-          .delete()
-          .eq('id', payment['id'])
-          .eq('debt_id', widget.debtId)
-          .eq('user_id', user.id)
-          .eq('is_voided', true);
+      final deletedId = await supabase.rpc(
+        'app_delete_void_debt_payment_v1',
+        params: {
+          'p_payment_id': payment['id'],
+          'p_debt_id': widget.debtId,
+          'p_confirmation': 'ELIMINAR',
+        },
+      );
+      if (supabase.auth.currentUser?.id != user.id) {
+        throw StateError('La sesión cambió.');
+      }
+      if (deletedId != payment['id']) {
+        throw StateError(
+          'No se confirmó la eliminación. Actualiza el historial.',
+        );
+      }
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Abono anulado eliminado.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Abono anulado eliminado.')));
 
       await loadData();
     } on PostgrestException catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('No se pudo eliminar: ${e.message}'),
-        ),
+        SnackBar(content: Text('No se pudo eliminar: ${e.message}')),
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('No se pudo eliminar: $e'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No se pudo eliminar: $e')));
     } finally {
       if (mounted) {
         setState(() {
@@ -328,27 +321,19 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
     }
   }
 
-  Widget amountRow(
-      String label,
-      int amount, {
-        bool bold = false,
-      }) {
+  Widget amountRow(String label, int amount, {bool bold = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Expanded(
-            child: Text(label),
-          ),
+          Expanded(child: Text(label)),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               money(amount),
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontWeight: bold
-                    ? FontWeight.bold
-                    : FontWeight.normal,
+                fontWeight: bold ? FontWeight.bold : FontWeight.normal,
               ),
             ),
           ),
@@ -358,23 +343,19 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
   }
 
   Widget paymentCard(Map<String, dynamic> payment) {
-    final date = DateTime.tryParse(
-      '${payment['payment_date']}',
-    )?.toLocal();
+    final date = DateTime.tryParse('${payment['payment_date']}')?.toLocal();
 
     final dateText = date == null
         ? 'Fecha no disponible'
         : '${date.day.toString().padLeft(2, '0')}/'
-        '${date.month.toString().padLeft(2, '0')}/'
-        '${date.year}';
+              '${date.month.toString().padLeft(2, '0')}/'
+              '${date.year}';
 
     final capital = moneyCents(payment['principal_amount']);
     final interests = moneyCents(payment['interest_amount']);
     final commissions = moneyCents(payment['fee_amount']);
 
-    final insuranceAmount = moneyCents(
-      payment['insurance_amount'] ?? 0,
-    );
+    final insuranceAmount = moneyCents(payment['insurance_amount'] ?? 0);
 
     final reference = payment['reference']?.toString().trim() ?? '';
 
@@ -386,10 +367,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              dateText,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text(dateText, style: Theme.of(context).textTheme.titleMedium),
 
             if (voided) ...[
               Text(
@@ -399,12 +377,8 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              Text(
-                'Motivo: ${payment['void_reason'] ?? 'No especificado'}',
-              ),
-              const Text(
-                'Sin efecto en los saldos ni en los totales.',
-              ),
+              Text('Motivo: ${payment['void_reason'] ?? 'No especificado'}'),
+              const Text('Sin efecto en los saldos ni en los totales.'),
             ],
 
             const SizedBox(height: 8),
@@ -428,9 +402,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
 
             if (reference.isNotEmpty) ...[
               const SizedBox(height: 8),
-              SelectableText(
-                'Referencia: $reference',
-              ),
+              SelectableText('Referencia: $reference'),
             ],
 
             MovementReceiptsButton(
@@ -445,9 +417,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
 
               MovementReceiptsButton(
                 table: 'transactions',
-                record: {
-                  'id': payment['linked_transaction_id'],
-                },
+                record: {'id': payment['linked_transaction_id']},
               ),
             ],
 
@@ -455,14 +425,11 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
-                  onPressed: saving
-                      ? null
-                      : () => voidPayment(payment),
+                  onPressed: saving ? null : () => voidPayment(payment),
                   icon: const Icon(Icons.cancel_outlined),
                   label: const Text('Anular abono'),
                   style: TextButton.styleFrom(
-                    foregroundColor:
-                    Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.error,
                   ),
                 ),
               )
@@ -470,14 +437,11 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
-                  onPressed: saving
-                      ? null
-                      : () => deleteVoidedPayment(payment),
+                  onPressed: saving ? null : () => deleteVoidedPayment(payment),
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('Eliminar abono'),
                   style: TextButton.styleFrom(
-                    foregroundColor:
-                    Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.error,
                   ),
                 ),
               ),
@@ -489,150 +453,138 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Historial de abonos'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualizar',
-            onPressed: loading || saving ? null : loadData,
-            icon: const Icon(Icons.refresh),
+    return GuideScope(
+      topic: 'debt_payments',
+      ready: !loading && !saving,
+      child: Scaffold(
+        appBar: responsiveAppBar(
+          context,
+          title: GuideAnchor(
+            id: 'title',
+            child: const Text('Historial de abonos'),
           ),
-        ],
-      ),
-      body: PageFrame(
-        maxWidth: 960,
-        child: loading
-            ? const Center(
-          child: CircularProgressIndicator(),
-        )
-            : error != null
-            ? Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'No se pudo cargar el historial.',
-                ),
-                SelectableText(error!),
-                TextButton(
-                  onPressed: loadData,
-                  child: const Text('Reintentar'),
-                ),
-              ],
+          actions: [
+            const AppHelpButton(topic: 'debt_payments'),
+            IconButton(
+              tooltip: 'Actualizar',
+              onPressed: loading || saving ? null : loadData,
+              icon: const Icon(Icons.refresh),
             ),
-          ),
-        )
-            : RefreshIndicator(
-          onRefresh: loadData,
-          child: ListView(
-            physics:
-            const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                description,
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall,
-              ),
-
-              const SizedBox(height: 12),
-
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.stretch,
-                    children: [
-                      amountRow(
-                        'Capital original',
-                        original,
+          ],
+        ),
+        body: GuideAnchor(
+          id: 'overview',
+          child: PageFrame(
+            maxWidth: 960,
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : error != null
+                ? Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('No se pudo cargar el historial.'),
+                          SelectableText(error!),
+                          TextButton(
+                            onPressed: loadData,
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
                       ),
-                      amountRow(
-                        'Capital abonado',
-                        principal,
-                      ),
-                      amountRow(
-                        'Capital pendiente',
-                        original - principal,
-                        bold: true,
-                      ),
-
-                      const Divider(),
-
-                      amountRow(
-                        'Intereses pagados',
-                        interest,
-                      ),
-                      amountRow(
-                        'Seguro pagado',
-                        insurance,
-                      ),
-                      amountRow(
-                        'Otros cargos y comisiones',
-                        fees - insurance,
-                      ),
-                      amountRow(
-                        'Total pagado',
-                        principal + interest + fees,
-                        bold: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'El capital pendiente no incluye intereses '
-                      'ni comisiones por pagar.',
-                ),
-              ),
-
-              Text(
-                '${payments.length} abonos registrados',
-              ),
-
-              const SizedBox(height: 8),
-
-              if (payments.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Esta deuda todavía no tiene abonos.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-
-              if (receiptCounts != null)
-                CollapsibleFilters(
-                  children: [
-                    ReceiptFilterField(
-                      value: receiptFilter,
-                      onChanged: (value) {
-                        setState(() {
-                          receiptFilter = value;
-                        });
-                      },
                     ),
-                  ],
-                ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: loadData,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Text(
+                          description,
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
 
-              ...payments
-                  .where(
-                    (p) =>
-                receiptCounts == null ||
-                    receiptFilter.matches(
-                      countFor(p),
+                        const SizedBox(height: 12),
+
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                amountRow('Capital original', original),
+                                amountRow('Capital abonado', principal),
+                                amountRow(
+                                  'Capital pendiente',
+                                  original - principal,
+                                  bold: true,
+                                ),
+
+                                const Divider(),
+
+                                amountRow('Intereses pagados', interest),
+                                amountRow('Seguro pagado', insurance),
+                                amountRow(
+                                  'Otros cargos y comisiones',
+                                  fees - insurance,
+                                ),
+                                amountRow(
+                                  'Total pagado',
+                                  principal + interest + fees,
+                                  bold: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            'El capital pendiente no incluye intereses '
+                            'ni comisiones por pagar.',
+                          ),
+                        ),
+
+                        Text('${payments.length} abonos registrados'),
+
+                        const SizedBox(height: 8),
+
+                        if (payments.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'Esta deuda todavía no tiene abonos.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+
+                        if (receiptCounts != null)
+                          CollapsibleFilters(
+                            children: [
+                              ReceiptFilterField(
+                                value: receiptFilter,
+                                onChanged: (value) {
+                                  setState(() {
+                                    receiptFilter = value;
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+
+                        ...payments
+                            .where(
+                              (p) =>
+                                  receiptCounts == null ||
+                                  receiptFilter.matches(countFor(p)),
+                            )
+                            .map(paymentCard),
+                      ],
                     ),
-              )
-                  .map(paymentCard),
-            ],
+                  ),
           ),
         ),
       ),

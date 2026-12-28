@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/productivity_repository.dart';
@@ -116,7 +117,8 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
     child: Scaffold(
-      appBar: AppBar(
+      appBar: responsiveAppBar(
+        context,
         title: const Text('Prepara tus finanzas'),
         actions: [
           TextButton(

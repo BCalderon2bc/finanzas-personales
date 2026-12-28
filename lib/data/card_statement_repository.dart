@@ -64,3 +64,24 @@ Future<CardStatementData> loadCardStatements(String userId) async {
     credits: rows[3],
   );
 }
+
+/// Inicio y tarjetas: cortes vigentes y reservas bonificables aún pendientes.
+/// El historial conserva su carga explícita por separado.
+Future<CardStatementData> loadCurrentCardStatements(String userId) async {
+  if (supabase.auth.currentUser?.id != userId)
+    throw StateError('La sesión cambió.');
+  final raw = Map<String, dynamic>.from(
+    await supabase.rpc('app_current_card_statements_v1') as Map,
+  );
+  if (supabase.auth.currentUser?.id != userId)
+    throw StateError('La sesión cambió.');
+  List<Map<String, dynamic>> rows(String key) => [
+    for (final r in raw[key] as List) Map<String, dynamic>.from(r as Map),
+  ];
+  return CardStatementData(
+    statements: rows('statements'),
+    links: rows('links'),
+    payments: rows('payments'),
+    credits: rows('credits'),
+  );
+}

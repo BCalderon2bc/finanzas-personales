@@ -54,11 +54,11 @@ class DashboardHeader extends StatelessWidget {
         SegmentedButton<String>(
           style: ButtonStyle(
             backgroundColor: WidgetStateProperty.resolveWith<Color?>(
-                  (states) =>
-              states.contains(WidgetState.selected) ? colors.primary : null,
+              (states) =>
+                  states.contains(WidgetState.selected) ? colors.primary : null,
             ),
             foregroundColor: WidgetStateProperty.resolveWith<Color?>(
-                  (states) => states.contains(WidgetState.selected)
+              (states) => states.contains(WidgetState.selected)
                   ? colors.onPrimary
                   : null,
             ),
@@ -76,28 +76,52 @@ class DashboardHeader extends StatelessWidget {
         ),
       ],
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-            if (constraints.maxWidth >= 740 * scale.clamp(1, 1.6)) {
-              return Row(
-                children: [
-                  SizedBox(width: 340.0 * scale.clamp(1.0, 1.6), child: dates),
-                  const SizedBox(width: 12),
-                  Expanded(child: options),
-                ],
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.date_range_outlined, size: 18, color: colors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Período del análisis',
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              if (constraints.maxWidth >= 740 * scale.clamp(1, 1.6)) {
+                return Row(
+                  children: [
+                    SizedBox(
+                      width: 340.0 * scale.clamp(1.0, 1.6),
+                      child: dates,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: options),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [dates, const SizedBox(height: 4), options],
               );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [dates, const SizedBox(height: 4), options],
-            );
-          },
-        ),
-      ],
+            },
+          ),
+        ],
+      ),
     );
   }
 }

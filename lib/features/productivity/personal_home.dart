@@ -65,7 +65,7 @@ class _PersonalHomeState extends State<PersonalHome>
 
   @override
   Widget build(BuildContext context) {
-    final hidden = {for (final id in prefs['dashboard_hidden'] ?? []) '$id'};
+    final hidden = hiddenHome(prefs);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

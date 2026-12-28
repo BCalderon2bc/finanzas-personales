@@ -1,3 +1,4 @@
+import '../widgets/app_motion.dart' show AppPageTransitionsBuilder;
 import 'appearance.dart';
 import 'package:flutter/material.dart';
 
@@ -62,10 +63,10 @@ ThemeData createAppTheme() {
         : VisualDensity.standard,
   );
   final controlShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(14),
   );
   final surfaceShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(20),
     side: BorderSide(color: appBorder),
   );
   final inputBorder = OutlineInputBorder(
@@ -87,9 +88,12 @@ ThemeData createAppTheme() {
       letterSpacing: -0.25,
     ),
     titleMedium: base.textTheme.titleMedium?.copyWith(
+      fontSize: 19,
       fontWeight: FontWeight.w700,
       letterSpacing: 0,
     ),
+    titleSmall: base.textTheme.titleSmall?.copyWith(fontSize: 17, height: 1.35),
+    bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.4),
     bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 16, height: 1.42),
     bodySmall: base.textTheme.bodySmall?.copyWith(
       fontSize: 14,
@@ -107,6 +111,17 @@ ThemeData createAppTheme() {
 
   return base.copyWith(
     textTheme: type,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: AppPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: AppPageTransitionsBuilder(),
+        TargetPlatform.windows: AppPageTransitionsBuilder(),
+        TargetPlatform.linux: AppPageTransitionsBuilder(),
+        TargetPlatform.macOS: AppPageTransitionsBuilder(),
+      },
+    ),
+
     scaffoldBackgroundColor: appBackground,
     appBarTheme: AppBarTheme(
       backgroundColor: appNavy,
@@ -128,8 +143,8 @@ ThemeData createAppTheme() {
     cardTheme: CardThemeData(
       color: scheme.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: 1,
-      shadowColor: appNavy.withValues(alpha: .13),
+      elevation: 0,
+      shadowColor: appNavy.withValues(alpha: .08),
       margin: const EdgeInsets.symmetric(vertical: 5),
       clipBehavior: Clip.antiAlias,
       shape: surfaceShape,
@@ -164,6 +179,9 @@ ThemeData createAppTheme() {
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         shape: controlShape,
+        animationDuration: Duration(
+          milliseconds: AppearanceController.instance.motion ? 120 : 0,
+        ),
         textStyle: type.labelLarge,
       ),
     ),
@@ -173,6 +191,9 @@ ThemeData createAppTheme() {
         side: BorderSide(color: appBorder),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         shape: controlShape,
+        animationDuration: Duration(
+          milliseconds: AppearanceController.instance.motion ? 120 : 0,
+        ),
         textStyle: type.labelLarge,
       ),
     ),
@@ -181,6 +202,9 @@ ThemeData createAppTheme() {
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         shape: controlShape,
+        animationDuration: Duration(
+          milliseconds: AppearanceController.instance.motion ? 120 : 0,
+        ),
         textStyle: type.labelLarge,
       ),
     ),
@@ -248,8 +272,19 @@ ThemeData createAppTheme() {
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
-    dividerTheme: DividerThemeData(color: appBorder, thickness: 1),
+    expansionTileTheme: ExpansionTileThemeData(
+      shape: const Border(),
+      collapsedShape: const Border(),
+      iconColor: primaryColor,
+      collapsedIconColor: appMuted,
+    ),
+    dividerTheme: DividerThemeData(
+      color: appBorder.withAlpha(180),
+      thickness: 1,
+    ),
     listTileTheme: ListTileThemeData(
+      titleTextStyle: type.bodyLarge,
+      subtitleTextStyle: type.bodyMedium?.copyWith(color: appMuted),
       iconColor: primaryColor,
       textColor: appText,
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),

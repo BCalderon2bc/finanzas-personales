@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -99,7 +100,7 @@ class _ChangeNamePageState extends State<ChangeNamePage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Cambiar nombre')),
+      appBar: responsiveAppBar(context, title: const Text('Cambiar nombre')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

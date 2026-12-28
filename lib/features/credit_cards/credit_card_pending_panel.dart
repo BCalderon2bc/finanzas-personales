@@ -1,3 +1,4 @@
+import '../../widgets/app_motion.dart';
 import '../person_accounts/receipt_draft_field.dart';
 import '../person_accounts/person_receipts_dialog.dart'
     show PendingReceipt, PersonReceiptsDialog;
@@ -464,7 +465,7 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                       final catName = categoryLabel(row);
                       return AnimatedContainer(
                         key: _keyForHold(holdId),
-                        duration: const Duration(milliseconds: 300),
+                        duration: appMotionDuration(context, milliseconds: 180),
                         margin: const EdgeInsets.symmetric(vertical: 2),
                         padding: isHighlighted
                             ? const EdgeInsets.symmetric(horizontal: 8)

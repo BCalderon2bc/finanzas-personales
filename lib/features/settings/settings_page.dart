@@ -1,3 +1,17 @@
+import '../onboarding/initial_setup_page.dart';
+import '../attachments/attachments_page.dart';
+import 'username_login_page.dart';
+import '../categories/categories_page.dart';
+import '../tools/tools_page.dart';
+import '../tools/import_page.dart';
+import '../tools/queue_page.dart';
+import '../reliability/audit_page.dart';
+import '../../widgets/responsive_app_bar.dart';
+import '../../widgets/page_intro.dart';
+import '../../widgets/app_motion.dart';
+import 'cash_denominations_page.dart';
+import '../reliability/menu_preferences_page.dart';
+import '../tools/backup_page.dart';
 import '../notifications/web_push_settings_page.dart';
 import 'appearance_page.dart';
 import '../productivity/personal_preferences_page.dart';
@@ -12,7 +26,12 @@ import '../auth/change_email_page.dart';
 import '../auth/change_name_page.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({
+    super.key,
+    this.profileOnly = false,
+    this.financeOnly = false,
+  }) : assert(!(profileOnly && financeOnly));
+  final bool profileOnly, financeOnly;
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -27,7 +46,11 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
-    load();
+    if (!widget.financeOnly) {
+      loading = false;
+    } else {
+      load();
+    }
   }
 
   @override
@@ -121,211 +144,514 @@ class _SettingsPageState extends State<SettingsPage> {
         enabled: !saving,
       );
 
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !saving,
-    child: GuideScope(
-      topic: 'settings',
-      ready: !loading && error == null,
-      child: Scaffold(
-        appBar: AppBar(
-          actions: const [AppHelpButton(topic: 'settings')],
-          title: GuideAnchor(id: 'title', child: const Text('Configuraciones')),
-        ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Card(
-                  child: accountAction(
-                    'Colores y fuente',
-                    Icons.palette_outlined,
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const AppearancePage(),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: accountAction(
-                    'Inicio y recordatorios',
-                    Icons.dashboard_customize_outlined,
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PersonalPreferencesPage(),
-                      ),
-                    ),
-                  ),
-                ),
-                Card(
-                  child: accountAction(
-                    'Notificaciones web',
-                    Icons.notifications_outlined,
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const WebPushSettingsPage(),
-                      ),
-                    ),
-                  ),
-                ),
-                Text('Cuenta', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Card(
-                  child: Column(
-                    children: [
-                      accountAction(
-                        'Cambiar nombre',
-                        Icons.badge_outlined,
-                        openChangeName,
-                      ),
-                      const Divider(height: 1),
-                      accountAction(
-                        'Correo electrónico',
-                        Icons.email_outlined,
-                        () {
-                          Navigator.push<void>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ChangeEmailPage(),
-                            ),
-                          );
-                        },
-                      ),
-                      const Divider(height: 1),
-                      accountAction(
-                        'Cambiar contraseña',
-                        Icons.lock_reset_rounded,
-                        () {
-                          Navigator.push<void>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ChangePasswordPage(),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text('Finanzas', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                if (loading)
-                  const Center(child: CircularProgressIndicator())
-                else if (error != null) ...[
-                  const Text('No se pudo cargar la configuración.'),
-                  SelectableText(error!),
-                  TextButton(onPressed: load, child: const Text('Reintentar')),
-                ] else
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(22),
-                      child: Form(
-                        key: formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Icon(
-                              Icons.currency_exchange_rounded,
-                              color: primaryColor,
-                              size: 36,
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'Tasa de cambio',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Indica cuántos córdobas equivalen a un dólar. '
-                              'La tasa se guarda en tu cuenta y se utiliza para presentar '
-                              'los totales equivalentes del inicio.',
-                            ),
-                            const SizedBox(height: 22),
-                            GuideAnchor(
-                              id: 'rate',
-                              child: TextFormField(
-                                controller: controller,
-                                enabled: !saving,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Córdobas por dólar',
-                                  prefixText: '1 USD = ',
-                                  suffixText: 'C\$',
-                                  hintText: 'Ej. 36.62',
-                                  border: OutlineInputBorder(),
-                                  helperText:
-                                      'Tasa manual. Hasta 6 decimales, sin separadores de miles.',
-                                  helperMaxLines: 2,
-                                ),
-                                validator: (value) =>
-                                    ExchangeRate.tryParse(value ?? '') == null
-                                    ? 'Escribe una tasa mayor que 0 y hasta 1,000,000; máximo 6 decimales.'
-                                    : null,
-                                onChanged: (_) => setState(() {}),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            if (ExchangeRate.tryParse(controller.text)
-                                case final rate?)
-                              Text(
-                                '\$ 1.00 = C\$ ${rate.decimal}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'No cambia las monedas ni los importes de tus cuentas, '
-                              'tarjetas o movimientos. Tampoco registra ganancias o pérdidas cambiarias. '
-                              'Se aplica la misma tasa al mes seleccionado y al mes anterior.',
-                              style: TextStyle(color: appMuted, height: 1.5),
-                            ),
-                            if (current?.updatedAt case final date?) ...[
-                              const SizedBox(height: 12),
-                              Text(
-                                'Última actualización: ${date.day}/${date.month}/${date.year}',
-                                style: TextStyle(color: appMuted, fontSize: 14),
-                              ),
-                            ],
-                            const SizedBox(height: 22),
-                            GuideAnchor(
-                              id: 'save',
-                              child: FilledButton.icon(
-                                onPressed: saving ? null : save,
-                                icon: saving
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(Icons.save_outlined),
-                                label: Text(
-                                  saving ? 'Guardando...' : 'Guardar tasa',
-                                ),
-                              ),
-                            ),
-                          ],
+  Future<void> openSetting(Widget page) async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => page));
+    if (mounted) setState(() {});
+  }
+
+  Widget settingsGroup(
+    String title,
+    String subtitle,
+    IconData icon,
+    List<Widget> buttons,
+  ) => AppReveal(
+    child: Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
+            for (var i = 0; i < buttons.length; i++) ...[
+              if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+              buttons[i],
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+  Widget settingsHub(BuildContext context) => GuideScope(
+    topic: 'settings',
+    ready: true,
+    child: Scaffold(
+      appBar: responsiveAppBar(
+        context,
+        title: const GuideAnchor(id: 'title', child: Text('Configuración')),
+        actions: const [AppHelpButton(topic: 'settings')],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              const PageIntro(
+                icon: Icons.tune_rounded,
+                title: 'Tu app, a tu manera',
+                description:
+                    'Personaliza tu espacio y encuentra cada ajuste por sección.',
+              ),
+              LayoutBuilder(
+                builder: (ctx, box) {
+                  final columns =
+                      box.maxWidth >= 850 &&
+                          MediaQuery.textScalerOf(ctx).scale(16) <= 22
+                      ? 2
+                      : 1;
+                  final width = (box.maxWidth - 20 * (columns - 1)) / columns;
+                  final groups = [
+                    settingsGroup(
+                      'Primeros pasos',
+                      'Empieza con saldos correctos, sin duplicar movimientos',
+                      Icons.flag_outlined,
+                      [
+                        settingsButton(
+                          'initial_setup',
+                          'Configuración inicial guiada',
+                          'Cuentas, tarjetas y deudas paso a paso',
+                          Icons.playlist_add_check_circle_outlined,
+                          const InitialSetupPage(),
+                        ),
+                      ],
+                    ),
+                    settingsGroup(
+                      'Personalización',
+                      'Cómo se ve y qué opciones aparecen',
+                      Icons.tune,
+                      [
+                        settingsButton(
+                          'appearance',
+                          'Apariencia',
+                          'Colores, fuente y animaciones',
+                          Icons.palette_outlined,
+                          const AppearancePage(),
+                        ),
+                        settingsButton(
+                          'personal_home',
+                          'Personalizar Inicio',
+                          'Secciones, orden y recordatorios',
+                          Icons.dashboard_customize_outlined,
+                          const PersonalPreferencesPage(),
+                        ),
+                        settingsButton(
+                          'menu',
+                          'Personalizar menú',
+                          'Muestra solo las opciones que utilizas',
+                          Icons.menu_open_rounded,
+                          const MenuPreferencesPage(),
+                        ),
+                      ],
+                    ),
+                    settingsGroup(
+                      'Finanzas',
+                      'Monedas y efectivo',
+                      Icons.account_balance_wallet_outlined,
+                      [
+                        settingsButton(
+                          'rate',
+                          'Tasa de cambio',
+                          'Tasa general en córdobas por dólar',
+                          Icons.currency_exchange,
+                          const SettingsPage(financeOnly: true),
+                        ),
+                        settingsButton(
+                          'denominations',
+                          'Denominaciones de efectivo',
+                          'Agrega o edita billetes y monedas',
+                          Icons.payments_outlined,
+                          const CashDenominationsPage(),
+                        ),
+                      ],
+                    ),
+                    settingsGroup(
+                      'Organización y mantenimiento',
+                      'Categorías, automatización y control de datos',
+                      Icons.build_circle_outlined,
+                      [
+                        settingsButton(
+                          'categories',
+                          'Categorías',
+                          'Crea, edita o desactiva categorías',
+                          Icons.category_outlined,
+                          const CategoriesPage(),
+                        ),
+                        settingsButton(
+                          'rules',
+                          'Reglas de categoría',
+                          'Organiza la clasificación automática',
+                          Icons.rule,
+                          const ToolCollectionPage(kind: 'rule'),
+                        ),
+                        settingsButton(
+                          'import',
+                          'Importar archivo',
+                          'Revisa e importa movimientos',
+                          Icons.file_upload_outlined,
+                          const BankImportPage(),
+                        ),
+                        settingsButton(
+                          'pending',
+                          'Pendientes de sincronizar',
+                          'Revisa registros guardados en este dispositivo',
+                          Icons.sync_outlined,
+                          const PendingQueuePage(),
+                        ),
+                        settingsButton(
+                          'audit',
+                          'Historial de cambios',
+                          'Consulta quién cambió tus registros',
+                          Icons.history_outlined,
+                          const FinancialAuditPage(),
+                        ),
+                      ],
+                    ),
+                    settingsGroup(
+                      'Avisos y datos',
+                      'Notificaciones y copias de seguridad',
+                      Icons.notifications_outlined,
+                      [
+                        settingsButton(
+                          'notifications',
+                          'Notificaciones',
+                          'Resumen diario, horario y privacidad',
+                          Icons.notifications_outlined,
+                          const WebPushSettingsPage(),
+                        ),
+                        settingsButton(
+                          'attachments',
+                          'Adjuntos',
+                          'Consulta archivos, tamaños y elimina los que no necesitas',
+                          Icons.folder_open_outlined,
+                          const AttachmentsPage(),
+                        ),
+                        settingsButton(
+                          'backup',
+                          'Respaldar y restaurar',
+                          'Exporta o recupera tus datos',
+                          Icons.backup_outlined,
+                          const FinanceBackupPage(),
+                        ),
+                      ],
+                    ),
+                    settingsGroup(
+                      'Cuenta y ayuda',
+                      'Tu acceso y las instrucciones de uso',
+                      Icons.person_outline,
+                      [
+                        settingsButton(
+                          'username_login',
+                          'Acceso con nombre de usuario',
+                          'Define un usuario como alternativa al correo',
+                          Icons.alternate_email,
+                          const UsernameLoginPage(),
+                        ),
+                        settingsButton(
+                          'profile',
+                          'Perfil',
+                          'Nombre, correo y contraseña',
+                          Icons.person_outline,
+                          const SettingsPage(profileOnly: true),
+                        ),
+                        settingsButton(
+                          'manual',
+                          'Manual y ayuda',
+                          'Busca cómo usar cada función',
+                          Icons.menu_book_outlined,
+                          const AppManualPage(),
+                        ),
+                      ],
+                    ),
+                  ];
+                  return Wrap(
+                    spacing: 20,
+                    runSpacing: 20,
+                    children: [
+                      for (final g in groups) SizedBox(width: width, child: g),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),
     ),
   );
+
+  Widget settingsButton(
+    String id,
+    String title,
+    String subtitle,
+    IconData icon,
+    Widget page,
+  ) => GuideAnchor(
+    id: id,
+    child: ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => openSetting(page),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) =>
+      !widget.profileOnly && !widget.financeOnly
+      ? settingsHub(context)
+      : PopScope(
+          canPop: !saving,
+          child: GuideScope(
+            topic: widget.profileOnly
+                ? 'settings_profile'
+                : widget.financeOnly
+                ? 'settings_rate'
+                : 'settings',
+            ready: !loading && error == null,
+            child: Scaffold(
+              appBar: responsiveAppBar(
+                context,
+                actions: [
+                  AppHelpButton(
+                    topic: widget.profileOnly
+                        ? 'settings_profile'
+                        : widget.financeOnly
+                        ? 'settings_rate'
+                        : 'settings',
+                  ),
+                ],
+                title: GuideAnchor(
+                  id: 'title',
+                  child: Text(
+                    widget.profileOnly
+                        ? 'Perfil'
+                        : widget.financeOnly
+                        ? 'Tasa de cambio'
+                        : 'Configuraciones',
+                  ),
+                ),
+              ),
+              body: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: ListView(
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      if (!widget.financeOnly) ...[
+                        GuideAnchor(
+                          id: 'profile',
+                          child: Text(
+                            'Cuenta',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Card(
+                          child: Column(
+                            children: [
+                              accountAction(
+                                'Cambiar nombre',
+                                Icons.badge_outlined,
+                                openChangeName,
+                              ),
+                              const Divider(height: 1),
+                              accountAction(
+                                'Correo electrónico',
+                                Icons.email_outlined,
+                                () {
+                                  Navigator.push<void>(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const ChangeEmailPage(),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const Divider(height: 1),
+                              accountAction(
+                                'Cambiar contraseña',
+                                Icons.lock_reset_rounded,
+                                () {
+                                  Navigator.push<void>(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const ChangePasswordPage(),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (!widget.profileOnly) ...[
+                        const SizedBox(height: 24),
+                        Text(
+                          'Finanzas',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        if (loading)
+                          const Center(child: CircularProgressIndicator())
+                        else if (error != null) ...[
+                          const Text('No se pudo cargar la configuración.'),
+                          SelectableText(error!),
+                          TextButton(
+                            onPressed: load,
+                            child: const Text('Reintentar'),
+                          ),
+                        ] else
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(22),
+                              child: Form(
+                                key: formKey,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Icon(
+                                      Icons.currency_exchange_rounded,
+                                      color: primaryColor,
+                                      size: 36,
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Text(
+                                      'Tasa de cambio',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleLarge,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'Indica cuántos córdobas equivalen a un dólar. '
+                                      'La tasa se guarda en tu cuenta y se utiliza para presentar '
+                                      'los totales equivalentes del inicio.',
+                                    ),
+                                    const SizedBox(height: 22),
+                                    GuideAnchor(
+                                      id: 'rate',
+                                      child: TextFormField(
+                                        controller: controller,
+                                        enabled: !saving,
+                                        keyboardType:
+                                            const TextInputType.numberWithOptions(
+                                              decimal: true,
+                                            ),
+                                        decoration: const InputDecoration(
+                                          labelText: 'Córdobas por dólar',
+                                          prefixText: '1 USD = ',
+                                          suffixText: 'C\$',
+                                          hintText: 'Ej. 36.62',
+                                          border: OutlineInputBorder(),
+                                          helperText:
+                                              'Tasa manual. Hasta 6 decimales, sin separadores de miles.',
+                                          helperMaxLines: 2,
+                                        ),
+                                        validator: (value) =>
+                                            ExchangeRate.tryParse(
+                                                  value ?? '',
+                                                ) ==
+                                                null
+                                            ? 'Escribe una tasa mayor que 0 y hasta 1,000,000; máximo 6 decimales.'
+                                            : null,
+                                        onChanged: (_) => setState(() {}),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    if (ExchangeRate.tryParse(controller.text)
+                                        case final rate?)
+                                      Text(
+                                        '\$ 1.00 = C\$ ${rate.decimal}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      'No cambia las monedas ni los importes de tus cuentas, '
+                                      'tarjetas o movimientos. Tampoco registra ganancias o pérdidas cambiarias. '
+                                      'Se aplica la misma tasa al mes seleccionado y al mes anterior.',
+                                      style: TextStyle(
+                                        color: appMuted,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                    if (current?.updatedAt
+                                        case final date?) ...[
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'Última actualización: ${date.day}/${date.month}/${date.year}',
+                                        style: TextStyle(
+                                          color: appMuted,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 22),
+                                    GuideAnchor(
+                                      id: 'save',
+                                      child: FilledButton.icon(
+                                        onPressed: saving ? null : save,
+                                        icon: saving
+                                            ? const SizedBox(
+                                                width: 18,
+                                                height: 18,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                              )
+                                            : const Icon(Icons.save_outlined),
+                                        label: Text(
+                                          saving
+                                              ? 'Guardando...'
+                                              : 'Guardar tasa',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
 }

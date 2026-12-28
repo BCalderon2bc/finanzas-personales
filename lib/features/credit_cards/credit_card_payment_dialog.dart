@@ -83,7 +83,7 @@ class _CreditCardPaymentDialogState extends State<CreditCardPaymentDialog> {
       ..._receipt.fields,
       'account_id': accountId,
       'statement_id': statementId,
-      'amount': double.parse(amount.text.trim().replaceAll(',', '.')),
+      'amount': moneyDecimal(moneyCents(amount.text.trim())),
       'reference': reference.text.trim().isEmpty ? null : reference.text.trim(),
     });
   }
@@ -132,11 +132,14 @@ class _CreditCardPaymentDialogState extends State<CreditCardPaymentDialog> {
                 ),
                 validator: (value) {
                   final text = (value ?? '').trim();
-                  final number = double.tryParse(text.replaceAll(',', '.'));
-                  if (number == null || !number.isFinite || number <= 0)
-                    return 'Escribe un monto mayor que cero';
                   if (!RegExp(r'^\d+([.,]\d{1,6})?$').hasMatch(text))
                     return 'Usa máximo seis decimales, sin separadores de miles';
+                  try {
+                    if (moneyCents(text) <= 0)
+                      return 'Escribe un monto mayor que cero';
+                  } on FormatException {
+                    return 'El monto excede el rango de precisión admitido';
+                  }
                   return null;
                 },
               ),

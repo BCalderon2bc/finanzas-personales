@@ -28,6 +28,11 @@ class WebPushService {
   Future<void> sync() async {
     if (!isWeb) return;
     final gen = ++_generation, uid = supabase.auth.currentUser?.id;
+    unawaited(
+      browser
+          .browserPushCall('refresh_worker')
+          .catchError((_) => <String, dynamic>{}),
+    );
     try {
       final state = await browser.browserPushCall('subscription');
       if (gen != _generation || supabase.auth.currentUser?.id != uid) return;
@@ -95,17 +100,36 @@ class WebPushService {
     }
   }
 
-  Future<void> test() async {
+  Future<Map<String, dynamic>> details({String? device}) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) throw StateError('Inicia sesión nuevamente.');
+    final result = await supabase.rpc(
+      'app_push_status_v2',
+      params: {'p_device': device},
+    );
+    if (supabase.auth.currentUser?.id != uid)
+      throw StateError('La sesión cambió.');
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<Map<String, dynamic>> test() async {
     final uid = supabase.auth.currentUser?.id;
     final state = await status();
     if (uid == null || state['owner'] != uid || state['enabled'] != true)
       throw StateError('Activa primero este navegador.');
-    await supabase.rpc(
+    final id = await supabase.rpc(
       'app_queue_push_test_v1',
       params: {'p_device': state['id']},
     );
     if (supabase.auth.currentUser?.id != uid)
       throw StateError('La sesión cambió.');
     await supabase.functions.invoke('web-push-dispatch', body: {'test': true});
+    final meta = await details(device: '${state['id']}');
+    for (final row in meta['recent_tests'] as List? ?? const []) {
+      if (row['id'] == id) return Map<String, dynamic>.from(row as Map);
+    }
+    throw StateError(
+      'Se solicitó la prueba, pero no se pudo confirmar su estado. Revisa el diagnóstico antes de repetir.',
+    );
   }
 }

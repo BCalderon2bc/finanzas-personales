@@ -229,9 +229,15 @@ class MonthlyBarChart extends StatelessWidget {
               )
             else
               SizedBox(
-                height: 230,
+                height:
+                    230 *
+                    math.max(
+                      1,
+                      MediaQuery.textScalerOf(context).scale(12) / 12,
+                    ),
                 child: CustomPaint(
                   painter: _MonthlyBarsPainter(
+                    textScaler: MediaQuery.textScalerOf(context),
                     values: values,
                     currency: currency,
                     color: color,
@@ -250,6 +256,7 @@ class MonthlyBarChart extends StatelessWidget {
 
 class _MonthlyBarsPainter extends CustomPainter {
   const _MonthlyBarsPainter({
+    required this.textScaler,
     required this.values,
     required this.currency,
     required this.color,
@@ -260,6 +267,7 @@ class _MonthlyBarsPainter extends CustomPainter {
   final List<({String label, int cents})> values;
   final String currency;
   final Color color, textColor, gridColor;
+  final TextScaler textScaler;
 
   String compact(int cents) => formatMoneyCents(cents, currency);
 
@@ -271,6 +279,7 @@ class _MonthlyBarsPainter extends CustomPainter {
     double? maxWidth,
   }) {
     final painter = TextPainter(
+      textScaler: textScaler,
       text: TextSpan(text: value, style: style),
       textDirection: TextDirection.ltr,
       maxLines: 1,
@@ -282,14 +291,17 @@ class _MonthlyBarsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
-    const left = 48.0, right = 8.0, top = 18.0, bottom = 34.0;
+    final scale = math.max(1.0, textScaler.scale(12) / 12);
+    final left = math.min(size.width * .36, 78.0 * scale);
+    const right = 8.0, top = 18.0;
+    final bottom = 34.0 * scale;
     final chartWidth = math.max(1.0, size.width - left - right);
     final chartHeight = math.max(1.0, size.height - top - bottom);
     final maxValue = values.fold<int>(1, (m, v) => math.max(m, v.cents.abs()));
     final grid = Paint()
       ..color = gridColor.withAlpha(110)
       ..strokeWidth = 1;
-    final axisStyle = TextStyle(color: textColor, fontSize: 9);
+    final axisStyle = TextStyle(color: textColor, fontSize: 12);
     for (var i = 0; i <= 3; i++) {
       final y = top + chartHeight * i / 3;
       canvas.drawLine(Offset(left, y), Offset(size.width - right, y), grid);
@@ -321,8 +333,11 @@ class _MonthlyBarsPainter extends CustomPainter {
         Paint()..color = color.withAlpha(225),
       );
       final label = value.label;
-      final labelStyle = TextStyle(color: textColor, fontSize: 9);
+      final stride = math.max(1, (54 * scale / slot).ceil());
+      if (i % stride != 0 && i != values.length - 1) continue;
+      final labelStyle = TextStyle(color: textColor, fontSize: 12);
       final labelPainter = TextPainter(
+        textScaler: textScaler,
         text: TextSpan(text: label, style: labelStyle),
         textDirection: TextDirection.ltr,
         maxLines: 1,
@@ -344,5 +359,6 @@ class _MonthlyBarsPainter extends CustomPainter {
       oldDelegate.currency != currency ||
       oldDelegate.color != color ||
       oldDelegate.textColor != textColor ||
-      oldDelegate.gridColor != gridColor;
+      oldDelegate.gridColor != gridColor ||
+      oldDelegate.textScaler != textScaler;
 }

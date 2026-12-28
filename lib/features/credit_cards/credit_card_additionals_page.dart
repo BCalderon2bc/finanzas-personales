@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import '../../data/payment_agenda_labels.dart' show additionalCardLabel;
 import 'package:flutter/material.dart';
@@ -91,7 +92,10 @@ class _CreditCardAdditionalsPageState extends State<CreditCardAdditionalsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Tarjetas compartidas')),
+    appBar: responsiveAppBar(
+      context,
+      title: const Text('Tarjetas compartidas'),
+    ),
     body: FutureBuilder<List<Map<String, dynamic>>>(
       future: cards,
       builder: (context, snapshot) {

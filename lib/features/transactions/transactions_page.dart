@@ -1,3 +1,8 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../tools/tools_repository.dart';
+import '../tools/tools_page.dart';
+import '../planning/movement_preflight.dart';
+import '../planning/movement_review_page.dart';
 import '../../data/finance_read_repository.dart';
 import 'dart:async' show unawaited, Timer;
 
@@ -39,7 +44,13 @@ List<_Row> _toRowList(Object? raw) {
 }
 
 class TransactionsPage extends StatefulWidget {
-  const TransactionsPage({super.key, this.initialAccountId});
+  const TransactionsPage({
+    super.key,
+    this.initialAccountId,
+    this.initialQuick = false,
+    this.initialSplit = false,
+  }) : assert(!(initialQuick && initialSplit));
+  final bool initialQuick, initialSplit;
   final String? initialAccountId;
 
   @override
@@ -47,6 +58,7 @@ class TransactionsPage extends StatefulWidget {
 }
 
 class _TransactionsPageState extends State<TransactionsPage> {
+  bool initialActionConsumed = false;
   bool loading = true;
   bool hasLoaded = false;
   bool refreshing = false;
@@ -152,6 +164,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
         refreshing = false;
         hasLoaded = true;
       });
+      if (!initialActionConsumed &&
+          (widget.initialQuick || widget.initialSplit)) {
+        initialActionConsumed = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            if (widget.initialQuick) {
+              openQuickRegistration();
+            } else {
+              addTransaction();
+            }
+          }
+        });
+      }
     } catch (e) {
       if (!mounted || request != requestId) {
         return;
@@ -198,6 +223,25 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   String categoryName(String? id) => categoryFor(id)?['name']?.toString() ?? '';
+
+  Future<void> openQuickRegistration() async {
+    if (loading || saving) return;
+    final guide =
+        context.getInheritedWidgetOfExactType<GuideLaunch>()?.topic ==
+        'quick_templates';
+    final page = QuickTemplatesPage(
+      accounts: accounts.where((a) => a['is_active'] != false).toList(),
+      categories: categories,
+    );
+    final draft = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            guide ? GuideLaunch(topic: 'quick_templates', child: page) : page,
+      ),
+    );
+    if (draft != null && mounted) await addTransaction(null, draft);
+  }
 
   Future<void> addTransaction([_Row? transaction, _Row? initialDraft]) async {
     if (saving || loading) {
@@ -250,23 +294,51 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     b['id']?.toString() ?? '',
                   );
           });
-    final rawResult = await showDialog(
-      context: context,
-      builder: (_) => TransactionFormDialog(
-        transaction: transaction,
-        initialDraft: initialDraft,
-        accounts: availableAccounts,
-        categories: availableCategories,
-      ),
-    );
-    if (rawResult == null || !mounted) {
-      return;
+    Map<String, dynamic>? rawResult;
+    var draft = initialDraft;
+    while (mounted) {
+      final value = await showDialog(
+        context: context,
+        builder: (_) {
+          final form = TransactionFormDialog(
+            transaction: transaction,
+            initialDraft: draft,
+            accounts: availableAccounts,
+            categories: availableCategories,
+            initiallySplit: widget.initialSplit && !editing,
+            guideTopic: widget.initialSplit && !editing
+                ? 'tools_split'
+                : 'movement_form',
+          );
+          final launch = context.getInheritedWidgetOfExactType<GuideLaunch>();
+          return widget.initialSplit && launch?.topic == 'tools_split'
+              ? GuideLaunch(topic: 'tools_split', child: form)
+              : form;
+        },
+      );
+      if (value == null || !mounted) return;
+      rawResult = _toRow(value);
+      if (editing) break;
+      final isFx = rawResult['destination_currency'] != null;
+      setState(() => saving = true);
+      try {
+        if (await approveMovement(context, isFx ? 'fx' : 'native', rawResult))
+          break;
+      } catch (e) {
+        if (mounted) message('No se pudo verificar el movimiento: $e');
+      } finally {
+        if (mounted) setState(() => saving = false);
+      }
+      draft = rawResult;
     }
+    if (!mounted || rawResult == null) return;
     final user = supabase.auth.currentUser;
     if (user == null) {
       return;
     }
     setState(() => saving = true);
+    bool splitQueued = false;
+    String? splitConfirmed;
     try {
       final result = _toRow(rawResult);
       final fx =
@@ -275,24 +347,54 @@ class _TransactionsPageState extends State<TransactionsPage> {
       final table = fx ? 'app_fx_transfers' : 'transactions';
       if (transaction == null) {
         final receipt = result.remove(receiptDraftKey) as PendingReceipt?;
-        final payload = _toRow({...result, 'user_id': user.id});
-        if (fx) {
-          payload.remove('transaction_type');
-          payload.remove('category_id');
-        }
-        final insert = supabase.from(table).insert(payload);
-        if (receipt == null) {
-          await insert;
-        } else {
-          final saved = await insert.select('id').single();
-          if (mounted) {
+        if (result['parts'] is List) {
+          final operation = '${result['_operation_id'] ?? toolOperationId()}';
+          final row = <String, dynamic>{
+            for (final k in [
+              'account_id',
+              'currency',
+              'transaction_type',
+              'amount',
+              'transaction_date',
+              'description',
+              'reference',
+              'category_id',
+              'parts',
+            ])
+              k: result[k],
+            'apply_rules': false,
+          };
+          splitQueued = true;
+          splitConfirmed = await confirmSplitMovement(operation, row);
+          if (receipt != null && mounted) {
             await attachFinancialReceipt(
               context,
               receipt,
               user.id,
-              table,
-              saved['id'],
+              'transactions',
+              splitConfirmed,
             );
+          }
+        } else {
+          final payload = _toRow({...result, 'user_id': user.id});
+          if (fx) {
+            payload.remove('transaction_type');
+            payload.remove('category_id');
+          }
+          final insert = supabase.from(table).insert(payload);
+          if (receipt == null) {
+            await insert;
+          } else {
+            final saved = await insert.select('id').single();
+            if (mounted) {
+              await attachFinancialReceipt(
+                context,
+                receipt,
+                user.id,
+                table,
+                saved['id'],
+              );
+            }
           }
         }
       } else {
@@ -366,7 +468,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
       }
     } catch (e) {
       if (mounted) {
-        message('No se pudo guardar: $e');
+        message(
+          splitConfirmed != null
+              ? 'El movimiento se confirmó; revisa el comprobante: $e'
+              : splitQueued
+              ? 'No se confirmó el envío. Revisa Pendientes de sincronizar antes de registrar otra vez. Si había un comprobante, adjúntalo después de sincronizar. Detalle: $e'
+              : 'No se pudo guardar: $e',
+        );
       }
     } finally {
       if (mounted) {
@@ -591,30 +699,39 @@ class _TransactionsPageState extends State<TransactionsPage> {
       topic: 'movements',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: responsiveAppBar(
+          context,
           title: GuideAnchor(id: 'title', child: const Text('Movimientos')),
           actions: [
             const AppHelpButton(topic: 'movements'),
+            PopupMenuButton<String>(
+              tooltip: 'Importar, dividir o registrar sin conexión',
+              onSelected: (v) => openTool(context, v),
+              itemBuilder: (_) => [
+                for (final key in ['import', 'rule', 'offline'])
+                  PopupMenuItem(value: key, child: Text(toolTitles[key]!)),
+              ],
+            ),
             IconButton(
-              tooltip: 'Registro rápido',
-              icon: const Icon(Icons.bolt),
+              tooltip: 'Revisar posibles duplicados y datos incompletos',
+              icon: const Icon(Icons.fact_check_outlined),
               onPressed: loading || saving
                   ? null
                   : () async {
-                      final draft = await Navigator.push<Map<String, dynamic>>(
+                      await Navigator.push<void>(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => QuickTemplatesPage(
-                            accounts: accounts
-                                .where((a) => a['is_active'] != false)
-                                .toList(),
-                            categories: categories,
-                          ),
+                          builder: (_) => const MovementReviewPage(),
                         ),
                       );
-                      if (draft != null && mounted)
-                        await addTransaction(null, draft);
+                      if (mounted) await loadData();
                     },
+            ),
+
+            IconButton(
+              tooltip: 'Registro rápido',
+              icon: const Icon(Icons.bolt),
+              onPressed: loading || saving ? null : openQuickRegistration,
             ),
             IconButton(
               tooltip: 'Categorías',

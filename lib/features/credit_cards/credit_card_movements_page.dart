@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import 'zero_plan_form.dart';
 import '../person_accounts/receipt_draft_field.dart';
 import '../../data/zero_installment_charges.dart';
@@ -32,12 +33,17 @@ class CreditCardMovementsPage extends StatefulWidget {
     required String this.cardId,
     this.initialAdditionalId,
     this.embedded = false,
+    this.refreshToken,
   });
-  const CreditCardMovementsPage.all({super.key, this.embedded = false})
-    : cardId = null,
-      initialAdditionalId = null;
+  const CreditCardMovementsPage.all({
+    super.key,
+    this.embedded = false,
+    this.refreshToken,
+  }) : cardId = null,
+       initialAdditionalId = null;
 
   final bool embedded;
+  final Object? refreshToken;
   final String? cardId;
   final String? initialAdditionalId;
   @override
@@ -45,7 +51,10 @@ class CreditCardMovementsPage extends StatefulWidget {
       _CreditCardMovementsPageState();
 }
 
-class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
+class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
+    with AutomaticKeepAliveClientMixin<CreditCardMovementsPage> {
+  @override
+  bool get wantKeepAlive => widget.embedded;
   List<Map<String, dynamic>> movements = [];
   bool get allCards => widget.cardId == null;
   Map<String, String> cardLabels = {};
@@ -242,6 +251,16 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
   void initState() {
     super.initState();
     loadData();
+  }
+
+  @override
+  void didUpdateWidget(covariant CreditCardMovementsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.embedded != widget.embedded) updateKeepAlive();
+    if (oldWidget.cardId != widget.cardId ||
+        oldWidget.refreshToken != widget.refreshToken) {
+      loadData();
+    }
   }
 
   Future<void> deleteMovement(Map<String, dynamic> tx) async {
@@ -1422,6 +1441,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final today = dayOnly(DateTime.now());
     final term = search.trim().toLowerCase();
     final visible = movements.where((tx) {
@@ -1646,7 +1666,8 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage> {
               ),
             )
           : Scaffold(
-              appBar: AppBar(
+              appBar: responsiveAppBar(
+                context,
                 title: GuideAnchor(
                   id: 'title',
                   child: Text(

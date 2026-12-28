@@ -50,6 +50,14 @@ class GuideScope extends StatefulWidget {
 
 enum _GuideResult { completed, practice }
 
+class _GuideNextIntent extends Intent {
+  const _GuideNextIntent();
+}
+
+class _GuidePreviousIntent extends Intent {
+  const _GuidePreviousIntent();
+}
+
 class GuideScopeState extends State<GuideScope> {
   final _ownScroll = ScrollController();
   final Map<String, GlobalKey> _targets = {};
@@ -171,7 +179,8 @@ class GuideScopeState extends State<GuideScope> {
           userId: uid,
         ),
       );
-      if (result != null) await progress.complete(topic);
+      if (result != null && mounted && uid == userId)
+        await progress.complete(topic);
       if (result == _GuideResult.practice &&
           mounted &&
           uid == userId &&
@@ -309,37 +318,41 @@ class _GuideOverlayState extends State<_GuideOverlay>
       _moving = true;
       _rect = null;
     });
-    await widget.progress.saveStep(widget.owner.topic, _step.target);
     bool valid() => _valid && request == _request;
-    var target = widget.owner.targetContext(_step.target);
     final scroll = widget.owner.scroll;
-    // Los ListView construyen sus hijos al desplazarse. Búsqueda acotada,
-    // con pasos de viewport; no supone que todos los controles estén montados.
-    if (target == null && scroll.hasClients && scroll.positions.length == 1) {
-      await scroll.animateTo(
-        scroll.position.minScrollExtent,
-        duration: const Duration(milliseconds: 100),
-        curve: Curves.easeOut,
-      );
-      for (var attempt = 0; attempt < 18 && valid(); attempt++) {
-        await WidgetsBinding.instance.endOfFrame;
-        target = widget.owner.targetContext(_step.target);
-        if (target != null ||
-            scroll.position.pixels >= scroll.position.maxScrollExtent - 1)
-          break;
+    bool canScroll() =>
+        valid() && scroll.hasClients && scroll.positions.length == 1;
+    double? originalOffset;
+    try {
+      await widget.progress.saveStep(widget.owner.topic, _step.target);
+      if (!valid()) return;
+      var target = widget.owner.targetContext(_step.target);
+      if (target == null && canScroll()) {
+        originalOffset = scroll.position.pixels;
         await scroll.animateTo(
-          math.min(
-            scroll.position.maxScrollExtent,
-            scroll.position.pixels + scroll.position.viewportDimension * .65,
-          ),
-          duration: const Duration(milliseconds: 70),
+          scroll.position.minScrollExtent,
+          duration: const Duration(milliseconds: 80),
           curve: Curves.easeOut,
         );
+        for (var attempt = 0; attempt < 18 && canScroll(); attempt++) {
+          await WidgetsBinding.instance.endOfFrame;
+          if (!canScroll()) break;
+          target = widget.owner.targetContext(_step.target);
+          if (target != null ||
+              scroll.position.pixels >= scroll.position.maxScrollExtent - 1)
+            break;
+          await scroll.animateTo(
+            math.min(
+              scroll.position.maxScrollExtent,
+              scroll.position.pixels + scroll.position.viewportDimension * .7,
+            ),
+            duration: const Duration(milliseconds: 60),
+            curve: Curves.easeOut,
+          );
+        }
       }
-    }
-    if (!valid()) return;
-    if (target != null && target.mounted) {
-      try {
+      if (!valid()) return;
+      if (target != null && target.mounted) {
         await Scrollable.ensureVisible(
           target,
           alignment: .18,
@@ -347,18 +360,36 @@ class _GuideOverlayState extends State<_GuideOverlay>
           curve: Curves.easeOut,
         );
         await WidgetsBinding.instance.endOfFrame;
-        if (!valid()) return;
+        if (!valid() || !target.mounted) return;
         final box = target.findRenderObject();
         if (box is RenderBox && box.hasSize && !box.size.isEmpty) {
           final offset = box.localToGlobal(Offset.zero);
           if (offset.dx.isFinite && offset.dy.isFinite)
             _rect = offset & box.size;
         }
-      } catch (_) {
-        /* Un control condicional puede desaparecer al reconstruir. */
+      } else if (originalOffset != null && canScroll()) {
+        // Una sección oculta no debe dejar al usuario al final del historial.
+        await scroll.animateTo(
+          originalOffset.clamp(
+            scroll.position.minScrollExtent,
+            scroll.position.maxScrollExtent,
+          ),
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.easeOut,
+        );
       }
+    } catch (_) {
+      // El usuario puede cambiar tamaño, salir o reconstruir una pantalla durante el recorrido.
+      if (valid()) _rect = null;
+    } finally {
+      if (valid()) setState(() => _moving = false);
     }
-    if (valid()) setState(() => _moving = false);
+  }
+
+  Future<void> _goTo(int index) async {
+    if (_moving || !_valid || index == _index) return;
+    setState(() => _index = index);
+    await _seek();
   }
 
   Future<void> _move(int delta) async {
@@ -400,9 +431,23 @@ class _GuideOverlayState extends State<_GuideOverlay>
     return Shortcuts(
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+        SingleActivator(LogicalKeyboardKey.arrowRight): _GuideNextIntent(),
+        SingleActivator(LogicalKeyboardKey.arrowLeft): _GuidePreviousIntent(),
       },
       child: Actions(
         actions: {
+          _GuideNextIntent: CallbackAction<_GuideNextIntent>(
+            onInvoke: (_) {
+              _move(1);
+              return null;
+            },
+          ),
+          _GuidePreviousIntent: CallbackAction<_GuidePreviousIntent>(
+            onInvoke: (_) {
+              _move(-1);
+              return null;
+            },
+          ),
           DismissIntent: CallbackAction<DismissIntent>(
             onInvoke: (_) {
               _close();
@@ -430,7 +475,7 @@ class _GuideOverlayState extends State<_GuideOverlay>
                   bottom: above ? null : safeBottom,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxHeight: math.min(360, usable * .6),
+                      maxHeight: math.min(500, usable * .85),
                     ),
                     child: Card(
                       elevation: 14,
@@ -463,7 +508,7 @@ class _GuideOverlayState extends State<_GuideOverlay>
                                     ),
                                   ),
                                   IconButton(
-                                    tooltip: 'Omitir guía',
+                                    tooltip: 'Pausar y continuar después',
                                     onPressed: _close,
                                     icon: const Icon(Icons.close),
                                   ),
@@ -472,6 +517,32 @@ class _GuideOverlayState extends State<_GuideOverlay>
                               LinearProgressIndicator(
                                 value: (_index + 1) / widget.steps.length,
                                 color: primaryColor,
+                              ),
+                              const SizedBox(height: 8),
+                              DropdownButton<int>(
+                                value: _index,
+                                isExpanded: true,
+                                hint: const Text('Ir a un paso'),
+                                items: [
+                                  for (var i = 0; i < widget.steps.length; i++)
+                                    DropdownMenuItem(
+                                      value: i,
+                                      child: Text(
+                                        '${i + 1}. ${widget.steps[i].title}',
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                      ),
+                                    ),
+                                ],
+                                onChanged: _moving
+                                    ? null
+                                    : (index) {
+                                        if (index != null) _goTo(index);
+                                      },
+                              ),
+                              const Text(
+                                'Recorrido de lectura: no guarda ni modifica datos.',
+                                style: TextStyle(fontSize: 14),
                               ),
                               const SizedBox(height: 12),
                               Column(
@@ -498,7 +569,7 @@ class _GuideOverlayState extends State<_GuideOverlay>
                                     Padding(
                                       padding: EdgeInsets.only(top: 8),
                                       child: Text(
-                                        'Este control aparece cuando hay datos o al elegir esa opción. Puedes continuar.',
+                                        'Este control no está visible. Puede depender de tus datos, filtros o secciones ocultas en Inicio. Puedes elegir otro paso; no cambies datos solo para seguir la guía.',
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: appMuted,
@@ -534,13 +605,13 @@ class _GuideOverlayState extends State<_GuideOverlay>
                                   ),
                                   TextButton(
                                     onPressed: _close,
-                                    child: const Text('Omitir'),
+                                    child: const Text('Pausar'),
                                   ),
                                   FilledButton(
                                     onPressed: _moving ? null : () => _move(1),
                                     child: Text(
                                       _index == widget.steps.length - 1
-                                          ? 'Finalizar'
+                                          ? 'Terminar'
                                           : 'Siguiente',
                                     ),
                                   ),

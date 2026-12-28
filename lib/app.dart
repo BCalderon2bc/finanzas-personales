@@ -14,8 +14,20 @@ class FinanzasApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'Mi Billete',
         theme: createAppTheme(),
+        themeAnimationDuration:
+            AppearanceController.instance.motion &&
+                !WidgetsBinding
+                    .instance
+                    .platformDispatcher
+                    .accessibilityFeatures
+                    .disableAnimations
+            ? const Duration(milliseconds: 180)
+            : Duration.zero,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
+            disableAnimations:
+                MediaQuery.disableAnimationsOf(context) ||
+                !AppearanceController.instance.motion,
             textScaler: ReadableTextScaler(
               MediaQuery.textScalerOf(context),
               AppearanceController.instance.scale,

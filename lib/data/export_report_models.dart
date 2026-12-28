@@ -1,5 +1,6 @@
+import 'financial_rules.dart';
+import '../features/tools/tools_logic.dart' show categoryParts;
 import '../utils/card_cash_advance.dart';
-import 'card_spending.dart';
 import 'exchange_rate.dart';
 import 'movement_exchange_rate.dart';
 import '../features/credit_cards/credit_card_balances.dart'
@@ -13,6 +14,15 @@ import 'period_logic.dart';
 import '../utils/money.dart';
 import 'card_statement_logic.dart';
 import 'debt_installment_logic.dart';
+
+/// La fecha visible mantiene su formato; el orden conserva hora y precisión originales.
+class ReportDateCell {
+  const ReportDateCell(this.date, {this.recordedAt});
+  final DateTime date;
+  final DateTime? recordedAt;
+  @override
+  String toString() => reportDate(date);
+}
 
 class MoneyCell {
   const MoneyCell(this.cents, {this.isTotal = false});
@@ -60,6 +70,18 @@ class ExportReport {
   final List<ReportTotal> totals;
   final List<String> notes;
   final bool showTotalsSummary;
+
+  ExportReport copyWithTables(List<ReportTable> value, {List<String>? notes}) =>
+      ExportReport(
+        title: title,
+        period: period,
+        generatedAt: generatedAt,
+        tables: value,
+        totals: totals,
+        notes: notes ?? this.notes,
+        showTotalsSummary: showTotalsSummary,
+        scopeLabel: scopeLabel,
+      );
 
   int get rowCount => tables.fold(0, (n, t) => n + t.rows.length);
 }
@@ -153,7 +175,7 @@ List<ExportMovement> normalizeExportMovements({
         unknown: unknown,
         movementRate: movementExchangeRate(row),
         values: [
-          reportDate(date),
+          ReportDateCell(date),
           type,
           account,
           _lookup(categories, category, 'name', 'Sin categoría'),
@@ -174,7 +196,7 @@ List<ExportMovement> normalizeExportMovements({
     'withdrawal': 'Retiro',
   };
 
-  for (final tx in accountMovements) {
+  for (final tx in accountMovements.expand(categoryParts)) {
     if (tx['is_voided'] == true) {
       continue;
     }
@@ -189,9 +211,7 @@ List<ExportMovement> normalizeExportMovements({
       account +=
           ' → ${_lookup(accounts, tx['destination_account_id'], 'name', 'Cuenta no disponible')}';
     }
-    final countsAsIncome =
-        (type == 'income' || type == 'deposit') &&
-        tx['source'] != cashAdvanceDepositSource;
+    final effect = financialEffect(tx, 'account');
     add(
       tx,
       tx['expense_kind'] == 'card_insurance'
@@ -199,8 +219,8 @@ List<ExportMovement> normalizeExportMovements({
           : native[type] ?? 'Movimiento por revisar',
       account,
       amount,
-      countsAsIncome ? amount : 0,
-      type == 'expense' ? amount : 0,
+      effect.income,
+      effect.expense,
       unknown: !native.containsKey(type),
       description: tx['destination_amount'] == null
           ? null
@@ -233,7 +253,7 @@ List<ExportMovement> normalizeExportMovements({
     // el movimiento dentro del catálogo cardTypes.
     final movementType = cardMovementType(type, tx['charge_kind']);
 
-    final expense = cardSpendingCents(tx);
+    final expense = financialEffect(tx, 'card').expense;
 
     add(
       tx,
@@ -281,7 +301,7 @@ List<ExportMovement> normalizeExportMovements({
           : _lookup(accounts, p['account_id'], 'name', 'Cuenta no disponible'),
       capital + interest + fee,
       0,
-      interest + fee,
+      financialEffect(p, 'debt').expense,
       description:
           '$debt · Capital: ${formatMoneyCents(capital, currency)}; '
           'intereses: ${formatMoneyCents(interest, currency)}; '
@@ -461,6 +481,7 @@ ExportReport consolidatedExpensesReport(
     notes: [
       ...expenses.notes,
       'Incluye gastos de cuentas y efectivo, compras de todas las tarjetas, cargos, seguros e intereses; las devoluciones restan. Los movimientos anulados se excluyen.',
+      financialRulesExplanation,
       'Los pagos de tarjeta no se suman: la compra ya se contó en su fecha. Las compras financiadas se cuentan al registrarlas; sus pagos no vuelven a sumarse.',
       'El capital pagado de cuotas y préstamos se muestra separado del gasto. Sus intereses y cargos sí forman parte del gasto neto.',
       'Los gastos fijos previstos y ajustes del mes no son movimientos reales y no se suman. Registra su pago una sola vez en Movimientos.',
@@ -601,7 +622,9 @@ ExportReport debtsReport({
             if (p['is_voided'] != true &&
                 (currency == 'all' || p['currency'] == currency))
               [
-                shortStatementDate(p['payment_date']),
+                ReportDateCell(
+                  DateTime.parse('${p['payment_date']}').toLocal(),
+                ),
                 _lookup(
                   debts,
                   p['debt_id'],

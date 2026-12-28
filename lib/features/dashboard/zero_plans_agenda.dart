@@ -3,7 +3,6 @@ import '../../widgets/adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import '../../data/payment_agenda_labels.dart';
 import '../../data/zero_plan_repository.dart';
-import '../../data/card_statement_repository.dart' show statementRows;
 import '../../utils/money.dart';
 import '../credit_cards/zero_plans_page.dart';
 
@@ -45,25 +44,13 @@ class _ZeroPlansAgendaState extends State<ZeroPlansAgenda> {
     });
     try {
       final uid = zeroUser();
-      final values = await Future.wait<Object>([
-        loadZeroPlans(uid, paymentsOnly: true),
-        statementRows(
-          'credit_cards',
-          'id,name,currency,is_active,card_reference,financial_institutions(name)',
-          uid,
-        ),
-        statementRows(
-          'credit_card_statements',
-          'id,is_voided,is_archived',
-          uid,
-        ),
-      ]);
+      final value = await loadZeroAgenda(uid);
       zeroSession(uid);
       if (!mounted || req != request) return;
       setState(() {
-        data = values[0] as ZeroPlanData;
-        cards = values[1] as List<Map<String, dynamic>>;
-        statements = values[2] as List<Map<String, dynamic>>;
+        data = value.data;
+        cards = value.cards;
+        statements = [];
         loading = false;
       });
     } catch (e) {
@@ -89,31 +76,11 @@ class _ZeroPlansAgendaState extends State<ZeroPlansAgenda> {
         subtitle: Text(error!),
         trailing: IconButton(onPressed: load, icon: const Icon(Icons.refresh)),
       );
-    final end = DateTime(
-      DateTime.now().year,
-      DateTime.now().month,
-      DateTime.now().day + 8,
-    );
     final plans = {
       for (final p in data!.plans.where((p) => p['is_voided'] != true))
         '${p['id']}': p,
     };
-    final rows =
-        data!.installments
-            .where(
-              (i) =>
-                  plans.containsKey('${i['plan_id']}') &&
-                  data!.remaining(i) > 0 &&
-                  DateTime.parse('${i['due_date']}').isBefore(end) &&
-                  !statements.any(
-                    (s) =>
-                        s['id'] == i['statement_id'] &&
-                        s['is_voided'] != true &&
-                        s['is_archived'] != true,
-                  ),
-            )
-            .toList()
-          ..sort((a, b) => '${a['due_date']}'.compareTo('${b['due_date']}'));
+    final rows = data!.agendaInstallments(statements, today: DateTime.now());
     if (rows.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,7 +91,7 @@ class _ZeroPlansAgendaState extends State<ZeroPlansAgenda> {
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         const Text(
-          'Vencidas o próximas 7 días, sin corte vigente vinculado. Si ya están en el estado de cuenta, vincúlalas para que no aparezcan también aquí.',
+          'Cuotas pendientes, vencidas o de los próximos 7 días, sin corte vinculado válido. Un corte archivado conserva sus cuotas vinculadas. Si ya pagaste, revisa la asignación del pago antes de registrarlo otra vez.',
           style: TextStyle(fontSize: 14),
         ),
         AdaptiveColumns(

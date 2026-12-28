@@ -1,3 +1,4 @@
+import '../../data/username_login_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase_client.dart';
@@ -27,7 +28,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> submit() async {
-    if (!formKey.currentState!.validate()) return;
+    if (loading || !formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
 
@@ -53,11 +54,24 @@ class _LoginPageState extends State<LoginPage> {
           showMessage('¡Cuenta creada correctamente!');
         }
       } else {
-        await supabase.auth.signInWithPassword(
-          email: email,
-          password: password,
-        );
+        if (email.contains('@')) {
+          await supabase.auth.signInWithPassword(
+            email: email,
+            password: password,
+          );
+        } else {
+          await signInWithUsername(email, password);
+        }
       }
+    } on FunctionException catch (e) {
+      if (mounted)
+        showMessage(
+          e.status == 429
+              ? 'Demasiados intentos. Espera 15 minutos o entra con tu correo.'
+              : e.status == 401 || e.status == 400
+              ? 'Usuario o contraseña incorrectos, o acceso por usuario desactivado.'
+              : 'No se pudo acceder por usuario. Prueba con tu correo o verifica que username-login esté desplegada.',
+        );
     } on AuthException catch (e) {
       if (mounted) showMessage(e.message);
     } catch (e) {
@@ -105,27 +119,42 @@ class _LoginPageState extends State<LoginPage> {
               Text(
                 isRegister
                     ? 'Crea tu cuenta personal'
-                    : 'Ingresa con el correo de tu cuenta',
+                    : 'Ingresa con tu correo o usuario habilitado',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 28),
               TextFormField(
                 controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
+                keyboardType: isRegister
+                    ? TextInputType.emailAddress
+                    : TextInputType.text,
+                autocorrect: false,
+                enableSuggestions: false,
+                enabled: !loading,
+                autofillHints: isRegister
+                    ? const [AutofillHints.email]
+                    : const [AutofillHints.username],
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Correo electrónico',
-                  hintText: 'nombre@ejemplo.com',
-                  prefixIcon: Icon(Icons.email_outlined),
+                decoration: InputDecoration(
+                  labelText: isRegister
+                      ? 'Correo electrónico'
+                      : 'Correo o nombre de usuario',
+                  hintText: isRegister
+                      ? 'nombre@ejemplo.com'
+                      : 'correo@ejemplo.com o tu_usuario',
+                  prefixIcon: const Icon(Icons.person_outline),
                 ),
                 validator: (value) {
                   final email = (value ?? '').trim();
 
                   if (email.isEmpty) {
-                    return 'Escribe tu correo electrónico';
+                    return isRegister
+                        ? 'Escribe tu correo electrónico'
+                        : 'Escribe tu correo o nombre de usuario';
                   }
 
+                  if (!isRegister && !email.contains('@'))
+                    return usernameError(email);
                   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
                     return 'Usa el correo de tu cuenta, como nombre@ejemplo.com';
                   }
@@ -136,6 +165,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: passwordController,
+                enabled: !loading,
                 obscureText: obscurePassword,
                 autofillHints: [
                   isRegister

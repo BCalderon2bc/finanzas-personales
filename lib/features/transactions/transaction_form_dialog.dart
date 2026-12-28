@@ -1,3 +1,5 @@
+import 'category_split_editor.dart';
+import '../tools/tools_repository.dart';
 import '../person_accounts/receipt_draft_field.dart';
 import '../../widgets/adaptive_layout.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +18,8 @@ class TransactionFormDialog extends StatefulWidget {
     this.practice = false,
     this.initialDraft,
     this.templateMode = false,
+    this.initiallySplit = false,
+    this.guideTopic = 'movement_form',
   });
 
   final List<_Row> accounts;
@@ -23,6 +27,8 @@ class TransactionFormDialog extends StatefulWidget {
   final _Row? transaction;
   final bool practice;
   final bool templateMode;
+  final bool initiallySplit;
+  final String guideTopic;
   final _Row? initialDraft;
 
   @override
@@ -31,6 +37,16 @@ class TransactionFormDialog extends StatefulWidget {
 
 class _TransactionFormDialogState extends State<TransactionFormDialog> {
   final _receipt = ReceiptDraft();
+  List<ToolRow> classificationRules = [];
+  Future<void> loadClassification() async {
+    try {
+      final c = await toolRpc('app_classification_rules_v1');
+      if (mounted) setState(() => classificationRules = toolRows(c));
+    } catch (_) {
+      /* El registro normal sigue disponible si las herramientas no están instaladas. */
+    }
+  }
+
   final formKey = GlobalKey<FormState>();
   final rateController = TextEditingController();
   final amountController = TextEditingController();
@@ -45,6 +61,23 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
       )
       .toList();
 
+  bool divided = false;
+  late final String splitOperation;
+  final splitParts = <_Row>[];
+  bool get canSplit =>
+      !editing &&
+      !widget.practice &&
+      !widget.templateMode &&
+      ['income', 'expense'].contains(transactionType);
+  bool get useSplit => canSplit && divided;
+  void addSplitPart() {
+    splitParts.add({
+      '_key': toolOperationId(),
+      'category_id': null,
+      'amount': '',
+    });
+  }
+
   String transactionType = 'expense';
   String? accountId;
   String? destinationAccountId;
@@ -54,7 +87,24 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
   @override
   void initState() {
     super.initState();
+    if (!widget.practice && !editing) loadClassification();
+    splitOperation =
+        widget.initialDraft?['_operation_id'] as String? ?? toolOperationId();
+    divided = widget.initiallySplit || widget.initialDraft?['parts'] is List;
+    if (widget.initialDraft?['parts'] is List) {
+      for (final p in widget.initialDraft!['parts'] as List) {
+        splitParts.add({
+          ...Map<String, dynamic>.from(p as Map),
+          '_key': toolOperationId(),
+        });
+      }
+    }
+    if (divided && splitParts.isEmpty) {
+      addSplitPart();
+      addSplitPart();
+    }
     final tx = widget.transaction ?? widget.initialDraft;
+    _receipt.file = widget.initialDraft?[receiptDraftKey] as PendingReceipt?;
     if (tx == null) {
       if (widget.accounts.isNotEmpty) {
         accountId = widget.accounts.first['id'].toString();
@@ -79,9 +129,9 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
     rateController.text = tx['exchange_rate']?.toString() ?? '';
     descriptionController.text = tx['description']?.toString() ?? '';
     referenceController.text = tx['reference']?.toString() ?? '';
-    transactionDate = widget.transaction == null
-        ? DateTime.now()
-        : DateTime.parse(tx['transaction_date'].toString()).toLocal();
+    transactionDate =
+        DateTime.tryParse('${tx['transaction_date']}')?.toLocal() ??
+        DateTime.now();
   }
 
   @override
@@ -186,7 +236,23 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
       }
     }
 
+    List<_Row>? parts;
+    if (useSplit) {
+      try {
+        parts = validateCategorySplit(
+          moneyCents(amountController.text.trim().replaceAll(',', '.')),
+          splitParts,
+          filteredCategories.map((c) => '${c['id']}').toSet(),
+        );
+      } catch (e) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$e')));
+        return;
+      }
+    }
     Navigator.of(context).pop(<String, dynamic>{
+      if (parts != null) ...{'parts': parts, '_operation_id': splitOperation},
       ..._receipt.fields,
       if (crossCurrency) ...{
         'destination_amount': receivedCents! / moneyScale,
@@ -199,7 +265,9 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
       'destination_account_id': transactionType == 'transfer'
           ? destinationAccountId
           : null,
-      'category_id': transactionType == 'transfer' ? null : categoryId,
+      'category_id': transactionType == 'transfer' || useSplit
+          ? null
+          : categoryId,
       'transaction_type': transactionType == 'insurance'
           ? 'expense'
           : transactionType,
@@ -207,7 +275,11 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
         'expense_kind': transactionType == 'insurance'
             ? 'card_insurance'
             : null,
-      'amount': amount,
+      'amount': useSplit
+          ? decimalUnits(
+              moneyCents(amountController.text.trim().replaceAll(',', '.')),
+            )
+          : amount,
       'currency': selectedCurrency,
       'transaction_date': DateTime(
         transactionDate.year,
@@ -228,11 +300,12 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
   Widget build(BuildContext context) {
     final categoriesForDropdown = filteredCategories;
     return GuideScope(
-      topic: 'movement_form',
+      topic: widget.guideTopic,
       ready: true,
       excludedTargets: {
         if (transactionType != 'transfer') 'destination',
         if (!crossCurrency) 'rate',
+        if (!canSplit) 'split',
       },
       child: AlertDialog(
         insetPadding: EdgeInsets.symmetric(
@@ -398,7 +471,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                           'No hay cuentas disponibles para el destino.',
                         ),
                       ),
-                  ] else if (categoriesForDropdown.isNotEmpty) ...[
+                  ] else if (categoriesForDropdown.isNotEmpty && !useSplit) ...[
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
                       key: ValueKey(transactionType),
@@ -422,7 +495,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                           .toList(),
                       onChanged: (value) => setState(() => categoryId = value),
                     ),
-                  ] else if (transactionType != 'transfer') ...[
+                  ] else if (transactionType != 'transfer' && !useSplit) ...[
                     const SizedBox(height: 10),
                     const Text(
                       'No hay categorías de este tipo. Puedes guardar el movimiento sin categoría.',
@@ -456,6 +529,38 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                       },
                     ),
                   ),
+                  if (canSplit)
+                    GuideAnchor(
+                      id: 'split',
+                      child: Column(
+                        children: [
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Dividir en categorías'),
+                            subtitle: const Text(
+                              'Un solo movimiento en la cuenta',
+                            ),
+                            value: divided,
+                            onChanged: (v) => setState(() {
+                              divided = v;
+                              if (v && splitParts.isEmpty) {
+                                addSplitPart();
+                                addSplitPart();
+                              }
+                            }),
+                          ),
+                          if (useSplit)
+                            CategorySplitEditor(
+                              parts: splitParts,
+                              categories: categoriesForDropdown,
+                              totalText: amountController.text,
+                              currency: selectedCurrency,
+                              onChanged: () => setState(() {}),
+                              addPart: () => setState(addSplitPart),
+                            ),
+                        ],
+                      ),
+                    ),
                   if (crossCurrency) ...[
                     const SizedBox(height: 14),
                     GuideAnchor(
@@ -500,11 +605,36 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: descriptionController,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Descripción',
                       hintText: 'Ej. Salario, supermercado, gasolina',
                     ),
                   ),
+                  if (!editing &&
+                      !useSplit &&
+                      categoryId == null &&
+                      matchingRule(
+                            classificationRules,
+                            transactionType,
+                            descriptionController.text,
+                          ) !=
+                          null)
+                    TextButton.icon(
+                      onPressed: () {
+                        final r = matchingRule(
+                          classificationRules,
+                          transactionType,
+                          descriptionController.text,
+                        );
+                        if (r != null)
+                          setState(
+                            () => categoryId = r['category_id'] as String?,
+                          );
+                      },
+                      icon: const Icon(Icons.auto_fix_high),
+                      label: const Text('Aplicar categoría sugerida por regla'),
+                    ),
                   const SizedBox(height: 14),
                   AdaptiveColumns(
                     minColumnWidth: 235,

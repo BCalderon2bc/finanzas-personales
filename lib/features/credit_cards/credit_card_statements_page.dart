@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 
 import 'dart:convert';
 import 'dart:math';
@@ -25,10 +26,7 @@ import 'register_statement_payment.dart';
 import 'credit_card_balances.dart';
 
 class CreditCardStatementsPage extends StatefulWidget {
-  const CreditCardStatementsPage({
-    super.key,
-    required this.card,
-  });
+  const CreditCardStatementsPage({super.key, required this.card});
 
   final Map<String, dynamic> card;
 
@@ -37,8 +35,7 @@ class CreditCardStatementsPage extends StatefulWidget {
       _CreditCardStatementsPageState();
 }
 
-class _CreditCardStatementsPageState
-    extends State<CreditCardStatementsPage> {
+class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
   final pendingCredits = <String, String>{};
 
   CardStatementData? data;
@@ -63,9 +60,7 @@ class _CreditCardStatementsPageState
     bytes[8] = (bytes[8] & 63) | 128;
 
     // UUID de la misma operación se conserva si se pierde la respuesta.
-    final h = bytes
-        .map((b) => b.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final h = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
     return '${h.substring(0, 8)}-'
         '${h.substring(8, 12)}-'
@@ -83,9 +78,7 @@ class _CreditCardStatementsPageState
   void message(String text) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   String owner() {
@@ -100,9 +93,7 @@ class _CreditCardStatementsPageState
 
   void sameOwner(String id) {
     if (supabase.auth.currentUser?.id != id) {
-      throw StateError(
-        'La sesión cambió. Abre nuevamente la pantalla.',
-      );
+      throw StateError('La sesión cambió. Abre nuevamente la pantalla.');
     }
   }
 
@@ -135,9 +126,7 @@ class _CreditCardStatementsPageState
     }
   }
 
-  Future<void> perform(
-      Future<void> Function(String) action,
-      ) async {
+  Future<void> perform(Future<void> Function(String) action) async {
     if (loading || saving) return;
 
     setState(() => saving = true);
@@ -160,30 +149,25 @@ class _CreditCardStatementsPageState
   String documentId(Map<String, dynamic> statement) =>
       '${statement['statement_group_id'] ?? statement['id']}';
 
-  Future<void> edit([
-    Map<String, dynamic>? statement,
-  ]) =>
+  Future<void> edit([Map<String, dynamic>? statement]) =>
       perform((userId) async {
         final editable = statement == null
             ? <Map<String, dynamic>>[]
             : [
-          statement,
-          for (final row in data!.statements)
-            if (row['id'] != statement['id'] &&
-                row['credit_card_id'] ==
-                    statement['credit_card_id'] &&
-                documentId(row) == documentId(statement) &&
-                row['is_archived'] != true &&
-                row['is_voided'] != true)
-              row,
-        ];
+                statement,
+                for (final row in data!.statements)
+                  if (row['id'] != statement['id'] &&
+                      row['credit_card_id'] == statement['credit_card_id'] &&
+                      documentId(row) == documentId(statement) &&
+                      row['is_archived'] != true &&
+                      row['is_voided'] != true)
+                    row,
+              ];
 
         final result = await showDialog<Map<String, dynamic>?>(
           context: context,
-          builder: (_) => CreditCardStatementForm(
-            statements: editable,
-            bank: bank,
-          ),
+          builder: (_) =>
+              CreditCardStatementForm(statements: editable, bank: bank),
         );
 
         if (result == null || !mounted) return;
@@ -218,24 +202,19 @@ class _CreditCardStatementsPageState
         message('Estado de cuenta guardado.');
       });
 
-  Future<void> openStatementFiles(
-      List<Map<String, dynamic>> group,
-      ) {
+  Future<void> openStatementFiles(List<Map<String, dynamic>> group) {
     final documents = <String, bool>{};
 
     for (final row in group) {
       final id = documentId(row);
 
-      documents[id] =
-          documents[id] == true || row['is_voided'] != true;
+      documents[id] = documents[id] == true || row['is_voided'] != true;
     }
 
     final target =
         group.where(isCurrentStatement).firstOrNull ??
-            group
-                .where((row) => row['is_voided'] != true)
-                .firstOrNull ??
-            group.first;
+        group.where((row) => row['is_voided'] != true).firstOrNull ??
+        group.first;
 
     return showDialog<void>(
       context: context,
@@ -246,73 +225,52 @@ class _CreditCardStatementsPageState
     );
   }
 
-  Future<void> credit(Map<String, dynamic> s) =>
-      perform((userId) async {
-        final result = await showDialog<Map<String, dynamic>?>(
-          context: context,
-          builder: (_) => StatementCreditDialog(
-            statement: s,
-            data: data!,
-          ),
-        );
+  Future<void> credit(Map<String, dynamic> s) => perform((userId) async {
+    final result = await showDialog<Map<String, dynamic>?>(
+      context: context,
+      builder: (_) => StatementCreditDialog(statement: s, data: data!),
+    );
 
-        if (result == null || !mounted) return;
+    if (result == null || !mounted) return;
 
-        sameOwner(userId);
+    sameOwner(userId);
 
-        final params = <String, dynamic>{
-          'p_statement_id': s['id'],
-          ...result,
-        };
+    final params = <String, dynamic>{'p_statement_id': s['id'], ...result};
 
-        final key = '$userId:${jsonEncode(params)}';
+    final key = '$userId:${jsonEncode(params)}';
 
-        final id = pendingCredits.putIfAbsent(
-          key,
-          operationId,
-        );
+    final id = pendingCredits.putIfAbsent(key, operationId);
 
-        await supabase.rpc(
-          'register_card_statement_credit',
-          params: {
-            'p_id': id,
-            ...params,
-          },
-        );
+    await supabase.rpc(
+      'register_card_statement_credit',
+      params: {'p_id': id, ...params},
+    );
 
-        pendingCredits.remove(key);
+    pendingCredits.remove(key);
 
-        message(
-          'Reversión aplicada. No se debitó ninguna cuenta bancaria.',
-        );
-      });
+    message('Reversión aplicada. No se debitó ninguna cuenta bancaria.');
+  });
 
-  Future<void> removeCredit(Map<String, dynamic> c) =>
-      perform((userId) async {
-        final yes = await confirm(
-          'Quitar aplicación al corte',
-          'Se restaurará el pendiente de este corte. '
-              'El reembolso seguirá registrado y la deuda total no cambiará. '
-              'Si el reembolso era incorrecto, después puedes anularlo '
-              'en el historial de movimientos.',
-        );
+  Future<void> removeCredit(Map<String, dynamic> c) => perform((userId) async {
+    final yes = await confirm(
+      'Quitar aplicación al corte',
+      'Se restaurará el pendiente de este corte. '
+          'El reembolso seguirá registrado y la deuda total no cambiará. '
+          'Si el reembolso era incorrecto, después puedes anularlo '
+          'en el historial de movimientos.',
+    );
 
-        if (!yes || !mounted) return;
+    if (!yes || !mounted) return;
 
-        sameOwner(userId);
+    sameOwner(userId);
 
-        await supabase.rpc(
-          'remove_card_statement_credit',
-          params: {
-            'p_id': c['id'],
-          },
-        );
-      });
+    await supabase.rpc(
+      'remove_card_statement_credit',
+      params: {'p_id': c['id']},
+    );
+  });
 
-  Future<void> pay(
-      Map<String, dynamic> s,
-      int cents,
-      ) =>
+  Future<void> pay(Map<String, dynamic> s, int cents) =>
       perform((userId) async {
         if (await registerStatementPayment(
           context,
@@ -324,58 +282,52 @@ class _CreditCardStatementsPageState
         }
       });
 
-  Future<void> assign(Map<String, dynamic> s) =>
-      perform((userId) async {
-        final used = data!.links
-            .map((l) => '${l['payment_id']}')
-            .toSet();
+  Future<void> assign(Map<String, dynamic> s) => perform((userId) async {
+    final used = data!.links.map((l) => '${l['payment_id']}').toSet();
 
-        final available = data!.payments
+    final available =
+        data!.payments
             .where(
               (p) =>
-          p['is_voided'] != true &&
-              p['transaction_type'] == 'payment' &&
-              '${p['credit_card_id']}' == cardId &&
-              p['currency'] == s['currency'] &&
-              !used.contains('${p['id']}'),
-        )
+                  p['is_voided'] != true &&
+                  p['transaction_type'] == 'payment' &&
+                  '${p['credit_card_id']}' == cardId &&
+                  p['currency'] == s['currency'] &&
+                  !used.contains('${p['id']}'),
+            )
             .toList()
           ..sort(
-                (a, b) => '${b['transaction_date']}'.compareTo(
+            (a, b) => '${b['transaction_date']}'.compareTo(
               '${a['transaction_date']}',
             ),
           );
 
-        if (available.isEmpty) {
-          message(
-            'No hay pagos registrados sin asignar en esta moneda.',
-          );
-          return;
-        }
+    if (available.isEmpty) {
+      message('No hay pagos registrados sin asignar en esta moneda.');
+      return;
+    }
 
-        final selected = await showDialog<String>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text(
-              'Vincular un pago ya registrado',
-            ),
-            content: SizedBox(
-              width: 440,
-              height: MediaQuery.sizeOf(context).height * .45,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Elige solo un pago que no esté descontado '
-                        'del saldo al corte. Vincularlo no vuelve a '
-                        'descontar dinero de tu cuenta.',
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: ListView(
-                      children: available
-                          .map(
-                            (p) => ListTile(
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Vincular un pago ya registrado'),
+        content: SizedBox(
+          width: 440,
+          height: MediaQuery.sizeOf(context).height * .45,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Elige solo un pago que no esté descontado '
+                'del saldo al corte. Vincularlo no vuelve a '
+                'descontar dinero de tu cuenta.',
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView(
+                  children: available
+                      .map(
+                        (p) => ListTile(
                           title: Text(
                             cardMoney(
                               moneyCents(p['amount']),
@@ -384,134 +336,116 @@ class _CreditCardStatementsPageState
                           ),
                           subtitle: Text(
                             '${shortStatementDate(p['transaction_date'])} '
-                                '· ${p['reference'] ?? 'Sin referencia'}',
+                            '· ${p['reference'] ?? 'Sin referencia'}',
                           ),
-                          onTap: () => Navigator.pop(
-                            dialogContext,
-                            '${p['id']}',
-                          ),
+                          onTap: () =>
+                              Navigator.pop(dialogContext, '${p['id']}'),
                         ),
                       )
-                          .toList(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () =>
-                    Navigator.pop(dialogContext),
-                child: const Text('Cancelar'),
+                      .toList(),
+                ),
               ),
             ],
           ),
-        );
-
-        if (selected == null || !mounted) return;
-
-        sameOwner(userId);
-
-        await supabase.rpc(
-          'assign_credit_card_statement_payment',
-          params: {
-            'p_statement_id': s['id'],
-            'p_payment_id': selected,
-          },
-        );
-
-        message('Pago vinculado al corte.');
-      });
-
-  Future<void> unlink(String paymentId) =>
-      perform((userId) async {
-        final yes = await confirm(
-          'Quitar vínculo',
-          'El pago seguirá registrado y descontado de su cuenta. '
-              'Solo dejará de aplicarse a este corte.',
-        );
-
-        if (!yes || !mounted) return;
-
-        sameOwner(userId);
-
-        await supabase.rpc(
-          'unassign_credit_card_statement_payment',
-          params: {
-            'p_payment_id': paymentId,
-          },
-        );
-      });
-
-  Future<bool> confirm(
-      String title,
-      String text,
-      ) async {
-    return await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(title),
-        content: Text(text),
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(c, false),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Confirmar'),
           ),
         ],
       ),
-    ) ??
+    );
+
+    if (selected == null || !mounted) return;
+
+    sameOwner(userId);
+
+    await supabase.rpc(
+      'assign_credit_card_statement_payment',
+      params: {'p_statement_id': s['id'], 'p_payment_id': selected},
+    );
+
+    message('Pago vinculado al corte.');
+  });
+
+  Future<void> unlink(String paymentId) => perform((userId) async {
+    final yes = await confirm(
+      'Quitar vínculo',
+      'El pago seguirá registrado y descontado de su cuenta. '
+          'Solo dejará de aplicarse a este corte.',
+    );
+
+    if (!yes || !mounted) return;
+
+    sameOwner(userId);
+
+    await supabase.rpc(
+      'unassign_credit_card_statement_payment',
+      params: {'p_payment_id': paymentId},
+    );
+  });
+
+  Future<bool> confirm(String title, String text) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(title),
+            content: Text(text),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Confirmar'),
+              ),
+            ],
+          ),
+        ) ??
         false;
   }
 
-  Future<void> voidStatement(Map<String, dynamic> s) =>
-      perform((userId) async {
-        final yes = await confirm(
-          'Anular corte en ${currencyName(s)}',
-          'Esta moneda pasará al historial. '
-              'Los pagos registrados siguen aplicados a la deuda de la tarjeta.',
-        );
+  Future<void> voidStatement(Map<String, dynamic> s) => perform((userId) async {
+    final yes = await confirm(
+      'Anular corte en ${currencyName(s)}',
+      'Esta moneda pasará al historial. '
+          'Los pagos registrados siguen aplicados a la deuda de la tarjeta.',
+    );
 
-        if (!yes || !mounted) return;
+    if (!yes || !mounted) return;
 
-        sameOwner(userId);
+    sameOwner(userId);
 
-        await supabase.rpc(
-          'void_credit_card_statement',
-          params: {
-            'p_statement_id': s['id'],
-          },
-        );
-      });
+    await supabase.rpc(
+      'void_credit_card_statement',
+      params: {'p_statement_id': s['id']},
+    );
+  });
 
-  String currencyName(Map<String, dynamic> row) =>
-      switch (row['currency']) {
-        'NIO' => 'córdobas',
-        'USD' => 'dólares',
-        final value => '$value',
-      };
+  String currencyName(Map<String, dynamic> row) => switch (row['currency']) {
+    'NIO' => 'córdobas',
+    'USD' => 'dólares',
+    final value => '$value',
+  };
 
   String? interestLabelFor(String currency) {
     final raw = switch (currency) {
       'NIO' =>
-      widget.card['annual_interest_rate_nio'] ??
-          widget.card['interest_rate_nio'] ??
-          widget.card['annual_interest_rate'],
+        widget.card['annual_interest_rate_nio'] ??
+            widget.card['interest_rate_nio'] ??
+            widget.card['annual_interest_rate'],
       'USD' =>
-      widget.card['annual_interest_rate_usd'] ??
-          widget.card['interest_rate_usd'] ??
-          widget.card['annual_interest_rate'],
+        widget.card['annual_interest_rate_usd'] ??
+            widget.card['interest_rate_usd'] ??
+            widget.card['annual_interest_rate'],
       _ => widget.card['annual_interest_rate'],
     };
 
     final rate = switch (raw) {
       num v => v.toDouble(),
-      String s => double.tryParse(
-        s.replaceAll('%', '').trim(),
-      ),
+      String s => double.tryParse(s.replaceAll('%', '').trim()),
       _ => null,
     };
 
@@ -528,48 +462,36 @@ class _CreditCardStatementsPageState
     spacing: 20,
     runSpacing: 4,
     children: [
-      Text(
-        'Corte · ${shortStatementDate(row['closing_date'])}',
-      ),
-      Text(
-        'Fecha máxima de pago · ${shortStatementDate(row['due_date'])}',
-      ),
+      Text('Corte · ${shortStatementDate(row['closing_date'])}'),
+      Text('Fecha máxima de pago · ${shortStatementDate(row['due_date'])}'),
       if (row['bonus_payment_date'] != null)
         Text(
           'Para bonificar · '
-              '${shortStatementDate(row['bonus_payment_date'])}',
+          '${shortStatementDate(row['bonus_payment_date'])}',
         ),
     ],
   );
 
   Widget statementCard(
-      List<Map<String, dynamic>> group,
-      List<Map<String, dynamic>> visible,
-      ) {
+    List<Map<String, dynamic>> group,
+    List<Map<String, dynamic>> visible,
+  ) {
     final first = visible.first;
 
-    final current = visible
-        .where(isCurrentStatement)
-        .toList();
+    final current = visible.where(isCurrentStatement).toList();
 
     final sharedDates = visible.every(
-          (row) =>
-      row['closing_date'] == first['closing_date'] &&
+      (row) =>
+          row['closing_date'] == first['closing_date'] &&
           row['due_date'] == first['due_date'] &&
-          row['bonus_payment_date'] ==
-              first['bonus_payment_date'],
+          row['bonus_payment_date'] == first['bonus_payment_date'],
     );
 
-    final sharedNotes = visible.every(
-          (row) => row['notes'] == first['notes'],
-    );
+    final sharedNotes = visible.every((row) => row['notes'] == first['notes']);
 
-    final sharedEdit = current.isNotEmpty &&
-        current.every(
-              (row) =>
-          documentId(row) ==
-              documentId(current.first),
-        );
+    final sharedEdit =
+        current.isNotEmpty &&
+        current.every((row) => documentId(row) == documentId(current.first));
 
     final note = first['notes']?.toString().trim() ?? '';
 
@@ -585,26 +507,19 @@ class _CreditCardStatementsPageState
               'Estado de cuenta',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            if (sharedDates) ...[
-              const SizedBox(height: 6),
-              dates(first),
-            ],
+            if (sharedDates) ...[const SizedBox(height: 6), dates(first)],
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: saving
-                      ? null
-                      : () => openStatementFiles(group),
+                  onPressed: saving ? null : () => openStatementFiles(group),
                   icon: const Icon(Icons.attach_file),
                   label: const Text('Documento del banco'),
                 ),
                 if (sharedEdit)
                   TextButton.icon(
-                    onPressed: saving
-                        ? null
-                        : () => edit(current.first),
+                    onPressed: saving ? null : () => edit(current.first),
                     icon: const Icon(Icons.edit_outlined),
                     label: Text(
                       group.length == current.length
@@ -640,19 +555,18 @@ class _CreditCardStatementsPageState
   }
 
   Widget currencyPanel(
-      Map<String, dynamic> s, {
-        required bool showDates,
-        required bool showNotes,
-        required bool editSeparately,
-        required bool showPlanLink,
-      }) {
+    Map<String, dynamic> s, {
+    required bool showDates,
+    required bool showNotes,
+    required bool editSeparately,
+    required bool showPlanLink,
+  }) {
     final p = data!.progress(s);
     final currency = '${s['currency']}';
 
     final balanceCaption = switch (bank) {
       'avanz' => 'Pago de contado informado',
-      'bac' || 'ficohsa' || 'lafise' =>
-      'Importe registrado del corte',
+      'bac' || 'ficohsa' || 'lafise' => 'Importe registrado del corte',
       _ => 'Saldo al corte',
     };
 
@@ -667,7 +581,7 @@ class _CreditCardStatementsPageState
         : 'Vigente';
 
     final links = data!.links.where(
-          (l) => '${l['statement_id']}' == '${s['id']}',
+      (l) => '${l['statement_id']}' == '${s['id']}',
     );
 
     final theme = Theme.of(context);
@@ -686,9 +600,7 @@ class _CreditCardStatementsPageState
       decoration: BoxDecoration(
         color: stateColor.withValues(alpha: .06),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: stateColor.withValues(alpha: .3),
-        ),
+        border: Border.all(color: stateColor.withValues(alpha: .3)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -703,7 +615,7 @@ class _CreditCardStatementsPageState
                     children: [
                       Text(
                         '${name[0].toUpperCase()}'
-                            '${name.substring(1)} · $currency',
+                        '${name.substring(1)} · $currency',
                         style: theme.textTheme.titleMedium,
                       ),
                       Text(
@@ -731,38 +643,27 @@ class _CreditCardStatementsPageState
                     itemBuilder: (_) => [
                       PopupMenuItem<VoidCallback>(
                         value: () => assign(s),
-                        child: const Text(
-                          'Vincular pago existente',
-                        ),
+                        child: const Text('Vincular pago existente'),
                       ),
                       PopupMenuItem<VoidCallback>(
                         value: () => credit(s),
-                        child: const Text(
-                          'Aplicar reversión',
-                        ),
+                        child: const Text('Aplicar reversión'),
                       ),
                       if (editSeparately)
                         PopupMenuItem<VoidCallback>(
                           value: () => edit(s),
-                          child: const Text(
-                            'Editar esta moneda',
-                          ),
+                          child: const Text('Editar esta moneda'),
                         ),
                       PopupMenuItem<VoidCallback>(
                         value: () => voidStatement(s),
-                        child: const Text(
-                          'Anular esta moneda',
-                        ),
+                        child: const Text('Anular esta moneda'),
                       ),
                     ],
                   ),
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              'Mínimo pendiente',
-              style: theme.textTheme.bodyMedium,
-            ),
+            Text('Mínimo pendiente', style: theme.textTheme.bodyMedium),
             Text(
               s['minimum_due'] == null
                   ? 'Sin registrar'
@@ -771,19 +672,13 @@ class _CreditCardStatementsPageState
                 fontWeight: FontWeight.w700,
               ),
             ),
-            if (showDates) ...[
-              const SizedBox(height: 8),
-              dates(s),
-            ],
+            if (showDates) ...[const SizedBox(height: 8), dates(s)],
             const SizedBox(height: 8),
-            if (moneyCents(
-              s['bonifiable_interest_due'] ?? 0,
-            ) >
-                0)
+            if (moneyCents(s['bonifiable_interest_due'] ?? 0) > 0)
               Text(
                 'Intereses bonificables · '
-                    '${cardMoney(moneyCents(s['bonifiable_interest_due']), currency)} '
-                    '· ${switch (s['bonifiable_interest_status']) {
+                '${cardMoney(moneyCents(s['bonifiable_interest_due']), currency)} '
+                '· ${switch (s['bonifiable_interest_status']) {
                   'bonified' => 'Bonificados',
                   'recorded' => 'Cobro registrado',
                   _ => 'Pendientes',
@@ -792,16 +687,14 @@ class _CreditCardStatementsPageState
             if (s['charges_interest_due'] != null)
               Text(
                 'Cargos e intereses · '
-                    '${cardMoney(moneyCents(s['charges_interest_due']), currency)}',
+                '${cardMoney(moneyCents(s['charges_interest_due']), currency)}',
               ),
             if (s['intra_financing_due'] != null)
               Text(
                 'Intrafinanciamientos · '
-                    '${cardMoney(moneyCents(s['intra_financing_due']), currency)}',
+                '${cardMoney(moneyCents(s['intra_financing_due']), currency)}',
               ),
-            Text(
-              '$balanceCaption · ${cardMoney(p.balance, currency)}',
-            ),
+            Text('$balanceCaption · ${cardMoney(p.balance, currency)}'),
             Text(
               'Saldo pendiente · ${cardMoney(p.remaining, currency)}',
               style: theme.textTheme.bodySmall,
@@ -809,43 +702,35 @@ class _CreditCardStatementsPageState
             if (!p.known)
               Text(
                 'Revisa los pagos o reversiones vinculados a esta moneda.',
-                style: TextStyle(
-                  color: theme.colorScheme.error,
-                ),
+                style: TextStyle(color: theme.colorScheme.error),
               ),
             if (p.excessLinked > 0)
               Text(
                 'Pagos por encima del saldo del corte · '
-                    '${cardMoney(p.excessLinked, currency)}',
+                '${cardMoney(p.excessLinked, currency)}',
               ),
-            if (showNotes &&
-                (s['notes']?.toString().trim() ?? '').isNotEmpty)
+            if (showNotes && (s['notes']?.toString().trim() ?? '').isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('Notas · ${s['notes']}'),
               ),
             if (current &&
-                ((p.minimumRemaining ?? 0) > 0 ||
-                    (p.remaining ?? 0) > 0)) ...[
+                ((p.minimumRemaining ?? 0) > 0 || (p.remaining ?? 0) > 0)) ...[
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  if (p.minimumRemaining != null &&
-                      p.minimumRemaining! > 0)
+                  if (p.minimumRemaining != null && p.minimumRemaining! > 0)
                     OutlinedButton(
                       onPressed: saving
                           ? null
                           : () => pay(s, p.minimumRemaining!),
                       child: const Text('Pagar mínimo'),
                     ),
-                  if (p.remaining != null &&
-                      p.remaining! > 0)
+                  if (p.remaining != null && p.remaining! > 0)
                     FilledButton(
-                      onPressed: saving
-                          ? null
-                          : () => pay(s, p.remaining!),
+                      onPressed: saving ? null : () => pay(s, p.remaining!),
                       child: const Text('Pagar pendiente'),
                     ),
                 ],
@@ -854,116 +739,103 @@ class _CreditCardStatementsPageState
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
-              expandedCrossAxisAlignment:
-              CrossAxisAlignment.start,
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
               title: const Text('Desglose del corte'),
               children: [
                 Text(
                   'Mínimo informado · '
-                      '${s['minimum_due'] == null ? 'Sin registrar' : cardMoney(moneyCents(s['minimum_due']), currency)}',
+                  '${s['minimum_due'] == null ? 'Sin registrar' : cardMoney(moneyCents(s['minimum_due']), currency)}',
                 ),
-                if (statementShowsOverdue(bank) &&
-                    s['overdue_due'] != null)
+                if (statementShowsOverdue(bank) && s['overdue_due'] != null)
                   Text(
                     'Pago atrasado informado · '
-                        '${cardMoney(moneyCents(s['overdue_due']), currency)}',
+                    '${cardMoney(moneyCents(s['overdue_due']), currency)}',
                   ),
-                Text(
-                  'Pagos vinculados · ${cardMoney(p.paid, currency)}',
-                ),
+                Text('Pagos vinculados · ${cardMoney(p.paid, currency)}'),
                 if (p.balanceCredit > 0)
                   Text(
                     'Reversiones al saldo · '
-                        '${cardMoney(p.balanceCredit, currency)}',
+                    '${cardMoney(p.balanceCredit, currency)}',
                   ),
                 if (p.minimumCredit > 0)
                   Text(
                     'Reversiones al mínimo · '
-                        '${cardMoney(p.minimumCredit, currency)}',
+                    '${cardMoney(p.minimumCredit, currency)}',
                   ),
                 if (showPlanLink)
                   TextButton.icon(
                     onPressed: saving
                         ? null
                         : () async {
-                      await Navigator.push<void>(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => ZeroPlansPage(
-                            card: widget.card,
-                          ),
-                        ),
-                      );
+                            await Navigator.push<void>(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ZeroPlansPage(card: widget.card),
+                              ),
+                            );
 
-                      if (mounted) {
-                        await load();
-                      }
-                    },
-                    icon: const Icon(
-                      Icons.calendar_month_outlined,
-                    ),
-                    label: const Text(
-                      'Ver cuotas y planes tasa cero',
-                    ),
+                            if (mounted) {
+                              await load();
+                            }
+                          },
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: const Text('Ver cuotas y planes tasa cero'),
                   ),
               ],
             ),
             if (data!.credits.any(
-                  (c) => '${c['statement_id']}' == '${s['id']}',
+              (c) => '${c['statement_id']}' == '${s['id']}',
             ))
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: const Text('Reversiones del corte'),
                 children: data!.credits
-                    .where(
-                      (c) =>
-                  '${c['statement_id']}' == '${s['id']}',
-                )
+                    .where((c) => '${c['statement_id']}' == '${s['id']}')
                     .map((c) {
-                  final rows = data!.payments.where(
-                        (t) =>
-                    '${t['id']}' == '${c['refund_id']}',
-                  );
+                      final rows = data!.payments.where(
+                        (t) => '${t['id']}' == '${c['refund_id']}',
+                      );
 
-                  final t = rows.isEmpty ? null : rows.first;
+                      final t = rows.isEmpty ? null : rows.first;
 
-                  final creditStatus = c['is_removed'] == true
-                      ? 'Aplicación retirada'
-                      : t == null
-                      ? 'Revisar'
-                      : t['is_voided'] == true
-                      ? 'Reembolso anulado'
-                      : 'Aplicada';
+                      final creditStatus = c['is_removed'] == true
+                          ? 'Aplicación retirada'
+                          : t == null
+                          ? 'Revisar'
+                          : t['is_voided'] == true
+                          ? 'Reembolso anulado'
+                          : 'Aplicada';
 
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      '${t?['description'] ?? 'Reversión'} '
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${t?['description'] ?? 'Reversión'} '
                           '· $creditStatus',
-                    ),
-                    subtitle: Text(
-                      'Saldo: ${cardMoney(moneyCents(c['balance_credit']), currency)} '
+                        ),
+                        subtitle: Text(
+                          'Saldo: ${cardMoney(moneyCents(c['balance_credit']), currency)} '
                           '· Mínimo: ${cardMoney(moneyCents(c['minimum_credit']), currency)}',
-                    ),
-                    leading: t == null
-                        ? null
-                        : MovementReceiptsButton(
-                      table: 'credit_card_transactions',
-                      record: t,
-                      iconOnly: true,
-                    ),
-                    trailing: c['is_removed'] == true
-                        ? null
-                        : IconButton(
-                      tooltip:
-                      'Quitar aplicación al corte',
-                      onPressed: saving
-                          ? null
-                          : () => removeCredit(c),
-                      icon: const Icon(Icons.link_off),
-                    ),
-                  );
-                }).toList(),
+                        ),
+                        leading: t == null
+                            ? null
+                            : MovementReceiptsButton(
+                                table: 'credit_card_transactions',
+                                record: t,
+                                iconOnly: true,
+                              ),
+                        trailing: c['is_removed'] == true
+                            ? null
+                            : IconButton(
+                                tooltip: 'Quitar aplicación al corte',
+                                onPressed: saving
+                                    ? null
+                                    : () => removeCredit(c),
+                                icon: const Icon(Icons.link_off),
+                              ),
+                      );
+                    })
+                    .toList(),
               ),
             if (links.isNotEmpty)
               ExpansionTile(
@@ -971,8 +843,7 @@ class _CreditCardStatementsPageState
                 title: const Text('Pagos vinculados'),
                 children: links.map((l) {
                   final rows = data!.payments.where(
-                        (p) =>
-                    '${p['id']}' == '${l['payment_id']}',
+                    (p) => '${p['id']}' == '${l['payment_id']}',
                   );
 
                   final tx = rows.isEmpty ? null : rows.first;
@@ -982,31 +853,26 @@ class _CreditCardStatementsPageState
                     title: Text(
                       tx == null
                           ? 'Pago no disponible'
-                          : cardMoney(
-                        moneyCents(tx['amount']),
-                        currency,
-                      ),
+                          : cardMoney(moneyCents(tx['amount']), currency),
                     ),
                     subtitle: Text(
                       tx == null
                           ? 'Revisa este vínculo'
                           : '${shortStatementDate(tx['transaction_date'])}'
-                          '${tx['is_voided'] == true ? ' · Anulado' : ''}',
+                                '${tx['is_voided'] == true ? ' · Anulado' : ''}',
                     ),
                     leading: tx == null
                         ? null
                         : MovementReceiptsButton(
-                      table: 'credit_card_transactions',
-                      record: tx,
-                      iconOnly: true,
-                    ),
+                            table: 'credit_card_transactions',
+                            record: tx,
+                            iconOnly: true,
+                          ),
                     trailing: IconButton(
                       tooltip: 'Quitar vínculo',
                       onPressed: saving
                           ? null
-                          : () => unlink(
-                        '${l['payment_id']}',
-                      ),
+                          : () => unlink('${l['payment_id']}'),
                       icon: const Icon(Icons.link_off),
                     ),
                   );
@@ -1021,34 +887,28 @@ class _CreditCardStatementsPageState
   @override
   Widget build(BuildContext context) {
     final groups = groupCardStatements(
-      (data?.statements ??
-          const <Map<String, dynamic>>[])
-          .where(
-            (row) => '${row['credit_card_id']}' == cardId,
+      (data?.statements ?? const <Map<String, dynamic>>[]).where(
+        (row) => '${row['credit_card_id']}' == cardId,
       ),
     );
 
     final visibleGroups = [
       for (final group in groups)
         (
-        group: group,
-        visible: showHistory
-            ? group
-            : group.where(isCurrentStatement).toList(),
+          group: group,
+          visible: showHistory
+              ? group
+              : group.where(isCurrentStatement).toList(),
         ),
-    ].where(
-          (entry) => entry.visible.isNotEmpty,
-    );
+    ].where((entry) => entry.visible.isNotEmpty);
 
     return GuideScope(
       topic: 'statements',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: AppBar(
-          title: GuideAnchor(
-            id: 'title',
-            child: const Text('Cortes y pagos'),
-          ),
+        appBar: responsiveAppBar(
+          context,
+          title: GuideAnchor(id: 'title', child: const Text('Cortes y pagos')),
           actions: [
             const AppHelpButton(topic: 'statements'),
             IconButton(
@@ -1062,126 +922,109 @@ class _CreditCardStatementsPageState
           top: false,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 920,
-              ),
+              constraints: const BoxConstraints(maxWidth: 920),
               child: loading
-                  ? const Center(
-                child: CircularProgressIndicator(),
-              )
+                  ? const Center(child: CircularProgressIndicator())
                   : error != null
                   ? ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  Text(error!),
-                  TextButton(
-                    onPressed: load,
-                    child: const Text('Reintentar'),
-                  ),
-                ],
-              )
-                  : RefreshIndicator(
-                onRefresh: load,
-                child: ListView(
-                  padding: const EdgeInsets.all(12),
-                  physics:
-                  const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    Text(
-                      '${widget.card['name']}',
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    GuideAnchor(
-                      id: 'explanation',
-                      child: const Text(
-                        'Cada corte reúne el documento del banco '
-                            'y sus montos en córdobas y dólares. '
-                            'Debajo verás cuánto queda por pagar '
-                            'en cada moneda.',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    GuideAnchor(
-                      id: 'add',
-                      child: FilledButton.icon(
-                        onPressed: saving
-                            ? null
-                            : () => edit(),
-                        icon: const Icon(Icons.add),
-                        label: Text(
-                          saving
-                              ? 'Guardando...'
-                              : 'Registrar nuevo corte',
-                        ),
-                      ),
-                    ),
-                    CollapsibleFilters(
+                      padding: const EdgeInsets.all(20),
                       children: [
-                        GuideAnchor(
-                          id: 'history',
-                          child: SwitchListTile(
-                            contentPadding:
-                            EdgeInsets.zero,
-                            title: const Text(
-                              'Mostrar historial',
-                            ),
-                            value: showHistory,
-                            onChanged: (v) {
-                              setState(() {
-                                showHistory = v;
-                              });
-                            },
-                          ),
+                        Text(error!),
+                        TextButton(
+                          onPressed: load,
+                          child: const Text('Reintentar'),
                         ),
                       ],
+                    )
+                  : RefreshIndicator(
+                      onRefresh: load,
+                      child: ListView(
+                        padding: const EdgeInsets.all(12),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          Text(
+                            '${widget.card['name']}',
+                            style: const TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          GuideAnchor(
+                            id: 'explanation',
+                            child: const Text(
+                              'Cada corte reúne el documento del banco '
+                              'y sus montos en córdobas y dólares. '
+                              'Debajo verás cuánto queda por pagar '
+                              'en cada moneda.',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          GuideAnchor(
+                            id: 'add',
+                            child: FilledButton.icon(
+                              onPressed: saving ? null : () => edit(),
+                              icon: const Icon(Icons.add),
+                              label: Text(
+                                saving
+                                    ? 'Guardando...'
+                                    : 'Registrar nuevo corte',
+                              ),
+                            ),
+                          ),
+                          CollapsibleFilters(
+                            children: [
+                              GuideAnchor(
+                                id: 'history',
+                                child: SwitchListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: const Text('Mostrar historial'),
+                                  value: showHistory,
+                                  onChanged: (v) {
+                                    setState(() {
+                                      showHistory = v;
+                                    });
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (visibleGroups.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Text(
+                                groups.isEmpty
+                                    ? 'Aún no hay estados de cuenta registrados.'
+                                    : 'No hay cortes vigentes. '
+                                          'Activa el historial para ver los anteriores.',
+                              ),
+                            ),
+                          for (final (:group, :visible) in visibleGroups)
+                            statementCard(group, visible),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Text(
+                              'Las compras nuevas y las devoluciones '
+                              'actualizan la deuda total. Los pagos y '
+                              'las reversiones aplicadas reducen el '
+                              'pendiente de este corte. '
+                              'Usa Aplicar reversión con las reducciones '
+                              'confirmadas por el banco. El saldo y '
+                              'mínimo informados conservan sus importes '
+                              'originales; no descuentes de nuevo esas '
+                              'reducciones al editar el corte. '
+                              'Cubrir el mínimo no significa liquidar '
+                              'la deuda ni garantiza evitar intereses.',
+                              style: TextStyle(
+                                color: appMuted,
+                                fontSize: 14,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    if (visibleGroups.isEmpty)
-                      Padding(
-                        padding:
-                        const EdgeInsets.all(20),
-                        child: Text(
-                          groups.isEmpty
-                              ? 'Aún no hay estados de cuenta registrados.'
-                              : 'No hay cortes vigentes. '
-                              'Activa el historial para ver los anteriores.',
-                        ),
-                      ),
-                    for (final (:group, :visible)
-                    in visibleGroups)
-                      statementCard(
-                        group,
-                        visible,
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 16,
-                      ),
-                      child: Text(
-                        'Las compras nuevas y las devoluciones '
-                            'actualizan la deuda total. Los pagos y '
-                            'las reversiones aplicadas reducen el '
-                            'pendiente de este corte. '
-                            'Usa Aplicar reversión con las reducciones '
-                            'confirmadas por el banco. El saldo y '
-                            'mínimo informados conservan sus importes '
-                            'originales; no descuentes de nuevo esas '
-                            'reducciones al editar el corte. '
-                            'Cubrir el mínimo no significa liquidar '
-                            'la deuda ni garantiza evitar intereses.',
-                        style: TextStyle(
-                          color: appMuted,
-                          fontSize: 14,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
         ),

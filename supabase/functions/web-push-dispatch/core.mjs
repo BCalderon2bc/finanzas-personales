@@ -1,3 +1,4 @@
+import {buildDigest} from './digest.mjs';
 // Dependencias inyectadas: permite probar autorización y colas sin enviar avisos reales.
 export function allowedEndpoint(value) {
   try {
@@ -11,28 +12,13 @@ export function sameSecret(a, b) {
   let result = 0; for (let i=0;i<a.length;i++) result |= a.charCodeAt(i)^b.charCodeAt(i);
   return result === 0;
 }
-export function upwardMoney(value, currency) {
-  // Redondeo decimal por magnitud, sin alterar el importe contable original.
-  const match = String(value).match(/^(-?)(\d+)(?:\.(\d+))?$/);
-  if (!match) return '';
-  const fraction = match[3] || '';
-  let cents = BigInt(match[2])*100n + BigInt(fraction.padEnd(2,'0').slice(0,2));
-  if (/[1-9]/.test(fraction.slice(2))) cents++;
-  return `${match[1]}${currency==='USD'?'$':'C$'}${cents/100n}.${String(cents%100n).padStart(2,'0')}`;
-}
+export {upwardMoney} from './digest.mjs';
 export function payloadFor(job) {
-  let body = 'Las notificaciones web están activas.';
-  if (job.kind !== 'test') {
-    const reminders = job.reminders || [];
-    body = `${reminders.length} recordatorio${reminders.length===1?'':'s'} pendiente${reminders.length===1?'':'s'}. Abre Mi Billete para revisarlos.`;
-    if (job.hide_amounts === false && reminders.length) {
-      const first = reminders[0];
-      body = String(first.title || 'Vencimiento').slice(0,100);
-      if (first.amount != null) body += ` · ${upwardMoney(first.amount,first.currency)}`;
-      if (reminders.length>1) body += ` · ${reminders.length-1} más`;
-    }
-  }
-  return {owner_id:job.user_id,kind:job.kind==='test'?'test':'digest',tag:job.tag,body};
+ if(job.kind==='test')return {owner_id:job.user_id,kind:'test',tag:job.tag,
+  title:'Mi Billete · Prueba de avisos',body:'La prueba fue enviada a este navegador. Tu resumen diario llegará en el horario guardado si hay pendientes.'};
+ const today=job.local_today||String(job.tag||'').replace(/^digest:/,'');
+ const summary=buildDigest(job.reminders||[],today,{hide:job.hide_amounts!==false});
+ return {owner_id:job.user_id,kind:'digest',tag:job.tag,title:summary.title,body:summary.body};
 }
 export function createHandler({config,rpc,identify,send}) {
   return async (request) => {
@@ -71,8 +57,8 @@ export function createHandler({config,rpc,identify,send}) {
           try { job=await rpc('app_push_validate_v1',{p_id:claim.id,p_lease:claim.lease}); }
           catch { counts.retry++; continue; } // El lease expira y se recupera en otro ciclo.
           if(!job){counts.cancelled++;continue;}
-          let result='sent';
-          if (!allowedEndpoint(job.subscription?.endpoint)) result='invalid_token';
+          let result='sent',reason=null;
+          if (!allowedEndpoint(job.subscription?.endpoint)) {result='invalid_token';reason='invalid_subscription';}
           else {
             try { await send(job.subscription,JSON.stringify(payloadFor(job)),{
               TTL:3600,urgency:'normal',timeout:8000,
@@ -81,9 +67,10 @@ export function createHandler({config,rpc,identify,send}) {
             catch(error) {
               const status=Number(error?.statusCode||0);
               result=status===404||status===410?'invalid_token':!status||status===429||status>=500?'retry':'failed';
+              reason=status===404||status===410?'subscription_expired':status===401||status===403?'provider_auth':status===429?'provider_busy':status>=500?'provider_unavailable':!status?'network':'provider_request';
             }
           }
-          try { await rpc('app_push_finish_v1',{p_id:claim.id,p_lease:claim.lease,p_result:result}); }
+          try { await rpc('app_push_finish_v2',{p_id:claim.id,p_lease:claim.lease,p_result:result,p_error_code:reason}); }
           catch { counts.retry++;continue; }
           counts[result==='invalid_token'?'failed':result]++;
         }

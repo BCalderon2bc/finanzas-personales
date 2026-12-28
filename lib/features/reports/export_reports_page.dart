@@ -1,3 +1,5 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../../data/export_report_order.dart';
 import 'dart:typed_data';
 
 import '../../core/appearance.dart';
@@ -44,6 +46,7 @@ class ExportReportsPage extends StatefulWidget {
 
 class _ExportReportsPageState extends State<ExportReportsPage> {
   String kind = 'movements', currency = 'all';
+  ExportDateOrder dateOrder = ExportDateOrder.newestFirst;
   IncomeExpenseSelection selection = IncomeExpenseSelection.both;
   bool busy = false, loadingPeople = true, allHistory = true;
   String? personId, peopleError, cardId, accountId, additionalCardFilter;
@@ -82,9 +85,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
     return account['account_type'] == 'cash' ? 'Efectivo' : 'Banco sin asignar';
   }
 
-  Future<List<dynamic>> loadReportAdditionals(
-      String cardId,
-      ) async {
+  Future<List<dynamic>> loadReportAdditionals(String cardId) async {
     return loadAdditionalCards(cardId, personUserId());
   }
 
@@ -108,8 +109,8 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
               onPressed: busy
                   ? null
                   : () => setState(() {
-                additionalCards = loadReportAdditionals(cardId!);
-              }),
+                      additionalCards = loadReportAdditionals(cardId!);
+                    }),
               child: const Text('Reintentar'),
             ),
           );
@@ -132,7 +133,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                 value: '${card['id']}',
                 child: Text(
                   'Adicional · ${additionalCardLabel(card)}'
-                      '${card['is_active'] == true ? '' : ' · Inactiva'}',
+                  '${card['is_active'] == true ? '' : ' · Inactiva'}',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -140,9 +141,9 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
           onChanged: busy
               ? null
               : (value) => setState(() {
-            additionalCardFilter = value == 'all' ? null : value;
-            clear();
-          }),
+                  additionalCardFilter = value == 'all' ? null : value;
+                  clear();
+                }),
         );
       },
     );
@@ -169,8 +170,8 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
       final debitRows = await supabase
           .from('debit_cards')
           .select(
-        'id,name,network,card_reference,financial_institutions(name),accounts(name,financial_institutions(name))',
-      )
+            'id,name,network,card_reference,financial_institutions(name),accounts(name,financial_institutions(name))',
+          )
           .eq('user_id', uid)
           .order('id');
       String? profileName;
@@ -192,7 +193,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
         /* Se puede indicar la tasa manualmente. */
       }
       rows.sort(
-            (a, b) => '${a['name']}'.toLowerCase().compareTo(
+        (a, b) => '${a['name']}'.toLowerCase().compareTo(
           '${b['name']}'.toLowerCase(),
         ),
       );
@@ -202,7 +203,8 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
         if (reportOwner.text.trim().isEmpty) {
           reportOwner.text = profileName?.trim() ?? '';
         }
-        if (settlementRate.text.trim().isEmpty && suggestedPaymentRate != null) {
+        if (settlementRate.text.trim().isEmpty &&
+            suggestedPaymentRate != null) {
           settlementRate.text = suggestedPaymentRate;
         }
         people = rows;
@@ -272,25 +274,26 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
           'Indica una tasa de pago positiva en córdobas por dólar, con máximo seis decimales.',
         );
       }
-      final result = kind == 'person'
+      final rawResult = kind == 'person'
           ? await loadPersonAccountReport(
-        personId!,
-        ownerName: reportOwner.text.trim(),
-        settlementRate: paymentRate,
-        start: allHistory ? null : start,
-        end: allHistory ? null : end,
-      )
+              personId!,
+              ownerName: reportOwner.text.trim(),
+              settlementRate: paymentRate,
+              start: allHistory ? null : start,
+              end: allHistory ? null : end,
+            )
           : await loadExportReport(
-        kind: kind,
-        selection: selection,
-        cardId: cardId,
-        additionalCardFilter: additionalCardFilter,
-        accountId: accountId,
-        currency: currency,
-        start: start,
-        end: end,
-        month: month,
-      );
+              kind: kind,
+              selection: selection,
+              cardId: cardId,
+              additionalCardFilter: additionalCardFilter,
+              accountId: accountId,
+              currency: currency,
+              start: start,
+              end: end,
+              month: month,
+            );
+      final result = orderExportReport(rawResult, order: dateOrder);
       final xlsx = reportExcel(result);
       Uint8List? pdfData;
       String? note;
@@ -577,8 +580,12 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
         if (report == null) 'files',
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: GuideAnchor(id: 'title', child: const Text('Exportar reportes')),
+        appBar: responsiveAppBar(
+          context,
+          title: GuideAnchor(
+            id: 'title',
+            child: const Text('Exportar reportes'),
+          ),
           actions: const [AppHelpButton(topic: 'reports')],
         ),
         body: SafeArea(
@@ -602,7 +609,9 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                         ),
                         DropdownMenuItem(
                           value: 'consolidated_expenses',
-                          child: Text('Gastos consolidados · cuentas y tarjetas'),
+                          child: Text(
+                            'Gastos consolidados · cuentas y tarjetas',
+                          ),
                         ),
                         DropdownMenuItem(
                           value: 'movements',
@@ -645,350 +654,398 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                       onChanged: busy
                           ? null
                           : (v) {
-                        if (v != null) {
-                          setState(() {
-                            kind = v;
-                            cardId = null;
-                            additionalCardFilter = null;
-                            additionalCards = null;
-                            accountId = null;
-                            if (v == 'movements') {
-                              final today = DateUtils.dateOnly(
-                                DateTime.now(),
-                              );
-                              if (end.isAfter(today)) end = today;
-                              if (start.isAfter(end)) {
-                                start = DateTime(end.year, end.month);
-                              }
-                            }
-                            clear();
-                          });
-                        }
-                      },
-                    ),
-                  ),
-                  CollapsibleFilters(
-                    children: [
-                      const SizedBox(height: 14),
-                      if (kind == 'movements' || kind == 'accounts') ...[
-                        DropdownButtonFormField<IncomeExpenseSelection>(
-                          initialValue: selection,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Incluir'),
-                          items: const [
-                            DropdownMenuItem(
-                              value: IncomeExpenseSelection.both,
-                              child: Text('Ambos'),
-                            ),
-                            DropdownMenuItem(
-                              value: IncomeExpenseSelection.income,
-                              child: Text('Solo ingresos'),
-                            ),
-                            DropdownMenuItem(
-                              value: IncomeExpenseSelection.expenses,
-                              child: Text('Solo gastos'),
-                            ),
-                          ],
-                          onChanged: busy
-                              ? null
-                              : (value) {
-                            if (value == null) return;
-                            setState(() {
-                              selection = value;
-                              clear();
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                      if (kind != 'person')
-                        GuideAnchor(
-                          id: 'currency',
-                          child: DropdownButtonFormField<String>(
-                            initialValue: currency,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Moneda',
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'all',
-                                child: Text('Ambas, con totales separados'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'NIO',
-                                child: Text('Córdobas · NIO'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'USD',
-                                child: Text('Dólares · USD'),
-                              ),
-                            ],
-                            onChanged: busy
-                                ? null
-                                : (v) {
                               if (v != null) {
                                 setState(() {
-                                  currency = v;
+                                  kind = v;
+                                  cardId = null;
+                                  additionalCardFilter = null;
+                                  additionalCards = null;
+                                  accountId = null;
+                                  if (v == 'movements') {
+                                    final today = DateUtils.dateOnly(
+                                      DateTime.now(),
+                                    );
+                                    if (end.isAfter(today)) end = today;
+                                    if (start.isAfter(end)) {
+                                      start = DateTime(end.year, end.month);
+                                    }
+                                  }
                                   clear();
                                 });
                               }
                             },
+                    ),
+                  ),
+                  GuideAnchor(
+                    id: 'report_filters',
+                    child: CollapsibleFilters(
+                      summary: exportOrderLabel(dateOrder),
+                      children: [
+                        const SizedBox(height: 14),
+                        GuideAnchor(
+                          id: 'date_order',
+                          child: DropdownButtonFormField<ExportDateOrder>(
+                            initialValue: dateOrder,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Orden por fecha',
+                            ),
+                            items: [
+                              for (final option in ExportDateOrder.values)
+                                DropdownMenuItem(
+                                  value: option,
+                                  child: Text(exportOrderLabel(option)),
+                                ),
+                            ],
+                            onChanged: busy
+                                ? null
+                                : (value) {
+                                    if (value != null)
+                                      setState(() {
+                                        dateOrder = value;
+                                        clear();
+                                      });
+                                  },
                           ),
                         ),
-                      const SizedBox(height: 14),
-                      if (kind == 'credit_cards' ||
-                          kind == 'credit_card_expenses' ||
-                          kind == 'debit_cards') ...[
-                        DropdownButtonFormField<String>(
-                          key: ValueKey('report-card-$kind-$cardId'),
-                          initialValue: cardId ?? '',
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Tarjeta'),
-                          items: [
-                            const DropdownMenuItem(
-                              value: '',
-                              child: Text('Todas'),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6, bottom: 14),
+                          child: Text(
+                            'Aplica al detalle con fechas. Las tablas de resumen conservan su agrupación.',
+                          ),
+                        ),
+                        if (kind == 'movements' || kind == 'accounts') ...[
+                          DropdownButtonFormField<IncomeExpenseSelection>(
+                            initialValue: selection,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Incluir',
                             ),
-                            ...((kind == 'credit_cards' ||
-                                kind == 'credit_card_expenses')
-                                ? creditCards
-                                : debitCards)
-                                .map(
-                                  (card) => DropdownMenuItem(
-                                value: '${card['id']}',
-                                child: Text(
-                                  (kind == 'credit_cards' ||
-                                      kind == 'credit_card_expenses')
-                                      ? agendaCardLabel(card)
-                                      : reportDebitCardLabel(
-                                    card,
-                                    account: card['accounts'] as Map?,
+                            items: const [
+                              DropdownMenuItem(
+                                value: IncomeExpenseSelection.both,
+                                child: Text('Ambos'),
+                              ),
+                              DropdownMenuItem(
+                                value: IncomeExpenseSelection.income,
+                                child: Text('Solo ingresos'),
+                              ),
+                              DropdownMenuItem(
+                                value: IncomeExpenseSelection.expenses,
+                                child: Text('Solo gastos'),
+                              ),
+                            ],
+                            onChanged: busy
+                                ? null
+                                : (value) {
+                                    if (value == null) return;
+                                    setState(() {
+                                      selection = value;
+                                      clear();
+                                    });
+                                  },
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        if (kind != 'person')
+                          GuideAnchor(
+                            id: 'currency',
+                            child: DropdownButtonFormField<String>(
+                              initialValue: currency,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Moneda',
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'all',
+                                  child: Text('Ambas, con totales separados'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'NIO',
+                                  child: Text('Córdobas · NIO'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'USD',
+                                  child: Text('Dólares · USD'),
+                                ),
+                              ],
+                              onChanged: busy
+                                  ? null
+                                  : (v) {
+                                      if (v != null) {
+                                        setState(() {
+                                          currency = v;
+                                          clear();
+                                        });
+                                      }
+                                    },
+                            ),
+                          ),
+                        const SizedBox(height: 14),
+                        if (kind == 'credit_cards' ||
+                            kind == 'credit_card_expenses' ||
+                            kind == 'debit_cards') ...[
+                          DropdownButtonFormField<String>(
+                            key: ValueKey('report-card-$kind-$cardId'),
+                            initialValue: cardId ?? '',
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Tarjeta',
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('Todas'),
+                              ),
+                              ...((kind == 'credit_cards' ||
+                                          kind == 'credit_card_expenses')
+                                      ? creditCards
+                                      : debitCards)
+                                  .map(
+                                    (card) => DropdownMenuItem(
+                                      value: '${card['id']}',
+                                      child: Text(
+                                        (kind == 'credit_cards' ||
+                                                kind == 'credit_card_expenses')
+                                            ? agendaCardLabel(card)
+                                            : reportDebitCardLabel(
+                                                card,
+                                                account:
+                                                    card['accounts'] as Map?,
+                                              ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
                                   ),
-                                  overflow: TextOverflow.ellipsis,
+                            ],
+                            onChanged: busy
+                                ? null
+                                : (v) => setState(() {
+                                    cardId = v == '' ? null : v;
+                                    additionalCardFilter = null;
+                                    additionalCards =
+                                        kind == 'credit_card_expenses' &&
+                                            cardId != null
+                                        ? loadReportAdditionals(cardId!)
+                                        : null;
+                                    clear();
+                                  }),
+                          ),
+                          const SizedBox(height: 12),
+                          if (kind == 'credit_card_expenses' &&
+                              cardId != null) ...[
+                            additionalCardSelector(),
+                            const SizedBox(height: 12),
+                          ],
+                          if (kind == 'debit_cards')
+                            const Text(
+                              'Se muestran todos los movimientos de la cuenta vinculada; una cuenta con varias tarjetas se suma una sola vez.',
+                            ),
+                        ],
+                        if (kind == 'accounts') ...[
+                          DropdownButtonFormField<String>(
+                            key: ValueKey('report-account-$accountId'),
+                            initialValue: accountId ?? '',
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Cuenta',
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('Todas las cuentas'),
+                              ),
+                              ...bankAccounts.map(
+                                (a) => DropdownMenuItem(
+                                  value: '${a['id']}',
+                                  child: Text(
+                                    '${accountBankLabel(a)} · ${a['name']} · ${a['currency']}',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                          onChanged: busy
-                              ? null
-                              : (v) => setState(() {
-                            cardId = v == '' ? null : v;
-                            additionalCardFilter = null;
-                            additionalCards =
-                            kind == 'credit_card_expenses' &&
-                                cardId != null
-                                ? loadReportAdditionals(cardId!)
-                                : null;
-                            clear();
-                          }),
-                        ),
-                        const SizedBox(height: 12),
-                        if (kind == 'credit_card_expenses' &&
-                            cardId != null) ...[
-                          additionalCardSelector(),
+                            ],
+                            onChanged: busy
+                                ? null
+                                : (value) => setState(() {
+                                    accountId = value == '' ? null : value;
+                                    clear();
+                                  }),
+                          ),
                           const SizedBox(height: 12),
                         ],
-                        if (kind == 'debit_cards')
-                          const Text(
-                            'Se muestran todos los movimientos de la cuenta vinculada; una cuenta con varias tarjetas se suma una sola vez.',
-                          ),
-                      ],
-                      if (kind == 'accounts') ...[
-                        DropdownButtonFormField<String>(
-                          key: ValueKey('report-account-$accountId'),
-                          initialValue: accountId ?? '',
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Cuenta'),
-                          items: [
-                            const DropdownMenuItem(
-                              value: '',
-                              child: Text('Todas las cuentas'),
-                            ),
-                            ...bankAccounts.map(
-                                  (a) => DropdownMenuItem(
-                                value: '${a['id']}',
-                                child: Text(
-                                  '${accountBankLabel(a)} · ${a['name']} · ${a['currency']}',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                        if (kind == 'person') ...[
+                          GuideAnchor(
+                            id: 'rate',
+                            child: TextField(
+                              controller: settlementRate,
+                              enabled: !busy,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Tasa para pagar: C\$ por \$ 1',
+                                helperText:
+                                    'Revisa la tasa acordada. Se usa para mostrar cómo pagar el saldo completo en dólares. No cambia las tasas del historial.',
+                                helperMaxLines: 3,
                               ),
+                              onChanged: (_) => setState(clear),
                             ),
-                          ],
-                          onChanged: busy
-                              ? null
-                              : (value) => setState(() {
-                            accountId = value == '' ? null : value;
-                            clear();
-                          }),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      if (kind == 'person') ...[
-                        GuideAnchor(
-                          id: 'rate',
-                          child: TextField(
-                            controller: settlementRate,
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: reportOwner,
                             enabled: !busy,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
+                            maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                            maxLength: 120,
                             decoration: const InputDecoration(
-                              labelText: 'Tasa para pagar: C\$ por \$ 1',
+                              labelText: 'Tu nombre en el reporte',
                               helperText:
-                              'Revisa la tasa acordada. Se usa para mostrar cómo pagar el saldo completo en dólares. No cambia las tasas del historial.',
+                                  'Se usa para indicar quién debe pagar y quién debe recibir. No modifica tu perfil.',
                               helperMaxLines: 3,
                             ),
                             onChanged: (_) => setState(clear),
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: reportOwner,
-                          enabled: !busy,
-                          maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                          maxLength: 120,
-                          decoration: const InputDecoration(
-                            labelText: 'Tu nombre en el reporte',
-                            helperText:
-                            'Se usa para indicar quién debe pagar y quién debe recibir. No modifica tu perfil.',
-                            helperMaxLines: 3,
-                          ),
-                          onChanged: (_) => setState(clear),
-                        ),
-                        const SizedBox(height: 10),
-                        if (loadingPeople)
-                          const LinearProgressIndicator()
-                        else if (peopleError != null) ...[
-                          Text(
-                            'No se pudieron cargar las personas: $peopleError',
-                          ),
-                          TextButton(
-                            onPressed: busy ? null : loadPeople,
-                            child: const Text('Reintentar'),
-                          ),
-                        ] else if (people.isEmpty)
-                          const Text(
-                            'Primero agrega una persona en Cuentas con personas.',
-                          )
-                        else
-                          GuideAnchor(
-                            id: 'person',
-                            child: DropdownButtonFormField<String>(
-                              key: ValueKey('person-$personId'),
-                              initialValue: personId,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Persona',
-                              ),
-                              items: people
-                                  .map(
-                                    (p) => DropdownMenuItem(
-                                  value: '${p['id']}',
-                                  child: Text(
-                                    '${p['name']}${p['is_active'] == true ? '' : ' · Archivada'}',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                                  .toList(),
-                              onChanged: busy
-                                  ? null
-                                  : (v) => setState(() {
-                                personId = v;
-                                clear();
-                              }),
+                          const SizedBox(height: 10),
+                          if (loadingPeople)
+                            const LinearProgressIndicator()
+                          else if (peopleError != null) ...[
+                            Text(
+                              'No se pudieron cargar las personas: $peopleError',
                             ),
-                          ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Todo el historial'),
-                          value: allHistory,
-                          onChanged: busy
-                              ? null
-                              : (v) => setState(() {
-                            allHistory = v;
-                            clear();
-                          }),
-                        ),
-                        const Text(
-                          'Incluye ambas monedas con su tasa registrada. El saldo se presenta en córdobas; los anulados se excluyen.',
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      if (kind == 'consolidated_expenses' ||
-                          kind == 'movements' ||
-                          kind == 'credit_cards' ||
-                          kind == 'credit_card_expenses' ||
-                          kind == 'accounts' ||
-                          kind == 'debit_cards' ||
-                          kind == 'person' && !allHistory)
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.date_range),
-                          label: Text(
-                            '${reportDate(start)} – ${reportDate(end)}',
-                          ),
-                          onPressed: busy
-                              ? null
-                              : () async {
-                            final value = await showDateRangePicker(
-                              context: context,
-                              firstDate: DateTime(2000),
-                              lastDate: kind == 'person'
-                                  ? DateTime(2100)
-                                  : DateTime.now(),
-                              initialDateRange: DateTimeRange(
-                                start: start,
-                                end: end,
+                            TextButton(
+                              onPressed: busy ? null : loadPeople,
+                              child: const Text('Reintentar'),
+                            ),
+                          ] else if (people.isEmpty)
+                            const Text(
+                              'Primero agrega una persona en Cuentas con personas.',
+                            )
+                          else
+                            GuideAnchor(
+                              id: 'person',
+                              child: DropdownButtonFormField<String>(
+                                key: ValueKey('person-$personId'),
+                                initialValue: personId,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Persona',
+                                ),
+                                items: people
+                                    .map(
+                                      (p) => DropdownMenuItem(
+                                        value: '${p['id']}',
+                                        child: Text(
+                                          '${p['name']}${p['is_active'] == true ? '' : ' · Archivada'}',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: busy
+                                    ? null
+                                    : (v) => setState(() {
+                                        personId = v;
+                                        clear();
+                                      }),
                               ),
-                            );
-                            if (value != null && mounted) {
-                              setState(() {
-                                start = value.start;
-                                end = value.end;
-                                clear();
-                              });
-                            }
-                          },
-                        ),
-                      if (kind == 'budgets')
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.calendar_month),
-                          label: Text(
-                            '${month.month.toString().padLeft(2, '0')}/${month.year}',
+                            ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Todo el historial'),
+                            value: allHistory,
+                            onChanged: busy
+                                ? null
+                                : (v) => setState(() {
+                                    allHistory = v;
+                                    clear();
+                                  }),
                           ),
-                          onPressed: busy
-                              ? null
-                              : () async {
-                            final value = await showDatePicker(
-                              context: context,
-                              initialDate: month,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime(2100),
-                            );
-                            if (value != null && mounted) {
-                              setState(() {
-                                month = DateTime(value.year, value.month);
-                                clear();
-                              });
-                            }
-                          },
-                        ),
-                      if (kind == 'debts')
-                        const Text(
-                          'Deudas y cuotas se exportan con sus saldos actuales, no como un saldo histórico del mes.',
-                        ),
-                    ],
+                          const Text(
+                            'Incluye ambas monedas con su tasa registrada. El saldo se presenta en córdobas; los anulados se excluyen.',
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        if (kind == 'consolidated_expenses' ||
+                            kind == 'movements' ||
+                            kind == 'credit_cards' ||
+                            kind == 'credit_card_expenses' ||
+                            kind == 'accounts' ||
+                            kind == 'debit_cards' ||
+                            kind == 'person' && !allHistory)
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.date_range),
+                            label: Text(
+                              '${reportDate(start)} – ${reportDate(end)}',
+                            ),
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    final value = await showDateRangePicker(
+                                      context: context,
+                                      firstDate: DateTime(2000),
+                                      lastDate: kind == 'person'
+                                          ? DateTime(2100)
+                                          : DateTime.now(),
+                                      initialDateRange: DateTimeRange(
+                                        start: start,
+                                        end: end,
+                                      ),
+                                    );
+                                    if (value != null && mounted) {
+                                      setState(() {
+                                        start = value.start;
+                                        end = value.end;
+                                        clear();
+                                      });
+                                    }
+                                  },
+                          ),
+                        if (kind == 'budgets')
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.calendar_month),
+                            label: Text(
+                              '${month.month.toString().padLeft(2, '0')}/${month.year}',
+                            ),
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    final value = await showDatePicker(
+                                      context: context,
+                                      initialDate: month,
+                                      firstDate: DateTime(2000),
+                                      lastDate: DateTime(2100),
+                                    );
+                                    if (value != null && mounted) {
+                                      setState(() {
+                                        month = DateTime(
+                                          value.year,
+                                          value.month,
+                                        );
+                                        clear();
+                                      });
+                                    }
+                                  },
+                          ),
+                        if (kind == 'debts')
+                          const Text(
+                            'Deudas y cuotas se exportan con sus saldos actuales, no como un saldo histórico del mes.',
+                          ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 18),
                   GuideAnchor(
                     id: 'prepare',
                     child: FilledButton.icon(
-                      onPressed: busy ||
-                          (kind == 'person' &&
-                              (loadingPeople ||
-                                  peopleError != null ||
-                                  personId == null))
+                      onPressed:
+                          busy ||
+                              (kind == 'person' &&
+                                  (loadingPeople ||
+                                      peopleError != null ||
+                                      personId == null))
                           ? null
                           : prepare,
                       icon: const Icon(Icons.description_outlined),
@@ -1008,7 +1065,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                   if (report != null) ...[
                     const SizedBox(height: 18),
                     if (report
-                    case final PersonAccountExportReport personReport) ...[
+                        case final PersonAccountExportReport personReport) ...[
                       Card(
                         color: personReport.settled
                             ? appPrimaryTint
@@ -1089,7 +1146,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                             ],
                             const Divider(height: 24),
                             ..._visibleReportTotals(report!).map(
-                                  (t) => Padding(
+                              (t) => Padding(
                                 padding: const EdgeInsets.only(bottom: 8),
                                 child: Row(
                                   children: [
@@ -1138,7 +1195,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                       ),
                     const SizedBox(height: 12),
                     ...report!.notes.map(
-                          (n) => Padding(
+                      (n) => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
                           n,

@@ -20,7 +20,10 @@ int personAccountBalance(Iterable<Map<String, dynamic>> entries) {
   return total;
 }
 
-String personBalanceLabel(int cents) => cents > 0
+String personBalanceLabel(int cents) =>
+    cents != 0 && balanceDisplayUnits(cents) == 0
+    ? 'Diferencia menor a un centavo'
+    : cents > 0
     ? 'Le debes'
     : cents < 0
     ? 'Te debe'

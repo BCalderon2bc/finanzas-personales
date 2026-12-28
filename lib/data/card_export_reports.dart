@@ -69,7 +69,7 @@ ExportReport creditCardsExport({
       totals[group] = totals[group]! + amount;
       totals[net] = totals[net]! + amount;
       details.add([
-        reportDate(date),
+        ReportDateCell(date),
         reportCreditMovementCardLabel(card, row),
         labels[cardMovementType(type, row['charge_kind'])],
         '${row['description'] ?? ''}',
@@ -236,7 +236,7 @@ ExportReport debitCardsExport({
       if (selection == IncomeExpenseSelection.income && delta <= 0) continue;
       if (selection == IncomeExpenseSelection.expenses && delta >= 0) continue;
       detail.add([
-        reportDate(date),
+        ReportDateCell(date),
         '${account['name']}',
         event['label'],
         '${event['description'] ?? ''}',
@@ -394,7 +394,7 @@ ExportReport creditCardExpensesExport({
       _ => 'Reembolso',
     };
     rows.add([
-      reportDate(date),
+      ReportDateCell(date),
       if (showCardColumn)
         card == null
             ? reportCreditMovementCardLabel(

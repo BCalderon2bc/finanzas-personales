@@ -50,7 +50,7 @@ class AppearanceController extends ChangeNotifier {
   AppearanceController._();
   String theme = 'slate', font = 'noto';
   double scale = 1;
-  bool compact = false;
+  bool compact = false, motion = true;
   AppearancePalette get palette => appearancePalettes[theme]!;
   String get fontFamily => appearanceFonts[font]!;
   String get regularAsset => switch (font) {
@@ -85,6 +85,7 @@ class AppearanceController extends ChangeNotifier {
         scale = (data['scale'] as num).toDouble();
       }
       compact = data['compact'] == true;
+      motion = data['motion'] != false;
     } catch (_) {
       /* Keep usable defaults if stored settings are unavailable. */
     }
@@ -95,10 +96,12 @@ class AppearanceController extends ChangeNotifier {
     String? font,
     double? scale,
     bool? compact,
+    bool? motion,
   }) async {
     final nextTheme = theme ?? this.theme, nextFont = font ?? this.font;
     final nextScale = (scale ?? this.scale).clamp(.8, 1.2).toDouble();
     final nextCompact = compact ?? this.compact;
+    final nextMotion = motion ?? this.motion;
     if (!appearancePalettes.containsKey(nextTheme) ||
         !appearanceFonts.containsKey(nextFont))
       throw ArgumentError('Apariencia no válida');
@@ -109,6 +112,7 @@ class AppearanceController extends ChangeNotifier {
         'font': nextFont,
         'scale': nextScale,
         'compact': nextCompact,
+        'motion': nextMotion,
       }),
     );
     if (!saved) throw StateError('No se pudo guardar la apariencia');
@@ -116,9 +120,15 @@ class AppearanceController extends ChangeNotifier {
     this.font = nextFont;
     this.scale = nextScale;
     this.compact = nextCompact;
+    this.motion = nextMotion;
     notifyListeners();
   }
 
-  Future<void> reset() =>
-      update(theme: 'slate', font: 'noto', scale: 1, compact: false);
+  Future<void> reset() => update(
+    theme: 'slate',
+    font: 'noto',
+    scale: 1,
+    compact: false,
+    motion: true,
+  );
 }

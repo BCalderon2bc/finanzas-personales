@@ -1,3 +1,7 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../accounts/cash_count_page.dart';
+import '../../widgets/app_motion.dart';
+import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/productivity_repository.dart';
@@ -5,7 +9,12 @@ import '../../utils/money.dart';
 import '../transactions/transactions_page.dart';
 
 class ReconcileAccountPage extends StatefulWidget {
-  const ReconcileAccountPage({super.key, required this.account});
+  const ReconcileAccountPage({
+    super.key,
+    required this.account,
+    this.initialDate,
+  });
+  final DateTime? initialDate;
   final Map<String, dynamic> account;
   @override
   State<ReconcileAccountPage> createState() => _ReconcileAccountPageState();
@@ -33,6 +42,10 @@ class _ReconcileAccountPageState extends State<ReconcileAccountPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialDate != null) {
+      final selected = DateUtils.dateOnly(widget.initialDate!);
+      day = selected.isAfter(day) ? day : selected;
+    }
     load();
   }
 
@@ -99,12 +112,9 @@ class _ReconcileAccountPageState extends State<ReconcileAccountPage> {
       );
       checkProductivityUser(uid);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Verificación guardada. El saldo y los movimientos se conservaron.',
-            ),
-          ),
+        showAppSuccess(
+          context,
+          'Verificación guardada. El saldo y los movimientos se conservaron.',
         );
         await load();
       }
@@ -126,126 +136,166 @@ class _ReconcileAccountPageState extends State<ReconcileAccountPage> {
         : actualUnits! - book;
     return PopScope(
       canPop: !saving,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Conciliar saldo')),
-        body: ListView(
-          padding: EdgeInsets.symmetric(
-            horizontal: ((MediaQuery.sizeOf(context).width - 800) / 2)
-                .clamp(20, 1000)
-                .toDouble(),
-            vertical: 20,
+      child: GuideScope(
+        topic: 'reconciliation',
+        ready: !busy && !saving,
+        child: Scaffold(
+          appBar: responsiveAppBar(
+            context,
+            title: GuideAnchor(
+              id: 'title',
+              child: const Text('Conciliar saldo'),
+            ),
+            actions: const [AppHelpButton(topic: 'reconciliation')],
           ),
-          children: [
-            Text(
-              '${widget.account['name']}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const Text(
-              'Compara el saldo del banco o el efectivo contado al finalizar la fecha elegida. No se crean ajustes automáticamente.',
-            ),
-            OutlinedButton.icon(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      final selected = await showDatePicker(
-                        context: context,
-                        initialDate: day,
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime.now(),
-                      );
-                      if (selected != null && mounted) {
-                        setState(() => day = selected);
-                        await load();
-                      }
-                    },
-              icon: const Icon(Icons.calendar_month),
-              label: Text('Al cierre del ${day.day}/${day.month}/${day.year}'),
-            ),
-            if (busy) const LinearProgressIndicator(),
-            if (error != null) Text(error!),
-            if (book != null)
-              Text(
-                'Saldo registrado: ${formatMoneyCents(book, currency)}',
-                style: Theme.of(context).textTheme.titleMedium,
+          body: GuideAnchor(
+            id: 'overview',
+            child: ListView(
+              padding: EdgeInsets.symmetric(
+                horizontal: ((MediaQuery.sizeOf(context).width - 800) / 2)
+                    .clamp(20, 1000)
+                    .toDouble(),
+                vertical: 20,
               ),
-            TextField(
-              controller: actual,
-              enabled: !saving,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: 'Saldo real en $currency',
-                helperText:
-                    'Hasta seis decimales. Usa el saldo contable del banco, sin retenciones pendientes.',
-              ),
-            ),
-            if (difference != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  difference == 0
-                      ? 'Los saldos coinciden.'
-                      : 'Diferencia por revisar: ${formatMoneyCents(difference, currency)}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+              children: [
+                Text(
+                  '${widget.account['name']}',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-              ),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('Revisar movimientos de la cuenta'),
-              onPressed: saving
-                  ? null
-                  : () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => TransactionsPage(
-                            initialAccountId: '${widget.account['id']}',
-                          ),
-                        ),
-                      );
-                      if (mounted) load();
-                    },
-            ),
-            TextField(
-              controller: notes,
-              maxLength: 1000,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Notas de la verificación',
-              ),
-            ),
-            FilledButton(
-              onPressed:
-                  busy || saving || preview == null || actualUnits == null
-                  ? null
-                  : save,
-              child: Text(saving ? 'Guardando…' : 'Guardar verificación'),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Últimas 25 verificaciones',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const Text(
-              'Son fotografías del saldo al verificarse. Cambios posteriores o movimientos retroactivos requieren una nueva revisión.',
-            ),
-            for (final row in history)
-              Card(
-                child: ListTile(
-                  title: Text(
-                    moneyCents(row['difference']) == 0
-                        ? 'Saldos coincidentes'
-                        : 'Diferencia: ${formatMoneyCents(moneyCents(row['difference']), currency)}',
-                  ),
-                  subtitle: Text(
-                    'Hasta ${row['until_at']}\nRegistrado: ${formatMoneyCents(moneyCents(row['book_balance']), currency)} · Real: ${formatMoneyCents(moneyCents(row['actual_balance']), currency)}\n${row['notes']}',
+                const Text(
+                  'Compara el saldo del banco o el efectivo contado al finalizar la fecha elegida. No se crean ajustes automáticamente.',
+                ),
+                OutlinedButton.icon(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final selected = await showDatePicker(
+                            context: context,
+                            initialDate: day,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime.now(),
+                          );
+                          if (selected != null && mounted) {
+                            setState(() => day = selected);
+                            await load();
+                          }
+                        },
+                  icon: const Icon(Icons.calendar_month),
+                  label: Text(
+                    'Al cierre del ${day.day}/${day.month}/${day.year}',
                   ),
                 ),
-              ),
-          ],
+                if (busy) const LinearProgressIndicator(),
+                if (error != null) Text(error!),
+                if (book != null)
+                  Text(
+                    'Saldo registrado: ${formatMoneyCents(book, currency)}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                if (widget.account['account_type'] == 'cash')
+                  OutlinedButton.icon(
+                    onPressed: saving || busy
+                        ? null
+                        : () async {
+                            await showCashCountDialog(
+                              context,
+                              widget.account,
+                              initialDate: day,
+                            );
+                            if (mounted) await load();
+                          },
+                    icon: const Icon(Icons.payments_outlined),
+                    label: const Text('Contar billetes y monedas'),
+                  ),
+                GuideAnchor(
+                  id: 'actual',
+                  child: TextField(
+                    controller: actual,
+                    enabled: !saving,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Saldo real en $currency',
+                      helperText:
+                          'Hasta seis decimales. Usa el saldo contable del banco, sin retenciones pendientes.',
+                    ),
+                  ),
+                ),
+                if (difference != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      difference == 0
+                          ? 'Los saldos coinciden.'
+                          : 'Diferencia por revisar: ${formatMoneyCents(difference, currency)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                GuideAnchor(
+                  id: 'movements',
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    label: const Text('Revisar movimientos de la cuenta'),
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => TransactionsPage(
+                                  initialAccountId: '${widget.account['id']}',
+                                ),
+                              ),
+                            );
+                            if (mounted) load();
+                          },
+                  ),
+                ),
+                TextField(
+                  controller: notes,
+                  maxLength: 1000,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Notas de la verificación',
+                  ),
+                ),
+                GuideAnchor(
+                  id: 'save',
+                  child: FilledButton(
+                    onPressed:
+                        busy || saving || preview == null || actualUnits == null
+                        ? null
+                        : save,
+                    child: Text(saving ? 'Guardando…' : 'Guardar verificación'),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'Últimas 25 verificaciones',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const Text(
+                  'Son fotografías del saldo al verificarse. Cambios posteriores o movimientos retroactivos requieren una nueva revisión.',
+                ),
+                for (final row in history)
+                  Card(
+                    child: ListTile(
+                      title: Text(
+                        moneyCents(row['difference']) == 0
+                            ? 'Saldos coincidentes'
+                            : 'Diferencia: ${formatMoneyCents(moneyCents(row['difference']), currency)}',
+                      ),
+                      subtitle: Text(
+                        'Hasta ${row['until_at']}\nRegistrado: ${formatMoneyCents(moneyCents(row['book_balance']), currency)} · Real: ${formatMoneyCents(moneyCents(row['actual_balance']), currency)}\n${row['notes']}',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../help/app_help.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -272,10 +274,13 @@ class _NotesPageState extends State<NotesPage> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Nueva nota',
-                  onPressed: saving ? null : () => open(),
-                  icon: const Icon(Icons.note_add_outlined),
+                GuideAnchor(
+                  id: 'add',
+                  child: IconButton(
+                    tooltip: 'Nueva nota',
+                    onPressed: saving ? null : () => open(),
+                    icon: const Icon(Icons.note_add_outlined),
+                  ),
                 ),
               ],
             ),
@@ -593,49 +598,58 @@ class _NotesPageState extends State<NotesPage> {
         if (context.mounted) Navigator.of(context).pop();
       }
     },
-    child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Notas'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualizar notas',
-            onPressed: saving || loading
-                ? null
-                : () async {
-                    if (await keepChanges() && mounted) {
-                      setState(() {
-                        editorOpen = false;
-                        baseline = '';
-                      });
-                      await load();
-                    }
-                  },
-            icon: const Icon(Icons.refresh),
+    child: GuideScope(
+      topic: 'notes',
+      ready: !loading && !saving,
+      child: Scaffold(
+        appBar: responsiveAppBar(
+          context,
+          title: GuideAnchor(id: 'title', child: const Text('Notas')),
+          actions: [
+            const AppHelpButton(topic: 'notes'),
+            IconButton(
+              tooltip: 'Actualizar notas',
+              onPressed: saving || loading
+                  ? null
+                  : () async {
+                      if (await keepChanges() && mounted) {
+                        setState(() {
+                          editorOpen = false;
+                          baseline = '';
+                        });
+                        await load();
+                      }
+                    },
+              icon: const Icon(Icons.refresh),
+            ),
+            IconButton(
+              tooltip: 'Nueva nota',
+              onPressed: saving ? null : () => open(),
+              icon: const Icon(Icons.edit_note),
+            ),
+          ],
+        ),
+        body: GuideAnchor(
+          id: 'overview',
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                if (box.maxWidth < 760)
+                  return editorOpen ? editor(true) : noteList();
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: (box.maxWidth * .3).clamp(260.0, 360.0),
+                      child: noteList(),
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: editor(false)),
+                  ],
+                );
+              },
+            ),
           ),
-          IconButton(
-            tooltip: 'Nueva nota',
-            onPressed: saving ? null : () => open(),
-            icon: const Icon(Icons.edit_note),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            if (box.maxWidth < 760)
-              return editorOpen ? editor(true) : noteList();
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: (box.maxWidth * .3).clamp(260.0, 360.0),
-                  child: noteList(),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(child: editor(false)),
-              ],
-            );
-          },
         ),
       ),
     ),

@@ -1,3 +1,11 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../statistics/briefs/home_highlight.dart';
+import '../statistics/briefs/financial_brief.dart';
+import '../statistics/insights/insight_panels.dart';
+import '../statistics/insights/insight_repository.dart';
+import '../reliability/money_review_page.dart';
+import '../../data/productivity_repository.dart' show refreshMenuPreferences;
+import '../tools/tools_repository.dart' show refreshPendingMenu;
 import '../../services/web_push/web_push_service.dart';
 import '../notifications/push_inbox_page.dart';
 import '../notifications/web_push_settings_page.dart';
@@ -58,6 +66,7 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  final insightRepository = InsightRepository();
   DashboardOverview? data;
   DashboardPeriod period = DashboardPeriod.forMonth(DateTime.now());
   String currency = 'NIO';
@@ -89,6 +98,7 @@ class _DashboardPageState extends State<DashboardPage> {
     WebPushService.instance.pending.removeListener(handlePush);
     scrollController.removeListener(updateScrollButton);
     scrollController.dispose();
+    insightRepository.dispose();
     super.dispose();
   }
 
@@ -330,10 +340,15 @@ class _DashboardPageState extends State<DashboardPage> {
             ? MobileNavigation(index: 0, onReturn: loadData)
             : null,
         onDrawerChanged: (open) {
-          if (open) loadProfileName();
+          if (open) {
+            loadProfileName();
+            refreshPendingMenu();
+            refreshMenuPreferences();
+          }
         },
         drawer: DashboardNavigation(
           activeEmail: activeEmail,
+          onReturn: loadData,
           activeName: activeName,
           onOpen: openTarget,
           onSettings: openSettings,
@@ -343,7 +358,8 @@ class _DashboardPageState extends State<DashboardPage> {
             openReceivableLoans();
           },
         ),
-        appBar: AppBar(
+        appBar: responsiveAppBar(
+          context,
           leading: GuideAnchor(
             id: 'menu',
             child: Builder(
@@ -356,6 +372,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           title: GuideAnchor(id: 'title', child: const Text('Mi Billete')),
           actions: [
+            const AppHelpButton(topic: 'dashboard'),
             IconButton(
               tooltip: 'Cerrar sesión',
               onPressed: signingOut ? null : logout,
@@ -443,6 +460,41 @@ class _DashboardPageState extends State<DashboardPage> {
                         PersonalHome(
                           refreshToken: current.loadedAt,
                           sections: {
+                            for (final kind in [
+                              'priority',
+                              'purchases',
+                              'incoming',
+                              'fixed',
+                              'attention',
+                            ])
+                              'highlight_$kind': () => HomeHighlight(
+                                kind: kind,
+                                repository: insightRepository,
+                                revision: current.loadedAt,
+                              ),
+                            for (final kind in [
+                              'until_income',
+                              'changes',
+                              'review',
+                            ])
+                              'brief_$kind': () => FinancialBrief(
+                                kind: kind,
+                                repository: insightRepository,
+                                revision: current.loadedAt,
+                                initialCurrency: 'USD',
+                              ),
+                            for (final kind in [
+                              'comparison',
+                              'wealth',
+                              'calendar',
+                            ])
+                              'insight_$kind': () => InsightPanel(
+                                kind: kind,
+                                repository: insightRepository,
+                                revision: current.loadedAt,
+                                initialCurrency: 'USD',
+                                initialMonth: current.period.start,
+                              ),
                             'metrics': () => Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -461,9 +513,33 @@ class _DashboardPageState extends State<DashboardPage> {
                                     onEvent: openEvent,
                                   ),
                                 ),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    onPressed: () => pushPage(
+                                      MoneyReviewPage(
+                                        initialMonth: current.period.start,
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.fact_check_outlined),
+                                    label: const Text(
+                                      'Cómo se calculan estas cifras',
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
+                            'financial_status': () => GuideAnchor(
+                              id: 'financial_status',
+                              child: DashboardFinancialHealth(
+                                data: presented,
+                                currency: currency,
+                                onEvent: openEvent,
+                                showCharts: false,
+                              ),
+                            ),
                             'health': () => DashboardFinancialHealth(
+                              showSummary: false,
                               data: presented,
                               currency: currency,
                               onEvent: openEvent,
@@ -498,24 +574,33 @@ class _DashboardPageState extends State<DashboardPage> {
                               onOpenTarget: openTarget,
                               onOpenFloating: openFloatingHold,
                             ),
-                            'weekly': () => WeeklyAccountsPanel(
-                              data: current,
-                              currency: currency,
+                            'weekly': () => GuideAnchor(
+                              id: 'weekly',
+                              child: WeeklyAccountsPanel(
+                                data: current,
+                                currency: currency,
+                              ),
                             ),
-                            'payments': () => WeeklyAccountsPanel(
-                              data: current,
-                              currency: currency,
-                              paymentsOnly: true,
+                            'payments': () => GuideAnchor(
+                              id: 'payments',
+                              child: WeeklyAccountsPanel(
+                                data: current,
+                                currency: currency,
+                                paymentsOnly: true,
+                              ),
                             ),
-                            'cards': () => CardComparisonPanel(
-                              data: current,
-                              onOpen: () => openTarget(DashboardTarget.cards),
+                            'cards': () => GuideAnchor(
+                              id: 'cards',
+                              child: CardComparisonPanel(
+                                data: current,
+                                onOpen: () => openTarget(DashboardTarget.cards),
+                              ),
                             ),
                             'upcoming': () => Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Align(
-                                  alignment: Alignment.centerRight,
+                                  alignment: Alignment.centerLeft,
                                   child: OutlinedButton.icon(
                                     onPressed: () =>
                                         pushPage(const CardPaymentSheetPage()),
@@ -617,17 +702,6 @@ class _DashboardScrollFeedExtrasState
 
   String _formatHoldAmount(int scaledUnits, String curr) {
     return dashboardMoney(scaledUnits, curr);
-  }
-
-  int _toCeilCents(Object? raw, {bool alreadyCents = true}) {
-    if (raw == null) return 0;
-    if (raw is int) return alreadyCents ? raw : raw * moneyScale;
-    if (raw is double) {
-      return alreadyCents ? raw.ceil() : (raw * moneyScale).ceil();
-    }
-    final parsed = double.tryParse(raw.toString().trim());
-    if (parsed == null) return 0;
-    return alreadyCents ? parsed.ceil() : (parsed * moneyScale).ceil();
   }
 
   String _moneyCeil2Decimals(int cents, String curr) {
@@ -765,11 +839,8 @@ class _DashboardScrollFeedExtrasState
       }
       final pCurr = '${p['currency'] ?? widget.currency}';
       final rawAmount = p['amount'] != null
-          ? _toCeilCents(p['amount'], alreadyCents: false)
-          : _toCeilCents(p['principal_amount'], alreadyCents: false) +
-                _toCeilCents(p['interest_amount'], alreadyCents: false) +
-                _toCeilCents(p['fee_amount'], alreadyCents: false) +
-                _toCeilCents(p['insurance_amount'], alreadyCents: false);
+          ? moneyCents(p['amount'])
+          : debtPaymentTotalCents(p); // fee_amount ya incluye el seguro.
 
       periodDebtPaymentsCents += _convertToTargetCents(
         rawAmount,
@@ -1252,7 +1323,7 @@ class _MiniStatBox extends StatelessWidget {
             label,
             style: TextStyle(
               color: appMuted,
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
           ),

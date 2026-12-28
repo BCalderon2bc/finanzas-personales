@@ -90,7 +90,7 @@ ExportReport personAccountReport({
         throw StateError('Tipo de movimiento no reconocido.');
     }
     detail.add([
-      reportDate(d),
+      ReportDateCell(d, recordedAt: DateTime.tryParse('${e['created_at']}')),
       switch (e['kind']) {
         'payment' =>
           effect > 0 ? 'Pago de ${account['name']} (+)' : 'Pago de $owner (-)',
@@ -157,7 +157,7 @@ ExportReport personAccountReport({
       ReportTotal('NIO', 'Saldo neto al cierre', closing),
     ],
     notes: [
-      'Los cálculos conservan hasta seis decimales. Los importes visibles se redondean hacia arriba a dos decimales. Cada movimiento usa su tasa guardada; no se aplica la tasa actual a movimientos anteriores.',
+      'Los cálculos conservan hasta seis decimales. Los importes visibles usan redondeo habitual a dos decimales. Cada movimiento usa su tasa guardada; no se aplica la tasa actual a movimientos anteriores.',
       if (detail.isEmpty)
         'No hay movimientos vigentes para el período seleccionado.',
     ],

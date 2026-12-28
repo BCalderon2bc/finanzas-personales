@@ -30,6 +30,18 @@ int moneyCents(dynamic value) {
   return (negative ? -units : units).toInt();
 }
 
+/// Decimal sin redondeo de presentación para enviar importes exactos a PostgreSQL.
+String moneyDecimal(int units) {
+  final value = BigInt.from(units);
+  if (value.abs() > BigInt.from(maxExactMoneyUnits)) {
+    throw const FormatException(
+      'El monto excede el rango de precisión admitido.',
+    );
+  }
+  final absolute = value.abs(), scale = BigInt.from(moneyScale);
+  return '${value.isNegative ? '-' : ''}${absolute ~/ scale}.${(absolute % scale).toString().padLeft(6, '0')}';
+}
+
 Map<String, int> calculateBalances(
   List<Map<String, dynamic>> accounts,
   List<Map<String, dynamic>> transactions, {
@@ -41,6 +53,7 @@ Map<String, int> calculateBalances(
       a['id'].toString(): moneyCents(a['opening_balance']),
   };
   for (final tx in transactions) {
+    if (tx['is_voided'] == true) continue;
     final type = tx['transaction_type'];
     // El esquema no indica la dirección de un ajuste; no inventar su efecto.
     if (type == 'adjustment') {
@@ -77,6 +90,7 @@ Map<String, int> calculateBalances(
       account['id'].toString(): account['currency'],
   };
   for (final payment in cardPayments) {
+    if (payment['is_voided'] == true) continue;
     final accountId = payment['account_id']?.toString();
     if (!balances.containsKey(accountId)) continue;
     if (currencies[accountId] !=
@@ -90,6 +104,7 @@ Map<String, int> calculateBalances(
         moneyCents(payment['account_debit_amount'] ?? payment['amount']);
   }
   for (final payment in debtPayments) {
+    if (payment['is_voided'] == true) continue;
     final accountId = payment['account_id']?.toString();
     if (!balances.containsKey(accountId)) continue;
     if (currencies[accountId] != payment['currency']) {
@@ -103,12 +118,14 @@ Map<String, int> calculateBalances(
   return balances;
 }
 
+// Contrato de BD: fee_amount YA incluye insurance_amount. No sumarlo otra vez.
 int debtPaymentTotalCents(Map<String, dynamic> payment) =>
     moneyCents(payment['principal_amount']) +
     moneyCents(payment['interest_amount']) +
     moneyCents(payment['fee_amount']);
 
-// Redondeo de presentación: magnitud hacia arriba al centavo, conservando signo.
+// Redondeo hacia arriba para importes pagables y aportes sugeridos.
+// La presentación general usa displayUnitsRounded.
 // Los cálculos y valores guardados conservan sus seis decimales.
 int totalUnitsRounded(int units) {
   const unitsPerCent = moneyScale ~/ 100;
@@ -118,8 +135,18 @@ int totalUnitsRounded(int units) {
   return (units < 0 ? -rounded : rounded).toInt();
 }
 
+/// Redondeo solo para presentación, común a pantallas y archivos exportados.
+/// Nunca usarlo para persistir importes o calcular un pago exigible.
+int displayUnitsRounded(int units) {
+  final cent = BigInt.from(moneyScale ~/ 100);
+  final absolute = BigInt.from(units).abs();
+  // Empates de medio centavo se alejan de cero, sin pasar por double.
+  final rounded = ((absolute + cent ~/ BigInt.two) ~/ cent) * cent;
+  return (units < 0 ? -rounded : rounded).toInt();
+}
+
 String formatAmountCents(int units) {
-  final rounded = BigInt.from(totalUnitsRounded(units));
+  final rounded = BigInt.from(displayUnitsRounded(units));
   final absolute = rounded.abs();
   final whole = (absolute ~/ BigInt.from(moneyScale))
       .toString()
@@ -131,7 +158,7 @@ String formatAmountCents(int units) {
       ((absolute % BigInt.from(moneyScale)) ~/ BigInt.from(moneyScale ~/ 100))
           .toString()
           .padLeft(2, '0');
-  return '${units < 0 ? '-' : ''}$whole.$decimals';
+  return '${rounded.isNegative ? '-' : ''}$whole.$decimals';
 }
 
 /// Nombre conservado por compatibilidad. Todos los importes visibles usan 2 decimales.
@@ -152,3 +179,12 @@ String formatRecordMoneyCents(int? cents, String currency) {
   final symbol = currency == 'USD' ? r'$' : r'C$';
   return '$symbol${formatRecordAmountCents(cents)}';
 }
+
+/// Saldos y sus colores usan el mismo redondeo que el resto de la pantalla.
+/// No usar este valor para cálculos, cobros o conciliación.
+int balanceDisplayUnits(int units) => displayUnitsRounded(units);
+
+String formatBalanceMoneyCents(int? units, String currency) => formatMoneyCents(
+  units == null ? null : balanceDisplayUnits(units),
+  currency,
+);

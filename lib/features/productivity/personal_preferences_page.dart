@@ -1,3 +1,5 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import '../../data/productivity_repository.dart';
 import '../../core/supabase_client.dart';
@@ -27,7 +29,7 @@ class _PersonalPreferencesPageState extends State<PersonalPreferencesPage> {
       if (!mounted) return;
       setState(() {
         order = orderedHome(p['dashboard_order']);
-        hidden = {for (final e in p['dashboard_hidden'] ?? []) '$e'};
+        hidden = hiddenHome(p);
         kinds = {
           for (final e in p['reminder_kinds'] ?? reminderKinds.keys) '$e',
         };
@@ -70,137 +72,198 @@ class _PersonalPreferencesPageState extends State<PersonalPreferencesPage> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('Inicio y recordatorios')),
-      body: busy
-          ? const Center(child: CircularProgressIndicator())
-          : error != null
-          ? Center(child: Text(error!))
-          : ListView(
-              padding: EdgeInsets.symmetric(
-                horizontal: ((MediaQuery.sizeOf(context).width - 800) / 2)
-                    .clamp(20, 1000)
-                    .toDouble(),
-                vertical: 20,
-              ),
-              children: [
-                const Text(
-                  'Personalizar Inicio',
-                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-                ),
-                const Text(
-                  'Arrastra para ordenar. Desmarca lo que quieras ocultar. Cada gráfica conserva su filtro.',
-                ),
-                ReorderableListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: order.length,
-                  onReorder: saving
-                      ? (_, __) {}
-                      : (a, b) => setState(() {
-                          if (b > a) b--;
-                          order.insert(b, order.removeAt(a));
-                        }),
-                  itemBuilder: (context, index) {
-                    final id = order[index];
-                    return CheckboxListTile(
-                      key: ValueKey(id),
-                      title: Padding(
-                        padding: const EdgeInsets.only(right: 32),
-                        child: Text(homeSections[id]!),
+    child: GuideScope(
+      topic: 'personal_home',
+      ready: !busy && !saving && error == null,
+      child: Scaffold(
+        appBar: responsiveAppBar(
+          context,
+          title: GuideAnchor(
+            id: 'title',
+            child: const Text('Inicio y recordatorios'),
+          ),
+          actions: const [AppHelpButton(topic: 'personal_home')],
+        ),
+        body: GuideAnchor(
+          id: 'overview',
+          child: busy
+              ? const Center(child: CircularProgressIndicator())
+              : error != null
+              ? Center(child: Text(error!))
+              : ListView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ((MediaQuery.sizeOf(context).width - 800) / 2)
+                        .clamp(20, 1000)
+                        .toDouble(),
+                    vertical: 20,
+                  ),
+                  children: [
+                    const Text(
+                      'Personalizar Inicio',
+                      style: TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
                       ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: !hidden.contains(id),
-                      onChanged: saving
-                          ? null
-                          : (v) => setState(() {
-                              if (v == true)
-                                hidden.remove(id);
-                              else
-                                hidden.add(id);
-                            }),
-                    );
-                  },
-                ),
-                const Divider(height: 32),
-                SwitchListTile(
-                  title: const Text('Recordatorios dentro de la app'),
-                  subtitle: const Text(
-                    'Los tipos y la anticipación también se usan si activas Notificaciones web en Configuraciones.',
-                  ),
-                  value: enabled,
-                  onChanged: saving ? null : (v) => setState(() => enabled = v),
-                ),
-                if (enabled) ...[
-                  Text('Anticipación: $days días'),
-                  Slider(
-                    value: days.toDouble(),
-                    min: 0,
-                    max: 30,
-                    divisions: 30,
-                    label: '$days días',
-                    onChanged: saving
-                        ? null
-                        : (v) => setState(() => days = v.round()),
-                  ),
-                  CheckboxListTile(
-                    title: const Text(
-                      'Incluir vencidos de los últimos 30 días',
                     ),
-                    value: overdue,
-                    onChanged: saving
-                        ? null
-                        : (v) => setState(() => overdue = v == true),
-                  ),
-                  for (final e in reminderKinds.entries)
-                    CheckboxListTile(
-                      title: Text(e.value),
-                      value: kinds.contains(e.key),
-                      onChanged: saving
-                          ? null
-                          : (v) => setState(() {
-                              if (v == true)
-                                kinds.add(e.key);
-                              else
-                                kinds.remove(e.key);
-                            }),
+                    const Text(
+                      'Arrastra o elige la posición de cada sección. Desmarca lo que quieras ocultar. Cada gráfica conserva su filtro.',
                     ),
-                ],
-                TextButton(
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          try {
-                            final uid = productivityUser();
-                            await supabase
-                                .from('app_reminder_dismissals')
-                                .delete()
-                                .eq('user_id', uid);
-                            checkProductivityUser(uid);
-                            if (mounted)
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Los avisos descartados volverán a evaluarse al actualizar Inicio.',
+                    GuideAnchor(
+                      id: 'order',
+                      child: ReorderableListView.builder(
+                        shrinkWrap: true,
+                        buildDefaultDragHandles: false,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: order.length,
+                        onReorder: saving
+                            ? (_, __) {}
+                            : (a, b) => setState(() {
+                                if (b > a) b--;
+                                order.insert(b, order.removeAt(a));
+                              }),
+                        itemBuilder: (context, index) {
+                          final id = order[index];
+                          return CheckboxListTile(
+                            key: ValueKey(id),
+                            title: Text(homeSections[id]!),
+                            subtitle: DropdownButton<int>(
+                              value: index,
+                              isExpanded: true,
+                              underline: const SizedBox.shrink(),
+                              items: [
+                                for (var i = 0; i < order.length; i++)
+                                  DropdownMenuItem(
+                                    value: i,
+                                    child: Text(
+                                      'Posición ${i + 1} de ${order.length}',
+                                    ),
                                   ),
-                                ),
-                              );
-                          } catch (e) {
-                            if (mounted)
-                              ScaffoldMessenger.of(
-                                context,
-                              ).showSnackBar(SnackBar(content: Text('$e')));
-                          }
+                              ],
+                              onChanged: saving
+                                  ? null
+                                  : (position) {
+                                      if (position == null || position == index)
+                                        return;
+                                      setState(() {
+                                        final item = order.removeAt(index);
+                                        order.insert(position, item);
+                                      });
+                                    },
+                            ),
+                            secondary: saving
+                                ? const Icon(Icons.drag_handle)
+                                : ReorderableDragStartListener(
+                                    index: index,
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(8),
+                                      child: Icon(Icons.drag_handle),
+                                    ),
+                                  ),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: !hidden.contains(id),
+                            onChanged: saving
+                                ? null
+                                : (v) => setState(() {
+                                    if (v == true)
+                                      hidden.remove(id);
+                                    else
+                                      hidden.add(id);
+                                  }),
+                          );
                         },
-                  child: const Text('Restaurar avisos descartados'),
+                      ),
+                    ),
+                    const Divider(height: 32),
+                    GuideAnchor(
+                      id: 'reminder_options',
+                      child: SwitchListTile(
+                        title: const Text('Recordatorios dentro de la app'),
+                        subtitle: const Text(
+                          'Los tipos y la anticipación también se usan si activas Notificaciones web en Configuraciones.',
+                        ),
+                        value: enabled,
+                        onChanged: saving
+                            ? null
+                            : (v) => setState(() => enabled = v),
+                      ),
+                    ),
+                    if (enabled) ...[
+                      Text('Anticipación: $days días'),
+                      Slider(
+                        value: days.toDouble(),
+                        min: 0,
+                        max: 30,
+                        divisions: 30,
+                        label: '$days días',
+                        onChanged: saving
+                            ? null
+                            : (v) => setState(() => days = v.round()),
+                      ),
+                      CheckboxListTile(
+                        title: const Text(
+                          'Incluir vencidos de los últimos 30 días',
+                        ),
+                        value: overdue,
+                        onChanged: saving
+                            ? null
+                            : (v) => setState(() => overdue = v == true),
+                      ),
+                      for (final e in reminderKinds.entries)
+                        CheckboxListTile(
+                          title: Text(e.value),
+                          value: kinds.contains(e.key),
+                          onChanged: saving
+                              ? null
+                              : (v) => setState(() {
+                                  if (v == true)
+                                    kinds.add(e.key);
+                                  else
+                                    kinds.remove(e.key);
+                                }),
+                        ),
+                    ],
+                    TextButton(
+                      onPressed: saving
+                          ? null
+                          : () async {
+                              try {
+                                final uid = productivityUser();
+                                await supabase
+                                    .from('app_reminder_dismissals')
+                                    .delete()
+                                    .eq('user_id', uid);
+                                checkProductivityUser(uid);
+                                if (mounted)
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Los avisos descartados volverán a evaluarse al actualizar Inicio.',
+                                      ),
+                                    ),
+                                  );
+                              } catch (e) {
+                                if (mounted)
+                                  ScaffoldMessenger.of(
+                                    context,
+                                  ).showSnackBar(SnackBar(content: Text('$e')));
+                              }
+                            },
+                      child: const Text('Restaurar avisos descartados'),
+                    ),
+                    const SizedBox(height: 16),
+                    GuideAnchor(
+                      id: 'save',
+                      child: FilledButton(
+                        onPressed: saving ? null : save,
+                        child: Text(
+                          saving ? 'Guardando…' : 'Guardar preferencias',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: saving ? null : save,
-                  child: Text(saving ? 'Guardando…' : 'Guardar preferencias'),
-                ),
-              ],
-            ),
+        ),
+      ),
     ),
   );
 }

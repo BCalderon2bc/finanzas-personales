@@ -1,172 +1,201 @@
-import '../../widgets/page_intro.dart';
+import '../../widgets/responsive_app_bar.dart';
 import 'package:flutter/material.dart';
 import 'interactive_guide.dart';
 import 'guide_destinations.dart';
+import 'help_content.dart';
 import 'movement_practice_page.dart';
 export 'interactive_guide.dart';
+export 'help_content.dart';
 
-const appHelp = <String, (String, String)>{
-  'start': (
-    'Primeros pasos',
-    '1. Crea tus cuentas en la moneda real de cada una.\n2. Registra el saldo que tenían antes del historial que comenzarás a ingresar.\n3. Agrega ingresos, gastos y transferencias.\n4. Registra tarjetas y deudas existentes con sus saldos iniciales.\n5. Comprueba los saldos contra el banco. No registres dos veces el mismo pago o compra.\n\nCórdobas y dólares se mantienen separados; una tasa solo convierte cuando la operación lo requiere.',
-  ),
-  'accounts': (
-    'Cuentas y efectivo',
-    'Cada cuenta representa dinero en un banco, efectivo o billetera. El saldo es saldo inicial más entradas, menos salidas y pagos realizados desde esa cuenta.\n\nIngresa como saldo inicial lo que tenías antes del primer movimiento registrado. Un ingreso posterior sí se registra en Movimientos.\n\nLos datos para copiar una cuenta sirven para compartir instrucciones bancarias. Revisa titular, número, IBAN y moneda antes de enviarlos.',
-  ),
-  'movements': (
-    'Ingresos, gastos y transferencias',
-    'Ingreso: dinero que recibes. Gasto: dinero que sale por un consumo. Transferencia: dinero que mueves entre tus propias cuentas; no cuenta como ingreso ni gasto personal.\n\nSelecciona origen y destino. Si son de monedas diferentes, escribe la tasa en córdobas por \$1.\nEjemplo: \$100 a tasa 36.50 recibe C\$3,650.00. C\$365.00 a tasa 36.50 recibe \$10.00. El importe recibido se redondea a seis decimales.\n\nComprueba el resumen antes de guardar. Las comisiones del banco se registran como gasto aparte.\n\nConciliar significa que verificaste el movimiento contra el banco; quita la conciliación antes de editar o eliminar.',
-  ),
-  'cards': (
-    'Tarjetas de crédito',
-    'Una tarjeta puede tener deuda en córdobas y dólares y un único límite compartido. La tasa del límite estima el disponible; no convierte tus deudas.\n\nLas compras, intereses y comisiones aumentan deuda; pagos y reembolsos la reducen. Un pago puede salir de una cuenta en otra moneda usando su tasa.\n\nDeuda inicial: lo que debías antes del historial registrado. No incluyas otra vez compras que ya registraste. El saldo a favor se muestra como deuda negativa.\n\nEl corte y el mínimo son obligaciones del estado de cuenta. No confundas saldo actual, pago de contado y mínimo pendiente.',
-  ),
-  'zero': (
-    'Planes tasa cero',
-    'Registra monto original, número de cuotas, moneda y cuotas ya pagadas.\n\nCompra nueva: genera la compra completa. Compra ya incluida: describe cuotas de una deuda que ya está registrada. Saldo inicial: incorpora lo pendiente al saldo de apertura. Elige el modo que corresponda para no duplicar deuda.\n\nVincular un pago a una cuota clasifica un pago existente; no vuelve a descontarlo de tu cuenta. Al anular un pago, su cuota vuelve a quedar pendiente según sus vínculos vigentes.',
-  ),
-  'statements': (
-    'Cortes, mínimos y reversiones',
-    'Registra lo que indica el estado de cuenta: moneda, corte, vencimiento, saldo y mínimo. Vincula los pagos al corte correspondiente.\n\nUna reversión de anualidad o comisión se registra como reembolso. Si el banco también redujo el mínimo, clasifica el crédito en el corte e indica cuánto disminuye el saldo y cuánto el mínimo. No registres otro pago para representar la misma reversión.',
-  ),
-  'debts': (
-    'Deudas y préstamos',
-    'Este módulo registra dinero que debes a una institución o persona. Distingue capital, intereses y comisiones de cada abono.\n\nLas cuotas son pagos programados. Vincular un abono a una cuota no debe crear otro egreso. Revisa moneda, cuenta de salida y fecha antes de confirmar. El saldo de capital y el total de cuotas pueden diferir por intereses.',
-  ),
-  'receivables': (
-    'Préstamos por cobrar',
-    'Aquí registras dinero que prestaste y que te deben devolver. Indica persona, monto, moneda y origen del dinero.\n\nUn cobro recupera dinero prestado; no debe duplicarse como un ingreso manual si el módulo ya lo aplica a tu cuenta. Anular conserva el historial; eliminar retira el registro según las condiciones que indique la pantalla.',
-  ),
-  'people': (
-    'Cuentas con personas',
-    'Registra compras, pagos y saldos anteriores entre tú y otra persona.\n\nSaldo positivo: tú le debes a esa persona. Saldo negativo: esa persona te debe a ti. El reporte utiliza ambos nombres para indicar quién paga y quién recibe.\n\nLos movimientos en dólares conservan su tasa registrada; el saldo neto del módulo se expresa en córdobas. Un cierre conserva una revisión del historial; los movimientos incluidos quedan protegidos. Las correcciones posteriores se registran después del cierre.',
-  ),
-  'recurring': (
-    'Gastos fijos y suscripciones',
-    'Los gastos fijos tienen un monto previsto y una casilla de pagado para cada mes. Los gastos variables, como gasolina, muestran el acumulado que escribas manualmente. Usa Actualizar acumulado y escribe el total que llevas gastado. Cada mes guarda su importe.\n\nPara tus registros contables, ingresa los gastos y comprobantes en Movimientos.',
-  ),
-  'budgets': (
-    'Presupuestos y categorías',
-    'Un presupuesto limita gastos de una categoría entre una fecha inicial y una fecha final, en su moneda. Las categorías ayudan a ordenar ingresos y gastos.\n\nCompara gasto neto con límite. Las devoluciones reducen el gasto correspondiente. Los dólares y córdobas se comparan por separado. Crear un presupuesto no mueve dinero de tus cuentas.',
-  ),
-  'reports': (
-    'Reportes, descargar y compartir',
-    'Elige tipo, moneda y fechas; luego pulsa Preparar reportes. Después puedes Descargar o Compartir el PDF y el Excel.\n\nGastos de tarjetas: muestra compras, intereses, seguros y otros cargos, menos reembolsos; permite elegir todas o una tarjeta. Crédito: muestra deuda por tarjeta, con compras, pagos y reembolsos. Cuentas y efectivo: permite elegir todas o una cuenta. Débito: muestra los movimientos de la cuenta vinculada; no identifica qué tarjeta física se usó. Si varias tarjetas apuntan a la misma cuenta, el total se cuenta una sola vez.\n\nLos reportes conservan la moneda original. En cuentas con personas, los importes tienen signo y Total suma/resta en córdobas. El recuadro indica alternativas de pago en córdobas o dólares usando la tasa que elijas. En tarjetas, Saldo incluye apertura y movimientos anteriores al período.\n\nPara compartir en iPhone, abre la web en Safari mediante HTTPS y pulsa Compartir después de preparar el archivo. Si el navegador no admite compartir archivos, descárgalo y compártelo desde Archivos. Cancelar la hoja de compartir no envía nada.',
-  ),
-  'settings': (
-    'Configuración y tasas',
-    'La tasa se expresa en córdobas por un dólar. Usa la tasa aplicada por el banco cuando transfieres o pagas entre monedas.\n\nCambiar la tasa general no debe recalcular movimientos históricos que tienen una tasa guardada. La tasa del límite de una tarjeta es solo una estimación del disponible.',
-  ),
-  'dashboard': (
-    'Resumen principal',
-    'El resumen reúne cuentas, deudas y actividad del período seleccionado. Los próximos pagos muestran su concepto y banco cuando están registrados.\n\nUna transferencia entre tus cuentas no aumenta ingresos ni gastos personales. Los pagos de tarjetas reducen dinero y deuda; la compra es la que representa el consumo.\n\nSi un saldo no coincide, actualiza la pantalla y revisa apertura, fecha, moneda, anulaciones y pagos vinculados antes de crear un ajuste o repetir un movimiento.',
-  ),
+final appHelp = <String, (String, String)>{
+  for (final entry in helpArticles.entries)
+    entry.key: (entry.value.title, entry.value.plainText),
 };
 
 class AppHelpButton extends StatelessWidget {
-  const AppHelpButton({super.key, required this.topic});
+  const AppHelpButton({super.key, required this.topic, this.iconColor});
   final String topic;
+  final Color? iconColor;
   @override
   Widget build(BuildContext context) {
     final scope = GuideScope.maybeOf(context);
+    final current = helpArticles.containsKey(scope?.topic)
+        ? scope!.topic
+        : topic;
     return GuideAnchor(
       id: 'help',
       child: IconButton(
-        tooltip: 'Ayuda y guía interactiva',
+        color: iconColor,
+        tooltip: 'Ayuda de esta pantalla',
         icon: const Icon(Icons.help_outline),
         onPressed: () async {
           final action = await showModalBottomSheet<String>(
             context: context,
+            isScrollControlled: true,
             builder: (ctx) => SafeArea(
               child: SingleChildScrollView(
-                primary: false,
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    ListTile(
+                      title: Text(
+                        helpArticles[current]?.title ?? 'Ayuda de Mi Billete',
+                        style: Theme.of(ctx).textTheme.titleLarge,
+                      ),
+                      subtitle: const Text('Elige cómo quieres aprender.'),
+                    ),
                     if (scope != null)
                       ListTile(
                         leading: const Icon(Icons.explore_outlined),
-                        title: const Text('Guía interactiva'),
+                        title: const Text('Recorrido por esta pantalla'),
                         subtitle: const Text(
-                          'Continuar el recorrido paso a paso',
+                          'Continúa donde lo dejaste; no cambia tus datos.',
                         ),
                         onTap: () => Navigator.pop(ctx, 'guide'),
                       ),
                     if (scope != null)
                       ListTile(
                         leading: const Icon(Icons.replay),
-                        title: const Text('Repetir guía desde el inicio'),
+                        title: const Text('Empezar el recorrido de nuevo'),
                         onTap: () => Navigator.pop(ctx, 'restart'),
                       ),
                     ListTile(
-                      leading: const Icon(Icons.science_outlined),
-                      title: const Text('Practicar con un movimiento'),
-                      subtitle: const Text('Crea y edita un ejemplo'),
-                      onTap: () => Navigator.pop(ctx, 'practice'),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.help_outline),
-                      title: const Text('Leer ayuda de esta pantalla'),
+                      leading: const Icon(Icons.article_outlined),
+                      title: const Text('Leer los pasos de esta pantalla'),
                       onTap: () => Navigator.pop(ctx, 'read'),
                     ),
                     ListTile(
-                      leading: const Icon(Icons.menu_book_outlined),
-                      title: const Text('Manual y todas las guías'),
+                      leading: const Icon(Icons.search),
+                      title: const Text('Buscar en el manual completo'),
                       onTap: () => Navigator.pop(ctx, 'manual'),
                     ),
+                    if (current == 'movements' || current == 'movement_form')
+                      ListTile(
+                        leading: const Icon(Icons.science_outlined),
+                        title: const Text('Practicar con datos de ejemplo'),
+                        subtitle: const Text(
+                          'Crear y editar sin afectar tus cuentas.',
+                        ),
+                        onTap: () => Navigator.pop(ctx, 'practice'),
+                      ),
                   ],
                 ),
               ),
             ),
           );
           if (!context.mounted) return;
-          if (action == 'guide' || action == 'restart') {
+          if (action == 'guide' || action == 'restart')
             await scope?.start(restart: action == 'restart');
-          }
-          if (action == 'practice') {
+          if (!context.mounted) return;
+          if (action == 'read')
             await Navigator.push<void>(
               context,
-              MaterialPageRoute<void>(
-                builder: (_) => const MovementPracticePage(),
+              MaterialPageRoute(
+                builder: (_) => HelpArticlePage(topic: current),
               ),
             );
-          }
           if (action == 'manual')
-            Navigator.push(
+            await Navigator.push<void>(
               context,
-              MaterialPageRoute<void>(
-                builder: (_) => AppManualPage(initialTopic: topic),
+              MaterialPageRoute(
+                builder: (_) => AppManualPage(initialTopic: current),
               ),
             );
-          if (action == 'read') {
-            final item = appHelp[topic] ?? appHelp['start']!;
-            await showDialog<void>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(item.$1),
-                content: SizedBox(
-                  width: 520,
-                  child: SingleChildScrollView(
-                    child: SelectableText(
-                      item.$2,
-                      key: PageStorageKey('help-dialog-text-$topic'),
-                    ),
-                  ),
-                ),
-                actions: [
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Entendido'),
-                  ),
-                ],
-              ),
+          if (action == 'practice')
+            await Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => const MovementPracticePage()),
             );
-          }
         },
       ),
     );
   }
+}
+
+class HelpArticleBody extends StatelessWidget {
+  const HelpArticleBody({
+    super.key,
+    required this.topic,
+    this.showLaunch = true,
+  });
+  final String topic;
+  final bool showLaunch;
+  @override
+  Widget build(BuildContext context) {
+    final article = helpArticles[topic] ?? helpArticles['start']!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SelectableText(
+          article.summary,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 12),
+        for (final section in article.sections)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  section.title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SelectableText(
+                  section.text,
+                  key: PageStorageKey('help-text-$topic-${section.title}'),
+                ),
+              ],
+            ),
+          ),
+        if (showLaunch && hasGuideDestination(topic))
+          OutlinedButton.icon(
+            icon: const Icon(Icons.explore_outlined),
+            label: const Text('Abrir pantalla e iniciar recorrido'),
+            onPressed: () => openGuideDestination(context, topic),
+          ),
+        if (!hasGuideDestination(topic) && topic != 'start')
+          Text(
+            helpEntryPaths[topic] ??
+                'Para recorrer los controles, abre esta pantalla y pulsa su botón de ayuda (?).',
+          ),
+        if (topic == 'movements')
+          TextButton.icon(
+            icon: const Icon(Icons.science_outlined),
+            label: const Text('Practicar con datos de ejemplo'),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MovementPracticePage()),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class HelpArticlePage extends StatelessWidget {
+  const HelpArticlePage({super.key, required this.topic});
+  final String topic;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: responsiveAppBar(
+      context,
+      title: Text(helpArticles[topic]?.title ?? 'Ayuda'),
+    ),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 800),
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [HelpArticleBody(topic: topic)],
+        ),
+      ),
+    ),
+  );
 }
 
 class AppManualPage extends StatefulWidget {
@@ -177,85 +206,109 @@ class AppManualPage extends StatefulWidget {
 }
 
 class _AppManualPageState extends State<AppManualPage> {
+  final search = TextEditingController();
+  String query = '';
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Manual de Mi Billete')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 800),
-        child: ListView(
-          key: const PageStorageKey('mi-billete-manual-scroll-v2'),
-          padding: const EdgeInsets.all(16),
-          children: [
-            const PageIntro(
-              icon: Icons.menu_book_outlined,
-              title: 'Aprende a usar Mi Billete',
-              description:
-                  'Elige una pantalla para leer su ayuda o abrir una guía interactiva.',
-            ),
-            for (final entry in appHelp.entries)
-              Card(
-                child: ExpansionTile(
-                  key: PageStorageKey(entry.key),
-                  initiallyExpanded:
-                      entry.key == (widget.initialTopic ?? 'start'),
-                  title: Text(entry.value.$1),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                      // EditableText guarda su desplazamiento como double.
-                      // Su clave debe ser distinta de la expansión (bool).
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SelectableText(
-                            entry.value.$2,
-                            key: PageStorageKey('manual-text-${entry.key}'),
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final topics = helpArticles.entries
+        .where((e) => matchesHelp(e.value, query))
+        .toList();
+    if (query.trim().isEmpty && widget.initialTopic != null) {
+      final index = topics.indexWhere((e) => e.key == widget.initialTopic);
+      if (index > 0) topics.insert(0, topics.removeAt(index));
+    }
+    return Scaffold(
+      appBar: responsiveAppBar(
+        context,
+        title: const Text('Manual de Mi Billete'),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextField(
+                  controller: search,
+                  onChanged: (v) => setState(() => query = v),
+                  decoration: InputDecoration(
+                    labelText: 'Buscar una tarea o una pantalla',
+                    hintText: 'Ejemplo: cambiar moneda, cuotas, notificaciones',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Limpiar búsqueda',
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              search.clear();
+                              setState(() => query = '');
+                            },
                           ),
-                          if (hasGuideDestination(entry.key)) ...[
-                            const SizedBox(height: 12),
-                            FutureBuilder<bool>(
-                              future: GuideProgress(
-                                guideUserId(),
-                              ).completed(entry.key),
-                              builder: (_, snapshot) => Text(
-                                snapshot.data == true
-                                    ? 'Guía completada · puedes repetirla'
-                                    : 'Guía disponible',
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () async {
-                                await openGuideDestination(context, entry.key);
-                                if (mounted) setState(() {});
-                              },
-                              icon: const Icon(Icons.explore_outlined),
-                              label: const Text(
-                                'Abrir pantalla e iniciar guía',
-                              ),
-                            ),
-                          ],
-                          if (entry.key == 'zero')
-                            const Padding(
-                              padding: EdgeInsets.only(top: 12),
-                              child: Text(
-                                'Para su guía: abre una tarjeta → Planes tasa cero → ? → Guía interactiva.',
-                              ),
-                            ),
-                          if (entry.key == 'people')
-                            const Text(
-                              'Cada cuenta con una persona también tiene su propio recorrido en el botón ?.',
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-          ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${topics.length} temas · lee los pasos o abre un recorrido',
+                  ),
+                ),
+              ),
+              Expanded(
+                child: topics.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'No encontramos ese texto. Prueba con una palabra como saldo, pago o cuenta.',
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: topics.length,
+                        itemBuilder: (context, index) {
+                          final entry = topics[index];
+                          return Card(
+                            child: ExpansionTile(
+                              key: PageStorageKey(
+                                'manual-topic-v3-${entry.key}',
+                              ),
+                              initiallyExpanded:
+                                  query.isEmpty &&
+                                  entry.key == (widget.initialTopic ?? 'start'),
+                              title: Text(entry.value.title),
+                              subtitle: Text(entry.value.summary),
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    4,
+                                    16,
+                                    16,
+                                  ),
+                                  child: HelpArticleBody(topic: entry.key),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

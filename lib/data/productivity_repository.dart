@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import '../core/supabase_client.dart';
 export 'productivity_logic.dart';
+
+final menuPreferencesChanges = ValueNotifier<int>(0);
+void refreshMenuPreferences() => menuPreferencesChanges.value++;
 
 String productivityUser() =>
     supabase.auth.currentUser?.id ??
@@ -27,4 +31,5 @@ Future<void> savePersonalPreferences(Map<String, dynamic> values) async {
     'user_id': uid,
   }, onConflict: 'user_id');
   checkProductivityUser(uid);
+  if (values.containsKey('menu_hidden')) refreshMenuPreferences();
 }

@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -200,7 +201,7 @@ class _CreditCardExpensesBarChartState
                             subtitle: Text(
                               '${isoDay(item.date)} · ${item.cardLabel}'
                               '${item.wasConverted ? ' · Orig: ${formatMoneyCents(item.originalCents, item.originalCurrency)}' : ''}',
-                              style: TextStyle(color: appMuted, fontSize: 12),
+                              style: TextStyle(color: appMuted, fontSize: 14),
                             ),
                             trailing: Text(
                               '$sign${formatMoneyCents(item.effectiveCents.abs(), item.effectiveCurrency)}',
@@ -227,7 +228,8 @@ class _CreditCardExpensesBarChartState
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         child: Scaffold(
-          appBar: AppBar(
+          appBar: responsiveAppBar(
+            context,
             title: Text(widget.title),
             leading: IconButton(
               icon: const Icon(Icons.close_rounded),
@@ -563,7 +565,7 @@ class _CreditCardExpensesBarChartState
                 children: [
                   Text(
                     'Total gasto neto ($_currency)',
-                    style: TextStyle(color: appMuted, fontSize: 12),
+                    style: TextStyle(color: appMuted, fontSize: 14),
                   ),
                   Text(
                     _formatTwoDecimals(computed.totalSingleCents),
@@ -762,7 +764,7 @@ class _CreditCardExpensesBarChartState
     ];
     return Text(
       notes.join(' '),
-      style: TextStyle(color: appMuted, fontSize: 12, height: 1.4),
+      style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
     );
   }
 

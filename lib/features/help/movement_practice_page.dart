@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/money.dart';
@@ -54,7 +55,10 @@ class _MovementPracticePageState extends State<MovementPracticePage> {
             : 'Gasto',
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('Practicar con un movimiento')),
+      appBar: responsiveAppBar(
+        context,
+        title: const Text('Practicar con un movimiento'),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -68,8 +72,8 @@ class _MovementPracticePageState extends State<MovementPracticePage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Usa las cuentas de ejemplo para crear un movimiento. '
-                  'Después puedes editarlo y ver el cambio. '
+                  '1. Crea un ingreso, gasto o transferencia con las cuentas de ejemplo. '
+                  '2. Edítalo y comprueba el cambio. 3. Sal para descartar la simulación. '
                   'La simulación se descarta al salir de esta pantalla.',
                 ),
                 const SizedBox(height: 16),
@@ -99,7 +103,19 @@ class _MovementPracticePageState extends State<MovementPracticePage> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(edited ? 'Simulación actualizada' : 'Simulación creada'),
+                  Text(
+                    edited
+                        ? 'Simulación actualizada · ningún saldo real cambió'
+                        : 'Simulación creada · ningún saldo real cambió',
+                  ),
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      movement = null;
+                      edited = false;
+                    }),
+                    icon: const Icon(Icons.restart_alt),
+                    label: const Text('Practicar otro movimiento'),
+                  ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: () => openForm(editing: true),

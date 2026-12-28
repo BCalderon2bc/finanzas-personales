@@ -1,3 +1,4 @@
+import '../../data/exchange_rate.dart';
 import '../../utils/money.dart';
 import '../../utils/card_cash_advance.dart';
 
@@ -90,19 +91,25 @@ int? cardLimitUsed(Map<String, dynamic> card, int? nio, int? usd) {
   final n = nio;
   final u = usd;
   final base = card['currency'].toString();
+  if (!cardCurrencies.contains(base)) return null;
   final foreign = base == 'USD' ? n : u;
   if (foreign == 0) {
     return base == 'USD' ? u : n;
   }
-  final rate = double.tryParse('${card['limit_exchange_rate']}');
-  if (rate == null || !rate.isFinite || rate <= 0) {
+  final rate = ExchangeRate.tryParse('${card['limit_exchange_rate']}');
+  if (rate == null) return null;
+  try {
+    final converted = rate.convert(
+      foreign,
+      base == 'USD' ? 'NIO' : 'USD',
+      base,
+    );
+    final result = BigInt.from(base == 'USD' ? u : n) + BigInt.from(converted);
+    if (result.abs() > BigInt.from(maxExactMoneyUnits)) return null;
+    return result.toInt();
+  } on StateError {
     return null;
   }
-  final converted = base == 'USD' ? n / rate : u * rate;
-  if (!converted.isFinite) {
-    return null;
-  }
-  return (base == 'USD' ? u : n) + converted.round();
 }
 
 int? cardUsed(

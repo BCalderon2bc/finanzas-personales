@@ -17,6 +17,7 @@ class CreditCardMovementDialog extends StatefulWidget {
     required this.currency,
     required this.categories,
     this.movement,
+    this.initialDraft,
     this.cashAccounts = const [],
     this.additionalCards = const [],
   });
@@ -24,6 +25,7 @@ class CreditCardMovementDialog extends StatefulWidget {
   final List<Map<String, dynamic>> cashAccounts;
   final List<Map<String, dynamic>> categories;
   final Map<String, dynamic>? movement;
+  final Map<String, dynamic>? initialDraft;
   final List<Map<String, dynamic>> additionalCards;
   @override
   State<CreditCardMovementDialog> createState() =>
@@ -54,6 +56,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
       description = TextEditingController(),
       reference = TextEditingController();
   String type = 'purchase';
+  String feeCategory = 'other';
   late String currency;
   String? categoryId;
   String additionalId = '';
@@ -80,7 +83,8 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
   @override
   void initState() {
     super.initState();
-    final tx = widget.movement;
+    final tx = widget.movement ?? widget.initialDraft;
+    _receipt.file = widget.initialDraft?[receiptDraftKey] as PendingReceipt?;
     currency = tx?['currency']?.toString() ?? widget.currency;
     if (tx == null) {
       return;
@@ -88,6 +92,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
     type = isCardCashAdvance(tx)
         ? cardCashAdvance
         : cardMovementType(tx['transaction_type'], tx['charge_kind']);
+    feeCategory = tx['cost_category'] == 'membership' ? 'membership' : 'other';
     excludesFromLimit = tx['excludes_from_limit'] == true;
     categoryId = tx['category_id']?.toString();
     additionalId = tx['additional_card_id']?.toString() ?? '';
@@ -117,6 +122,9 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
     }
     Navigator.pop(context, <String, dynamic>{
       ..._receipt.fields,
+      'cost_category': type == 'fee' && feeCategory == 'membership'
+          ? 'membership'
+          : null,
       'excludes_from_limit': canExclude && excludesFromLimit,
       'transaction_type': switch (type) {
         'insurance' => 'fee',
@@ -267,6 +275,29 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                           }
                         },
                 ),
+                if (type == 'fee')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: DropdownButtonFormField<String>(
+                      initialValue: feeCategory,
+                      decoration: const InputDecoration(
+                        labelText: 'Clase de comisión',
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'other',
+                          child: Text('Otra comisión / sin clasificar'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'membership',
+                          child: Text('Membresía o anualidad'),
+                        ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => feeCategory = v);
+                      },
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: amount,

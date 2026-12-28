@@ -1,10 +1,9 @@
-import 'receivable_loan_edit_dialog.dart';
-import 'receivable_loan_export_dialog.dart';
-import 'dart:developer';
+import '../../widgets/responsive_app_bar.dart';
+import '../statistics/briefs/financial_brief.dart';
+import '../statistics/insights/insight_repository.dart';
 
 import '../../core/status_colors.dart';
-import '../../core/app_theme.dart'
-    show appMuted, appNegative, appPositive, primaryColor;
+import '../../core/app_theme.dart' show appMuted, appNegative, appPositive;
 import '../../widgets/collapsible_filters.dart';
 import '../person_accounts/receipt_history.dart';
 import '../person_accounts/receipt_draft_field.dart';
@@ -30,6 +29,7 @@ class ReceivableLoansPage extends StatefulWidget {
 }
 
 class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
+  final briefRepository = InsightRepository();
   List<_Row> loans = [], payments = [], accounts = [], creditCards = [];
   final search = TextEditingController();
   bool loading = true, saving = false;
@@ -45,6 +45,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
 
   @override
   void dispose() {
+    briefRepository.dispose();
     search.dispose();
     super.dispose();
   }
@@ -129,8 +130,6 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
   }
 
   Future<void> createLoan() async {
-    // debugger();
-
     if (loading || saving) {
       return;
     }
@@ -194,48 +193,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
     }
   }
 
-  Future<void> editLoan(_Row loan) async {
-    if (loading || saving || loan['is_voided'] == true) return;
-    final uid = supabase.auth.currentUser?.id;
-    if (uid == null) return;
-    setState(() => saving = true);
-    try {
-      final data = await showDialog<_Row>(
-        context: context,
-        builder: (_) => ReceivableLoanEditDialog(loan: loan),
-      );
-      if (data == null || !mounted) return;
-      checkSession(uid);
-      final receipt = data.remove(receiptDraftKey) as PendingReceipt?;
-      await supabase.rpc(
-        'edit_receivable_loan_details',
-        params: {'p_loan_id': loan['id'], ...data},
-      );
-      checkSession(uid);
-      if (receipt != null && mounted) {
-        await attachFinancialReceipt(
-          context,
-          receipt,
-          uid,
-          loan['card_transaction_id'] == null
-              ? 'receivable_loans'
-              : 'credit_card_transactions',
-          loan['card_transaction_id'] ?? loan['id'],
-        );
-      }
-      if (!mounted) return;
-      message('Deuda actualizada.');
-      await loadData();
-    } catch (e) {
-      message('No se pudo actualizar: $e');
-    } finally {
-      if (mounted) setState(() => saving = false);
-    }
-  }
-
   Future<void> collect(_Row loan) async {
-    // debugger();
-
     if (loading || saving || loan['is_voided'] == true) {
       return;
     }
@@ -767,29 +725,11 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                     icon: const Icon(Icons.delete_forever_outlined),
                     label: const Text('Eliminar definitivamente'),
                   ),
-                if (!voided)
-                  TextButton.icon(
-                    onPressed: saving ? null : () => editLoan(loan),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Editar'),
-                  ),
                 if (!voided && !hasPayments)
                   TextButton(
                     onPressed: saving ? null : () => voidRecord(loan: loan),
                     child: const Text('Anular registro'),
                   ),
-                OutlinedButton.icon(
-                  onPressed: loading || saving
-                      ? null
-                      : () => showDialog<void>(
-                          context: context,
-                          builder: (_) => ReceivableLoanExportDialog(
-                            loanId: '${loan['id']}',
-                          ),
-                        ),
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('Compartir / PDF'),
-                ),
                 TextButton.icon(
                   onPressed: saving ? null : () => history(loan),
                   icon: const Icon(Icons.history),
@@ -847,7 +787,8 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
       topic: 'receivables',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: responsiveAppBar(
+          context,
           title: GuideAnchor(
             id: 'title',
             child: const Text('Préstamos por cobrar'),
@@ -925,6 +866,21 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                             loans: loans,
                             payments: payments,
                           ),
+                        ),
+                        ExpansionTile(
+                          title: const Text('Resumen de cobros por persona'),
+                          children: [
+                            FinancialBrief(
+                              kind: 'collections',
+                              repository: briefRepository,
+                              revision: requestId,
+                              onRefresh: loadData,
+                              onBorrower: (name) => setState(() {
+                                search.text = name;
+                                filter = 'all';
+                              }),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 20),
                         CollapsibleFilters(

@@ -1,3 +1,5 @@
+import '../reliability/audit_page.dart';
+import '../../data/financial_rules.dart';
 import '../person_accounts/receipt_history.dart';
 import 'package:flutter/material.dart';
 import '../person_accounts/person_receipts_dialog.dart';
@@ -65,6 +67,30 @@ class TransactionDetailsDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
+              const ExpansionTile(
+                title: Text('Gasto o movimiento de dinero'),
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Text(financialRulesExplanation),
+                  ),
+                ],
+              ),
+              if (receipt != null)
+                TextButton.icon(
+                  icon: const Icon(Icons.history),
+                  label: const Text('Historial de cambios'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => FinancialAuditPage(
+                        table: source == 'fx_transfer'
+                            ? 'app_fx_transfers'
+                            : receipt.table,
+                        recordId: receipt.id,
+                      ),
+                    ),
+                  ),
+                ),
               Text(
                 formatRecordMoneyCents(amount, currency),
                 style: Theme.of(context).textTheme.headlineSmall,
@@ -127,7 +153,9 @@ class TransactionDetailsDialog extends StatelessWidget {
               _detail('Referencia', tx['reference']?.toString()),
               if (receipt != null)
                 MovementReceiptsButton(
-                  table: receipt.table,
+                  table: source == 'fx_transfer'
+                      ? 'app_fx_transfers'
+                      : receipt.table,
                   record: {...tx, 'id': receipt.id},
                 ),
             ],

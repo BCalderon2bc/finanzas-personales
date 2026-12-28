@@ -1,6 +1,9 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../../widgets/app_empty_state.dart';
+import '../statistics/line_evolution_charts.dart';
+import '../../widgets/app_motion.dart';
 import '../../data/finance_read_repository.dart';
 import '../transactions/transactions_page.dart';
-import '../../core/app_theme.dart' show primaryColor;
 import '../../widgets/mobile_navigation.dart';
 import '../../widgets/page_intro.dart';
 import '../../widgets/adaptive_layout.dart';
@@ -13,7 +16,8 @@ import 'account_wallet.dart';
 import 'account_details.dart';
 
 class AccountsPage extends StatefulWidget {
-  const AccountsPage({super.key});
+  const AccountsPage({super.key, this.initialAccountId});
+  final String? initialAccountId;
   @override
   State<AccountsPage> createState() => _AccountsPageState();
 }
@@ -39,6 +43,7 @@ class _AccountsPageState extends State<AccountsPage> {
   @override
   void initState() {
     super.initState();
+    selectedAccountId = widget.initialAccountId;
     loadAccounts();
   }
 
@@ -116,7 +121,7 @@ class _AccountsPageState extends State<AccountsPage> {
     }
     setState(() => saving = true);
     try {
-      final data = await showDialog<Map<String, dynamic>>(
+      final data = await showAppMotionDialog<Map<String, dynamic>>(
         context: context,
         builder: (_) => AccountFormDialog(account: account),
       );
@@ -154,6 +159,7 @@ class _AccountsPageState extends State<AccountsPage> {
         account == null
             ? 'Cuenta creada correctamente.'
             : 'Cuenta actualizada correctamente.',
+        success: true,
       );
       await loadAccounts();
     } on PostgrestException catch (e) {
@@ -167,11 +173,16 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Future<void> toggleAccount(Map<String, dynamic> account) async {
     if (saving || loading) return;
+    final user = supabase.auth.currentUser;
+    if (user == null) {
+      showMessage('Debes iniciar sesión nuevamente.');
+      return;
+    }
     final active = account['is_active'] != true;
     setState(() => saving = true);
     try {
       if (!active) {
-        final confirmed = await showDialog<bool>(
+        final confirmed = await showAppMotionDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Desactivar cuenta'),
@@ -193,8 +204,8 @@ class _AccountsPageState extends State<AccountsPage> {
         );
         if (confirmed != true || !mounted) return;
       }
-      final user = supabase.auth.currentUser;
-      if (user == null) throw StateError('Debes iniciar sesión nuevamente.');
+      if (supabase.auth.currentUser?.id != user.id)
+        throw StateError('La sesión cambió. Abre nuevamente la pantalla.');
       await supabase
           .from('accounts')
           .update({'is_active': active})
@@ -203,7 +214,10 @@ class _AccountsPageState extends State<AccountsPage> {
           .select('id')
           .single();
       if (!mounted) return;
-      showMessage(active ? 'Cuenta activada.' : 'Cuenta desactivada.');
+      showMessage(
+        active ? 'Cuenta activada.' : 'Cuenta desactivada.',
+        success: true,
+      );
       await loadAccounts();
     } on PostgrestException catch (e) {
       if (mounted) showMessage('No se pudo actualizar: ${e.message}');
@@ -214,8 +228,13 @@ class _AccountsPageState extends State<AccountsPage> {
     }
   }
 
-  void showMessage(String text) =>
+  void showMessage(String text, {bool success = false}) {
+    if (success) {
+      showAppSuccess(context, text);
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) => GuideScope(
@@ -225,7 +244,8 @@ class _AccountsPageState extends State<AccountsPage> {
       if (accounts.isEmpty) ...['wallet', 'details'],
     },
     child: Scaffold(
-      appBar: AppBar(
+      appBar: responsiveAppBar(
+        context,
         title: GuideAnchor(id: 'title', child: const Text('Mis cuentas')),
         actions: [
           const AppHelpButton(topic: 'accounts'),
@@ -323,32 +343,13 @@ class _AccountsPageState extends State<AccountsPage> {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.account_balance_wallet_outlined,
-                size: 64,
-                color: primaryColor,
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Todavía no tienes cuentas',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Registra tu banco, cuenta de ahorro o efectivo '
-                'para empezar a controlar tu dinero.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: saving ? null : () => addAccount(),
-                icon: const Icon(Icons.add),
-                label: const Text('Crear primera cuenta'),
-              ),
-            ],
+          child: AppEmptyState(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Tu dinero empieza aquí',
+            description:
+                'Agrega tu banco, cuenta de ahorro o efectivo para ver su saldo y organizar los movimientos.',
+            actionLabel: 'Crear primera cuenta',
+            onAction: saving ? null : () => addAccount(),
           ),
         ),
       );
@@ -393,26 +394,44 @@ class _AccountsPageState extends State<AccountsPage> {
               if (selected != null)
                 GuideAnchor(
                   id: 'details',
-                  child: AccountDetails(
-                    account: selected,
-                    balanceCents:
-                        currentBalances[selected['id'].toString()] ?? 0,
-                    onMovements: saving
-                        ? null
-                        : () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => TransactionsPage(
-                                  initialAccountId: selected['id'].toString(),
+                  child: AppSelectionTransition(
+                    selection: '${selected['id']}',
+                    child: AccountDetails(
+                      account: selected,
+                      revision: requestId,
+                      onRefresh: loadAccounts,
+                      balanceCents:
+                          currentBalances[selected['id'].toString()] ?? 0,
+                      onMovements: saving
+                          ? null
+                          : () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => TransactionsPage(
+                                    initialAccountId: selected['id'].toString(),
+                                  ),
                                 ),
-                              ),
-                            );
-                            if (mounted) await loadAccounts();
-                          },
-                    onEdit: saving ? null : () => addAccount(selected),
-                    onToggle: saving ? null : () => toggleAccount(selected),
+                              );
+                              if (mounted) await loadAccounts();
+                            },
+                      onEdit: saving ? null : () => addAccount(selected),
+                      onToggle: saving ? null : () => toggleAccount(selected),
+                    ),
                   ),
                 ),
+              if (selected != null) ...[
+                const SizedBox(height: 16),
+                LineEvolutionChart(
+                  source: 'accounts',
+                  fixedEntity: '${selected['id']}',
+                  accountTransfers: true,
+                  initialCurrency: '${selected['currency']}',
+                  options: [
+                    {'id': selected['id'], 'label': selected['name']},
+                  ],
+                  revision: requestId,
+                ),
+              ],
             ],
           ),
         ),

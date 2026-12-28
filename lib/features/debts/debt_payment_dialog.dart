@@ -13,6 +13,7 @@ class DebtPaymentDialog extends StatefulWidget {
     this.installments = const [],
     this.initialInstallmentId,
     this.expectedTotalCents,
+    this.pickExpense,
   });
   final String currency;
   final int remainingCents;
@@ -20,6 +21,7 @@ class DebtPaymentDialog extends StatefulWidget {
   final List<Map<String, dynamic>> installments;
   final String? initialInstallmentId;
   final int? expectedTotalCents;
+  final Future<Map<String, dynamic>?> Function()? pickExpense;
 
   @override
   State<DebtPaymentDialog> createState() => _DebtPaymentDialogState();
@@ -58,8 +60,20 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
   }
 
   int cents(TextEditingController controller) =>
-      (double.parse(controller.text.trim().replaceAll(',', '.')) * moneyScale)
-          .round();
+      moneyCents(controller.text.trim());
+  int? get draftTotal {
+    try {
+      var sum = BigInt.zero;
+      for (final controller in [principal, interest, insurance, fee]) {
+        final value = cents(controller);
+        if (value < 0) return null;
+        sum += BigInt.from(value);
+      }
+      return sum > BigInt.from(maxExactMoneyUnits) ? null : sum.toInt();
+    } on FormatException {
+      return null;
+    }
+  }
 
   Widget amountField(
     String label,
@@ -74,13 +88,17 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
       onChanged: (_) => setState(() {}),
       validator: (value) {
         final text = (value ?? '').trim();
-        final amount = double.tryParse(text.replaceAll(',', '.'));
-        if (amount == null || !amount.isFinite || amount < 0)
-          return 'Introduce un monto válido';
         if (!RegExp(r'^\d+([.,]\d{1,6})?$').hasMatch(text))
           return 'Usa máximo seis decimales, sin separadores de miles';
-        if (capital && (amount * moneyScale).round() > widget.remainingCents)
-          return 'Supera el capital pendiente';
+        try {
+          final amount = moneyCents(text);
+          if (amount < 0 || amount > moneyCents('1000000000'))
+            return 'Introduce un monto entre 0 y 1,000,000,000';
+          if (capital && amount > widget.remainingCents)
+            return 'Supera el capital pendiente';
+        } on FormatException {
+          return 'Introduce un monto válido';
+        }
         return null;
       },
     ),
@@ -89,6 +107,10 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
   void save() {
     if (_receipt.picking) return;
     if (!formKey.currentState!.validate()) return;
+    if (draftTotal == null) {
+      setState(() => error = 'Revisa los importes del abono.');
+      return;
+    }
     final capital = cents(principal),
         interests = cents(interest),
         fees = cents(fee),
@@ -107,10 +129,10 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
     }
     Navigator.pop(context, <String, dynamic>{
       ..._receipt.fields,
-      'principal_amount': capital / moneyScale,
-      'interest_amount': interests / moneyScale,
-      'insurance_amount': insured / moneyScale,
-      'fee_amount': fees / moneyScale,
+      'principal_amount': moneyDecimal(capital),
+      'interest_amount': moneyDecimal(interests),
+      'insurance_amount': moneyDecimal(insured),
+      'fee_amount': moneyDecimal(fees),
       'payment_date': DateTime(
         date.year,
         date.month,
@@ -138,6 +160,36 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.pickExpense != null) ...[
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final selected = await widget.pickExpense!();
+                      if (mounted && selected != null)
+                        setState(() {
+                          expense = selected;
+                          error = null;
+                        });
+                    },
+                    icon: const Icon(Icons.search),
+                    label: const Text('Usar gasto existente'),
+                  ),
+                  if (expense != null)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        '${expense!['description'] ?? 'Gasto elegido'}',
+                      ),
+                      subtitle: Text(
+                        '${shortStatementDate(expense!['transaction_date'])} · ${formatMoneyCents(moneyCents(expense!['amount']), widget.currency)}',
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Registrar nuevo débito',
+                        onPressed: () => setState(() => expense = null),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                ],
                 if (widget.expenses.isNotEmpty)
                   DropdownButtonFormField<String>(
                     initialValue: '',
@@ -215,7 +267,7 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    'Total del abono: ${formatMoneyCents([principal, interest, insurance, fee].fold<int>(0, (total, c) => total + ((double.tryParse(c.text.replaceAll(',', '.')) ?? 0) * moneyScale).round()), widget.currency)}',
+                    'Total del abono: ${formatMoneyCents(draftTotal, widget.currency)}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),

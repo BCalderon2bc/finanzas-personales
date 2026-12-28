@@ -76,11 +76,11 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
   }
 
   int get previewBalance {
-    final amount = double.tryParse(
-      balanceController.text.trim().replaceAll(',', '.'),
-    );
-    final cents = amount == null ? null : amount * moneyScale;
-    return cents != null && cents.isFinite ? cents.round() : 0;
+    try {
+      return moneyCents(balanceController.text.trim());
+    } on FormatException {
+      return 0;
+    }
   }
 
   @override
@@ -159,8 +159,8 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
     final data = <String, dynamic>{
       'name': nameController.text.trim(),
       'institution_id': institutionId,
-      'opening_balance': double.parse(
-        balanceController.text.trim().replaceAll(',', '.'),
+      'opening_balance': moneyDecimal(
+        moneyCents(balanceController.text.trim()),
       ),
       'account_holder': holderController.text.trim().isEmpty
           ? null
@@ -379,12 +379,13 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                     ),
                     validator: (value) {
                       final text = (value ?? '').trim();
-                      final amount = double.tryParse(text.replaceAll(',', '.'));
-                      if (amount == null || !amount.isFinite || amount < 0) {
-                        return 'Introduce un saldo válido';
-                      }
-                      if (!RegExp(r'^\d+([.,]\d{1,6})?$').hasMatch(text)) {
+                      if (!RegExp(r'^\d+([.,]\d{1,6})?$').hasMatch(text))
                         return 'Usa máximo seis decimales, sin separadores de miles';
+                      try {
+                        if (moneyCents(text) < 0)
+                          return 'Introduce un saldo válido';
+                      } on FormatException {
+                        return 'El saldo excede el rango de precisión admitido';
                       }
                       return null;
                     },

@@ -62,7 +62,7 @@ class DebtCard extends StatelessWidget {
           money(amount),
           style: TextStyle(
             color: appText,
-            fontSize: 17,
+            fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -121,8 +121,8 @@ class DebtCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha(6),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
+            blurRadius: 9,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -193,7 +193,7 @@ class DebtCard extends StatelessWidget {
                     if (date != null)
                       badge(
                         '${date.day.toString().padLeft(2, '0')}/'
-                            '${date.month.toString().padLeft(2, '0')}/${date.year}',
+                        '${date.month.toString().padLeft(2, '0')}/${date.year}',
                         Icons.event_outlined,
                         muted,
                       ),
@@ -260,7 +260,7 @@ class DebtCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                         child: LinearProgressIndicator(
                           value: progress,
-                          minHeight: 8,
+                          minHeight: 10,
                           color: color,
                           backgroundColor: border,
                         ),

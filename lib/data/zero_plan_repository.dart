@@ -68,3 +68,29 @@ class ZeroCommands {
     return result;
   }
 }
+
+Future<({ZeroPlanData data, List<Map<String, dynamic>> cards})> loadZeroAgenda(
+  String uid,
+) async {
+  zeroSession(uid);
+  final raw = Map<String, dynamic>.from(
+    await supabase.rpc(
+          'app_zero_agenda_v1',
+          params: {'p_today': zeroDate(DateTime.now())},
+        )
+        as Map,
+  );
+  zeroSession(uid);
+  List<Map<String, dynamic>> rows(String key) => [
+    for (final r in raw[key] as List) Map<String, dynamic>.from(r as Map),
+  ];
+  return (
+    data: ZeroPlanData(
+      plans: rows('plans'),
+      installments: rows('installments'),
+      allocations: rows('allocations'),
+      transactions: rows('transactions'),
+    ),
+    cards: rows('cards'),
+  );
+}

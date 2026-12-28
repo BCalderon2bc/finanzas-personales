@@ -1,3 +1,4 @@
+import '../tools/tools_logic.dart' show categoryParts;
 import '../../data/card_spending.dart';
 import '../../data/expense_report_categories.dart';
 import '../../data/payment_agenda_labels.dart' show agendaCardLabel;
@@ -190,7 +191,14 @@ DashboardOverview buildDashboardOverview(
     final label = nativeLabels[type] ?? type;
 
     if (type == 'expense') {
-      expense(amount, date, currency, tx['category_id']);
+      for (final part in categoryParts(tx)) {
+        expense(
+          moneyCents(part['amount']),
+          date,
+          currency,
+          part['category_id'],
+        );
+      }
     }
 
     final detail = type == 'transfer'

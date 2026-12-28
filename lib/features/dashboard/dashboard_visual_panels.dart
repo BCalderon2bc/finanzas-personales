@@ -70,8 +70,8 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
           '${widget.paymentsOnly
               ? 'Pagos'
               : income
-              ? 'Ingresos'
-              : 'Gastos'} · ${period.label}',
+              ? 'Entradas'
+              : 'Salidas'} · ${period.label}',
         ),
         content: SizedBox(
           width: 680,
@@ -103,7 +103,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               description.isEmpty
-                                  ? (income ? 'Ingreso' : 'Gasto')
+                                  ? (income ? 'Entrada' : 'Salida')
                                   : description,
                             ),
                             subtitle: Text(
@@ -239,7 +239,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
             Text(
               widget.paymentsOnly
                   ? 'Pagos a deudas y cuotas por semana'
-                  : 'Ingresos y gastos por semana',
+                  : 'Entradas y salidas por semana',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
@@ -338,10 +338,10 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
               runSpacing: 12,
               children: [
                 if (!widget.paymentsOnly)
-                  _metric(context, 'Ingresos', income, currency, teal),
+                  _metric(context, 'Entradas', income, currency, teal),
                 _metric(
                   context,
-                  widget.paymentsOnly ? 'Total pagado' : 'Gastos',
+                  widget.paymentsOnly ? 'Total pagado' : 'Salidas',
                   expense,
                   currency,
                   orange,
@@ -349,7 +349,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                 if (!widget.paymentsOnly)
                   _metric(
                     context,
-                    'Resultado',
+                    'Variación de dinero',
                     income - expense,
                     currency,
                     colors.onSurface,
@@ -386,14 +386,14 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                                             (
                                               buckets[i].income,
                                               teal,
-                                              'Ingresos',
+                                              'Entradas',
                                             ),
                                           (
                                             buckets[i].expense,
                                             orange,
                                             widget.paymentsOnly
                                                 ? 'Pagos'
-                                                : 'Gastos',
+                                                : 'Salidas',
                                           ),
                                         ])
                                           Expanded(
@@ -401,7 +401,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                                               onTap: () => showBar(
                                                 buckets[i],
                                                 currency,
-                                                item.$3 == 'Ingresos',
+                                                item.$3 == 'Entradas',
                                               ),
                                               child: Tooltip(
                                                 message:
@@ -493,15 +493,15 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
               spacing: 20,
               runSpacing: 8,
               children: [
-                if (!widget.paymentsOnly) _legend('Ingresos', teal),
-                _legend(widget.paymentsOnly ? 'Pagos' : 'Gastos', orange),
+                if (!widget.paymentsOnly) _legend('Entradas', teal),
+                _legend(widget.paymentsOnly ? 'Pagos' : 'Salidas', orange),
               ],
             ),
             const SizedBox(height: 8),
             Text(
               widget.paymentsOnly
                   ? 'Pagos registrados desde cuentas y efectivo. Incluye capital, intereses y cargos; las cuotas vinculadas no se vuelven a sumar. Toca una barra para ver los pagos.'
-                  : 'Toca una barra para ver sus movimientos. Las entradas incluyen capital e intereses cobrados de préstamos. Los gastos incluyen pagos completos de préstamos desde tus cuentas: capital, intereses y cargos. No se duplican los pagos vinculados a un gasto.',
+                  : 'Toca una barra para ver sus movimientos. Las entradas incluyen depósitos, efectivo recibido de tarjetas y cobros de capital e intereses. Las salidas incluyen gastos, retiros y pagos completos de tarjetas y préstamos. Excluye transferencias entre tus cuentas. No equivale al resultado financiero ni duplica pagos vinculados.',
             ),
             if (income == 0 && expense == 0)
               Padding(

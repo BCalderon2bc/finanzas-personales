@@ -23,9 +23,13 @@ class DashboardFinancialHealth extends StatelessWidget {
     required this.data,
     required this.currency,
     this.trailingChart,
+    this.showSummary = true,
+    this.showCharts = true,
     this.onEvent,
   });
 
+  final bool showSummary;
+  final bool showCharts;
   final Widget? trailingChart;
   final DashboardOverview data;
   final String currency;
@@ -122,7 +126,7 @@ class DashboardFinancialHealth extends StatelessWidget {
                     'Neto: ${money(netCents)} ($shareLabel) · ${filtered.length} ${filtered.length == 1 ? 'movimiento' : 'movimientos'}',
                     style: TextStyle(
                       color: _muted,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -300,111 +304,116 @@ class DashboardFinancialHealth extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: _blue.withAlpha(16),
-                borderRadius: BorderRadius.circular(13),
+        if (showSummary) ...[
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: _blue.withAlpha(16),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(Icons.monitor_heart_outlined, color: _blue),
               ),
-              child: Icon(Icons.monitor_heart_outlined, color: _blue),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Así van tus finanzas',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Así van tus finanzas',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${data.period.label} · $currency',
-                    style: TextStyle(color: _muted, fontSize: 14),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '${data.period.label} · $currency',
+                      style: TextStyle(color: _muted, fontSize: 14),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _statusCard(
-          c: c,
-          debt: debt,
-          savings: savings,
-          savingsBalance: savingsBalance,
-        ),
-        const SizedBox(height: 16),
-        LayoutBuilder(
-          builder: (context, box) {
-            final scaledWidth =
-                box.maxWidth /
-                (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
-                  1.0,
-                  1.8,
-                );
-            final columns = trailingChart != null && scaledWidth >= 780 ? 2 : 1;
-            final width = (box.maxWidth - 16 * (columns - 1)) / columns;
-
-            final panels = [
-              _ChartPanel(
-                title: '¿Dónde se va tu dinero?',
-                subtitle: 'Distribución del gasto neto positivo',
-                icon: Icons.donut_large_outlined,
-                center: '${positiveCategories.length}',
-                centerLabel: 'categorías',
-                centerColor: _blue,
-                slices: categorySlices,
-                emptyText: 'Sin categorías con gasto neto positivo.',
-                legend: categorySlices.map((slice) {
-                  final percentage = positiveCategoryTotal == 0
-                      ? 0.0
-                      : slice.value / positiveCategoryTotal * 100;
-                  return _Legend(
-                    slice.label,
-                    '${money(slice.value)} · ${percentage.toStringAsFixed(0)}%',
-                    slice.color,
-                    onTap: () => _openCategoryMovementsDialog(
-                      context,
-                      title: slice.label,
-                      netCents: slice.value,
-                      totalCents: positiveCategoryTotal,
-                      accentColor: slice.color,
-                      categoryIds: slice.categoryIds,
-                    ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _statusCard(
+            c: c,
+            debt: debt,
+            savings: savings,
+            savingsBalance: savingsBalance,
+          ),
+        ],
+        if (showSummary && showCharts) const SizedBox(height: 16),
+        if (showCharts)
+          LayoutBuilder(
+            builder: (context, box) {
+              final scaledWidth =
+                  box.maxWidth /
+                  (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
+                    1.0,
+                    1.8,
                   );
-                }).toList(),
-                footer: hasNegativeCategories
-                    ? 'Las categorías con devoluciones netas negativas no '
-                          'participan en este gráfico. Sí se incluyen en el gasto neto del período.'
-                    : 'Incluye categorías con gasto neto positivo. '
-                          'Los porcentajes corresponden a su suma.',
-              ),
-              if (trailingChart != null) trailingChart!,
-            ];
+              final columns = trailingChart != null && scaledWidth >= 780
+                  ? 2
+                  : 1;
+              final width = (box.maxWidth - 16 * (columns - 1)) / columns;
 
-            return Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: [
-                for (final (index, panel) in panels.indexed)
-                  SizedBox(
-                    width:
-                        columns == 2 &&
-                            panels.length.isOdd &&
-                            index == panels.length - 1
-                        ? box.maxWidth
-                        : width,
-                    child: panel,
-                  ),
-              ],
-            );
-          },
-        ),
+              final panels = [
+                _ChartPanel(
+                  title: '¿Dónde se va tu dinero?',
+                  subtitle: 'Distribución del gasto neto positivo',
+                  icon: Icons.donut_large_outlined,
+                  center: '${positiveCategories.length}',
+                  centerLabel: 'categorías',
+                  centerColor: _blue,
+                  slices: categorySlices,
+                  emptyText: 'Sin categorías con gasto neto positivo.',
+                  legend: categorySlices.map((slice) {
+                    final percentage = positiveCategoryTotal == 0
+                        ? 0.0
+                        : slice.value / positiveCategoryTotal * 100;
+                    return _Legend(
+                      slice.label,
+                      '${money(slice.value)} · ${percentage.toStringAsFixed(0)}%',
+                      slice.color,
+                      onTap: () => _openCategoryMovementsDialog(
+                        context,
+                        title: slice.label,
+                        netCents: slice.value,
+                        totalCents: positiveCategoryTotal,
+                        accentColor: slice.color,
+                        categoryIds: slice.categoryIds,
+                      ),
+                    );
+                  }).toList(),
+                  footer: hasNegativeCategories
+                      ? 'Las categorías con devoluciones netas negativas no '
+                            'participan en este gráfico. Sí se incluyen en el gasto neto del período.'
+                      : 'Incluye categorías con gasto neto positivo. '
+                            'Los porcentajes corresponden a su suma.',
+                ),
+                if (trailingChart != null) trailingChart!,
+              ];
+
+              return Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  for (final (index, panel) in panels.indexed)
+                    SizedBox(
+                      width:
+                          columns == 2 &&
+                              panels.length.isOdd &&
+                              index == panels.length - 1
+                          ? box.maxWidth
+                          : width,
+                      child: panel,
+                    ),
+                ],
+              );
+            },
+          ),
       ],
     );
   }
@@ -1121,7 +1130,7 @@ class CreditCardSpendingChart extends StatelessWidget {
                     'Neto: ${dashboardMoney(netCents, currency)} ($shareLabel) · ${filtered.length} ${filtered.length == 1 ? 'movimiento' : 'movimientos'}',
                     style: TextStyle(
                       color: _muted,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

@@ -1,4 +1,3 @@
-
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import 'zero_plans_agenda.dart';
 import '../../data/payment_agenda_labels.dart';
@@ -25,8 +24,7 @@ class UpcomingPaymentsPanel extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>>? onInstallments;
 
   @override
-  State<UpcomingPaymentsPanel> createState() =>
-      _UpcomingPaymentsPanelState();
+  State<UpcomingPaymentsPanel> createState() => _UpcomingPaymentsPanelState();
 }
 
 class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
@@ -80,7 +78,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
       }
 
       final values = await Future.wait<Object>([
-        loadCardStatements(userId),
+        loadCurrentCardStatements(userId),
         statementRows(
           'credit_cards',
           'id,name,currency,closing_day,payment_day,is_active,card_reference,financial_institutions(name)',
@@ -91,12 +89,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
           'id,description,creditor_name,currency,original_amount,status,due_date',
           userId,
         ),
-        statementRows(
-          'debt_payments',
-          'id,debt_id,currency,principal_amount,is_voided',
-          userId,
-        ),
-        loadDebtInstallments(userId),
+        loadDebtWorkspace(userId),
       ]);
 
       if (!mounted || request != requestId) return;
@@ -106,14 +99,26 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
       }
 
       final statements = values[0] as CardStatementData;
+      final schedules = values[3] as DebtInstallmentData;
+      final debtRows = values[2] as List<Map<String, dynamic>>;
 
       final agenda = buildPaymentAgenda(
         today: DateTime.now(),
         statements: statements,
         cards: values[1] as List<Map<String, dynamic>>,
         debts: values[2] as List<Map<String, dynamic>>,
-        debtPayments: values[3] as List<Map<String, dynamic>>,
-        installments: values[4] as DebtInstallmentData,
+        debtPayments: [
+          for (final debt in debtRows)
+            {
+              'debt_id': debt['id'],
+              'currency': debt['currency'],
+              'principal_amount': moneyDecimal(
+                schedules.principalPaid['${debt['id']}'] ?? 0,
+              ),
+              'is_voided': false,
+            },
+        ],
+        installments: schedules,
       );
 
       if (!mounted || request != requestId) return;
@@ -137,23 +142,14 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
   DateTime _dateOnly(DateTime date) {
     final local = date.isUtc ? date.toLocal() : date;
 
-    return DateTime(
-      local.year,
-      local.month,
-      local.day,
-    );
+    return DateTime(local.year, local.month, local.day);
   }
 
   int _calendarDaysDiff(DateTime target, DateTime today) {
-    return _dateOnly(target)
-        .difference(_dateOnly(today))
-        .inDays;
+    return _dateOnly(target).difference(_dateOnly(today)).inDays;
   }
 
-  String _relativeDayLabel(
-      int days, {
-        required bool isCut,
-      }) {
+  String _relativeDayLabel(int days, {required bool isCut}) {
     if (days < 0) {
       final absDays = -days;
 
@@ -182,14 +178,10 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
     if (cardId.isEmpty || currency.isEmpty) return null;
 
-    final dueIso = _dateOnly(item.date)
-        .toIso8601String()
-        .split('T')
-        .first;
+    final dueIso = _dateOnly(item.date).toIso8601String().split('T').first;
 
     final matching = statements.where((s) {
-      if (s['is_voided'] == true ||
-          s['is_archived'] == true) {
+      if (s['is_voided'] == true || s['is_archived'] == true) {
         return false;
       }
 
@@ -197,10 +189,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
         return false;
       }
 
-      return '${s['currency'] ?? ''}'
-          .trim()
-          .toUpperCase() ==
-          currency;
+      return '${s['currency'] ?? ''}'.trim().toUpperCase() == currency;
     }).toList();
 
     if (matching.isEmpty) return null;
@@ -208,8 +197,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
     Map<String, dynamic>? chosen;
 
     for (final statement in matching) {
-      final statementDue =
-          '${statement['due_date'] ?? ''}'.split('T').first;
+      final statementDue = '${statement['due_date'] ?? ''}'.split('T').first;
 
       if (statementDue == dueIso) {
         chosen = statement;
@@ -219,8 +207,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
     chosen ??= matching.first;
 
-    final rawBonus =
-    chosen['bonus_payment_date']?.toString().trim();
+    final rawBonus = chosen['bonus_payment_date']?.toString().trim();
 
     if (rawBonus == null || rawBonus.isEmpty) {
       return null;
@@ -238,20 +225,17 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
     final loan =
         item.kind == AgendaKind.loanMaturity ||
-            item.kind == AgendaKind.loanInstallment;
+        item.kind == AgendaKind.loanInstallment;
 
     final coveredMinimum =
-        item.kind == AgendaKind.cardPayment &&
-            item.minimumRemaining == 0;
+        item.kind == AgendaKind.cardPayment && item.minimumRemaining == 0;
 
     final Color color;
 
     if (isCut) {
       color = primaryColor;
     } else if (days < 0 &&
-        (loan ||
-            (!coveredMinimum &&
-                item.minimumRemaining != null))) {
+        (loan || (!coveredMinimum && item.minimumRemaining != null))) {
       color = const Color(0xFFB13D32);
     } else if (days <= 0) {
       color = const Color(0xFF946200);
@@ -259,10 +243,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
       color = primaryColor;
     }
 
-    final when = _relativeDayLabel(
-      days,
-      isCut: isCut,
-    );
+    final when = _relativeDayLabel(days, isCut: isCut);
 
     final label = isCut
         ? 'Corte de tarjeta'
@@ -279,9 +260,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
         : _calendarDaysDiff(bonusDate, today);
 
     return Padding(
-      padding: EdgeInsets.only(
-        top: compact ? 8 : 10,
-      ),
+      padding: EdgeInsets.only(top: compact ? 8 : 10),
       child: Material(
         color: color.withAlpha(9),
         borderRadius: BorderRadius.circular(14),
@@ -289,9 +268,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
           borderRadius: BorderRadius.circular(14),
           onTap: () {
             if (item.kind == AgendaKind.loanInstallment) {
-              (widget.onInstallments ?? widget.onDebt)(
-                item.entity,
-              );
+              (widget.onInstallments ?? widget.onDebt)(item.entity);
             } else if (loan) {
               widget.onDebt(item.entity);
             } else {
@@ -317,23 +294,21 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Row(
-                        crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: Text(
                               loan
                                   ? (item.title.trim().isEmpty
-                                  ? 'Préstamo sin descripción'
-                                  : item.title)
+                                        ? 'Préstamo sin descripción'
+                                        : item.title)
                                   : agendaCardLabel(
-                                item.entity,
-                                includeName: false,
-                              ),
+                                      item.entity,
+                                      includeName: false,
+                                    ),
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -345,13 +320,11 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
                           Text(
                             when,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                              color: color,
-                              fontWeight: FontWeight.w700,
-                            ),
+                                  color: color,
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
                         ],
                       ),
@@ -361,9 +334,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
                         Text(
                           agendaDebtCreditor(item.entity),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ],
 
@@ -371,36 +342,35 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
                       Text(
                         '$label'
-                            '${item.currency == null ? '' : ' · ${item.currency}'}'
-                            ' · ${isCut ? 'Corte' : 'Fecha límite'}'
-                            ' · ${shortStatementDate(item.date.toIso8601String())}',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall,
+                        '${item.currency == null ? '' : ' · ${item.currency}'}'
+                        ' · ${isCut ? 'Corte' : 'Fecha límite'}'
+                        ' · ${shortStatementDate(item.date.toIso8601String())}',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
 
-                      if (bonusDate != null &&
-                          bonusDays != null) ...[
+                      if (bonusDate != null && bonusDays != null) ...[
                         const SizedBox(height: 2),
 
                         Text(
                           bonusDays < 0
                               ? 'Bonificación venció · '
-                              '${shortStatementDate(bonusDate.toIso8601String())}'
+                                    '${shortStatementDate(bonusDate.toIso8601String())}'
                               : 'Para bonificar · '
-                              '${shortStatementDate(bonusDate.toIso8601String())}'
-                              ' (${bonusDays == 0 ? 'Hoy' : bonusDays == 1 ? 'Mañana' : 'En $bonusDays días'})',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
+                                    '${shortStatementDate(bonusDate.toIso8601String())}'
+                                    ' (${bonusDays == 0
+                                        ? 'Hoy'
+                                        : bonusDays == 1
+                                        ? 'Mañana'
+                                        : 'En $bonusDays días'})',
+                          style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                            color: bonusDays < 0
-                                ? appMuted
-                                : const Color(0xFF946200),
-                            fontWeight: bonusDays < 0
-                                ? FontWeight.w400
-                                : FontWeight.w600,
-                          ),
+                                color: bonusDays < 0
+                                    ? appMuted
+                                    : const Color(0xFF946200),
+                                fontWeight: bonusDays < 0
+                                    ? FontWeight.w400
+                                    : FontWeight.w600,
+                              ),
                         ),
                       ],
 
@@ -413,10 +383,8 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                               : loan
                               ? 'Capital pendiente'
                               : 'Saldo pendiente del corte'} · '
-                              '${formatMoneyCents(item.amount!, item.currency!)}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall,
+                          '${formatMoneyCents(item.amount!, item.currency!)}',
+                          style: Theme.of(context).textTheme.titleSmall,
                         ),
 
                         if (item.kind == AgendaKind.cardPayment)
@@ -426,7 +394,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                                 : item.minimumRemaining == 0
                                 ? 'Mínimo cubierto'
                                 : 'Mínimo pendiente · '
-                                '${formatMoneyCents(item.minimumRemaining!, item.currency!)}',
+                                      '${formatMoneyCents(item.minimumRemaining!, item.currency!)}',
                           ),
                       ] else if (!isCut)
                         Text(
@@ -457,24 +425,15 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
   }
 
   List<Widget> agendaGroups(DateTime today) {
-    const titles = [
-      'Vencidos',
-      'Hoy',
-      'Próximos',
-      'Cortes de tarjeta',
-    ];
+    const titles = ['Vencidos', 'Hoy', 'Próximos', 'Cortes de tarjeta'];
 
-    final visible = items
-        .take(expanded ? items.length : 5)
-        .toList();
+    final visible = items.take(expanded ? items.length : 5).toList();
 
     final result = <Widget>[];
 
     for (var group = 0; group < titles.length; group++) {
       final groupItems = visible
-          .where(
-            (item) => agendaUrgency(item, today) == group,
-      )
+          .where((item) => agendaUrgency(item, today) == group)
           .toList();
 
       if (groupItems.isEmpty) continue;
@@ -494,10 +453,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
           minColumnWidth: 380,
           maxColumns: 2,
           spacing: 12,
-          children: [
-            for (final item in groupItems)
-              agendaRow(item, today),
-          ],
+          children: [for (final item in groupItems) agendaRow(item, today)],
         ),
       );
     }
@@ -518,20 +474,14 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.event_available_outlined,
-                  color: primaryColor,
-                ),
+                Icon(Icons.event_available_outlined, color: primaryColor),
 
                 const SizedBox(width: 9),
 
                 const Expanded(
                   child: Text(
                     'Próximos pagos',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
 
@@ -545,10 +495,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
             Text(
               'Fechas pasadas, hoy y próximos 7 días. Importes en la moneda del pago.',
-              style: TextStyle(
-                color: appMuted,
-                fontSize: 14,
-              ),
+              style: TextStyle(color: appMuted, fontSize: 14),
             ),
 
             if (loading)
@@ -559,19 +506,11 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
             else if (error != null) ...[
               const SizedBox(height: 12),
 
-              const Text(
-                'No se pudo cargar la agenda.',
-              ),
+              const Text('No se pudo cargar la agenda.'),
 
-              SelectableText(
-                error!,
-                style: const TextStyle(fontSize: 14),
-              ),
+              SelectableText(error!, style: const TextStyle(fontSize: 14)),
 
-              TextButton(
-                onPressed: load,
-                child: const Text('Reintentar'),
-              ),
+              TextButton(onPressed: load, child: const Text('Reintentar')),
             ] else if (items.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
@@ -580,22 +519,20 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                 ),
               )
             else ...[
-                ...agendaGroups(DateTime.now()),
+              ...agendaGroups(DateTime.now()),
 
-                if (items.length > 5)
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        expanded = !expanded;
-                      });
-                    },
-                    child: Text(
-                      expanded
-                          ? 'Mostrar menos'
-                          : 'Ver todos (${items.length})',
-                    ),
+              if (items.length > 5)
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      expanded = !expanded;
+                    });
+                  },
+                  child: Text(
+                    expanded ? 'Mostrar menos' : 'Ver todos (${items.length})',
                   ),
-              ],
+                ),
+            ],
 
             ZeroPlansAgenda(
               refreshToken: (widget.refreshToken, requestId),
@@ -613,9 +550,9 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     'Las tarjetas usan el estado de cuenta vigente de cada moneda. Si aún no hay corte, la fecha habitual '
-                        'solo aparece como recordatorio sin monto. Los préstamos muestran su fecha registrada de vencimiento y '
-                        'el capital pendiente si no hay cuotas configuradas. Con un calendario vigente, muestra sus cuotas pendientes, sin sumarlas otra vez al capital. Los pagos cubiertos no aparecen como pendientes. '
-                        'La agenda se calcula al actualizar el inicio y es independiente del mes del reporte.',
+                    'solo aparece como recordatorio sin monto. Los préstamos muestran su fecha registrada de vencimiento y '
+                    'el capital pendiente si no hay cuotas configuradas. Con un calendario vigente, muestra sus cuotas pendientes, sin sumarlas otra vez al capital. Los pagos cubiertos no aparecen como pendientes. '
+                    'La agenda se calcula al actualizar el inicio y es independiente del mes del reporte.',
                     style: TextStyle(
                       color: appMuted,
                       fontSize: 14,

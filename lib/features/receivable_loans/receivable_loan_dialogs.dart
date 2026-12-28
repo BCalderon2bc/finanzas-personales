@@ -342,18 +342,13 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     labelText: 'Referencia (opcional)',
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Archivo adjunto (opcional)',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                ReceiptDraftField(draft: _receipt),
               ],
             ),
           ),
         ),
       ),
       actions: [
+        ReceiptDraftField(draft: _receipt),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancelar'),
@@ -649,7 +644,7 @@ class _ReceivableLoanPaymentDialogState
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       'Descuenta del préstamo: ${receivableMoney(applied, loanCurrency)}',
-                      style: TextStyle(color: appMuted, fontSize: 13),
+                      style: TextStyle(color: appMuted, fontSize: 14),
                     ),
                   ),
                 const SizedBox(height: 4),

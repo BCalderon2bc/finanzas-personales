@@ -1,3 +1,5 @@
+import 'dart:ui' show FontFeature;
+import '../../widgets/app_motion.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart'
@@ -171,7 +173,7 @@ class DashboardMetrics extends StatelessWidget {
                       'Total: ${_formatMoneyCeil2(totalCents, currency)} · ${fundedAccounts.length} ${fundedAccounts.length == 1 ? 'cuenta' : 'cuentas'}',
                       style: TextStyle(
                         color: _muted,
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -179,7 +181,7 @@ class DashboardMetrics extends StatelessWidget {
                       scopeText,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(color: _muted, fontSize: 14),
                     ),
                   ],
                 ),
@@ -363,7 +365,7 @@ class DashboardMetrics extends StatelessWidget {
                       'Total ($currency): ${_formatMoneyCeil2(total, currency)} · ${filtered.length} ${filtered.length == 1 ? 'movimiento' : 'movimientos'}',
                       style: TextStyle(
                         color: _muted,
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -371,7 +373,7 @@ class DashboardMetrics extends StatelessWidget {
                       scopeText,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(color: _muted, fontSize: 14),
                     ),
                   ],
                 ),
@@ -600,106 +602,111 @@ class _Metric extends StatelessWidget {
     final comparisonColor = footerColor ?? _blue;
     final radius = BorderRadius.circular(compact ? 16 : 22);
 
-    return Material(
-      color: Colors.transparent,
-      borderRadius: radius,
-      child: InkWell(
-        onTap: onDetails,
-        borderRadius: radius,
-        child: Container(
-          constraints: BoxConstraints(minHeight: compact ? 0 : 150),
-          padding: EdgeInsets.all(compact ? 12 : 16),
-          decoration: BoxDecoration(
-            color: hero ? null : Colors.white,
-            gradient: hero
-                ? LinearGradient(
-                    colors: [appPrimaryDeep, primaryColor],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null,
+    return AppInteractiveSurface(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: compact ? 0 : 150),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            onTap: onDetails,
             borderRadius: radius,
-            border: hero ? null : Border.all(color: _border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(8),
-                blurRadius: 16,
-                offset: const Offset(0, 5),
+            child: Ink(
+              padding: EdgeInsets.all(compact ? 12 : 16),
+              decoration: BoxDecoration(
+                color: hero ? null : Colors.white,
+                gradient: hero
+                    ? LinearGradient(
+                        colors: [appPrimaryDeep, primaryColor],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      )
+                    : null,
+                borderRadius: radius,
+                border: hero ? null : Border.all(color: _border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(8),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            color: hero ? Colors.white.withAlpha(225) : _muted,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: EdgeInsets.all(compact ? 5 : 9),
+                        decoration: BoxDecoration(
+                          color: hero
+                              ? Colors.white.withAlpha(25)
+                              : accent.withAlpha(15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          icon,
+                          size: compact ? 16 : 20,
+                          color: hero ? Colors.white : accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: compact ? 6 : 12),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
                     child: Text(
-                      title,
+                      amount,
                       style: TextStyle(
-                        color: hero ? Colors.white.withAlpha(225) : _muted,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                        fontSize: compact && !hero ? 23 : 30,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        letterSpacing: -0.8,
+                        color: hero ? Colors.white : appText,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: EdgeInsets.all(compact ? 5 : 9),
-                    decoration: BoxDecoration(
-                      color: hero
-                          ? Colors.white.withAlpha(25)
-                          : accent.withAlpha(15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      icon,
-                      size: compact ? 16 : 20,
-                      color: hero ? Colors.white : accent,
+                  SizedBox(height: compact ? 6 : 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 6 : 10,
+                        vertical: compact ? 3 : 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: hero
+                            ? Colors.white.withAlpha(22)
+                            : comparisonColor.withAlpha(12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        footer,
+                        style: TextStyle(
+                          fontSize: compact ? 12 : 13,
+                          height: 1.4,
+                          fontWeight: FontWeight.w600,
+                          color: hero ? Colors.white : comparisonColor,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: compact ? 6 : 12),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  amount,
-                  style: TextStyle(
-                    fontSize: compact && !hero ? 23 : 30,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
-                    color: hero ? Colors.white : appText,
-                  ),
-                ),
-              ),
-              SizedBox(height: compact ? 6 : 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 6 : 10,
-                    vertical: compact ? 3 : 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: hero
-                        ? Colors.white.withAlpha(22)
-                        : comparisonColor.withAlpha(12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    footer,
-                    style: TextStyle(
-                      fontSize: compact ? 11 : 12,
-                      height: 1.4,
-                      fontWeight: FontWeight.w600,
-                      color: hero ? Colors.white : comparisonColor,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -842,7 +849,7 @@ class DashboardPanels extends StatelessWidget {
                     'Neto: ${money(netCents)} · $shareLabel',
                     style: TextStyle(
                       color: _muted,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -850,7 +857,7 @@ class DashboardPanels extends StatelessWidget {
                     '$rangeLabel · ${filtered.length} ${filtered.length == 1 ? 'movimiento' : 'movimientos'}',
                     style: TextStyle(
                       color: _muted,
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w400,
                     ),
                   ),

@@ -1,3 +1,5 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/productivity_repository.dart';
@@ -174,101 +176,112 @@ class _QuickTemplatesPageState extends State<QuickTemplatesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Registro rápido')),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: saving || widget.accounts.isEmpty ? null : () => edit(),
-      icon: const Icon(Icons.add),
-      label: const Text('Nueva plantilla'),
-    ),
-    body: busy
-        ? const Center(child: CircularProgressIndicator())
-        : ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            children: [
-              const Text(
-                'Elige una plantilla para abrir un movimiento con los datos precargados. Revisa el importe y confirma Guardar; elegirla no mueve dinero.',
+  Widget build(BuildContext context) => GuideScope(
+    topic: 'quick_templates',
+    ready: !busy && !saving,
+    child: Scaffold(
+      appBar: responsiveAppBar(
+        context,
+        title: GuideAnchor(id: 'title', child: const Text('Registro rápido')),
+        actions: const [AppHelpButton(topic: 'quick_templates')],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: saving || widget.accounts.isEmpty ? null : () => edit(),
+        icon: const Icon(Icons.add),
+        label: const Text('Nueva plantilla'),
+      ),
+      body: GuideAnchor(
+        id: 'overview',
+        child: busy
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                children: [
+                  const Text(
+                    'Elige una plantilla para abrir un movimiento con los datos precargados. Revisa el importe y confirma Guardar; elegirla no mueve dinero.',
+                  ),
+                  if (error != null)
+                    ListTile(
+                      title: Text(error!),
+                      trailing: IconButton(
+                        onPressed: load,
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ),
+                  if (widget.accounts.isEmpty)
+                    const ListTile(
+                      title: Text(
+                        'Primero crea una cuenta activa en Cuentas y efectivo.',
+                      ),
+                    ),
+                  if (rows.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'Todavía no tienes plantillas. Crea una con tu cuenta, categoría, importe y descripción frecuentes.',
+                      ),
+                    ),
+                  for (final row in rows)
+                    Card(
+                      child: ListTile(
+                        title: Text('${row['name']}'),
+                        subtitle: Text(
+                          '${{'income': 'Ingreso', 'expense': 'Gasto', 'deposit': 'Depósito', 'withdrawal': 'Retiro'}[row['transaction_type']]} · ${row['description'] ?? ''}',
+                        ),
+                        onTap: saving
+                            ? null
+                            : () {
+                                final valid = widget.accounts.any(
+                                  (a) =>
+                                      a['id'] == row['account_id'] &&
+                                      a['is_active'] != false,
+                                );
+                                if (!valid) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Edita la plantilla y elige una cuenta activa.',
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                Navigator.pop(context, {
+                                  ...row,
+                                  'category_id':
+                                      widget.categories.any(
+                                        (c) =>
+                                            c['id'] == row['category_id'] &&
+                                            c['is_active'] != false,
+                                      )
+                                      ? row['category_id']
+                                      : null,
+                                });
+                              },
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Editar plantilla',
+                              onPressed: saving ? null : () => edit(row),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                            IconButton(
+                              tooltip: 'Eliminar plantilla',
+                              onPressed: saving ? null : () => remove(row),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (rows.length == 200)
+                    const Text(
+                      'Se muestran las primeras 200 plantillas. Elimina las que ya no uses.',
+                    ),
+                ],
               ),
-              if (error != null)
-                ListTile(
-                  title: Text(error!),
-                  trailing: IconButton(
-                    onPressed: load,
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ),
-              if (widget.accounts.isEmpty)
-                const ListTile(
-                  title: Text(
-                    'Primero crea una cuenta activa en Cuentas y efectivo.',
-                  ),
-                ),
-              if (rows.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Todavía no tienes plantillas. Crea una con tu cuenta, categoría, importe y descripción frecuentes.',
-                  ),
-                ),
-              for (final row in rows)
-                Card(
-                  child: ListTile(
-                    title: Text('${row['name']}'),
-                    subtitle: Text(
-                      '${{'income': 'Ingreso', 'expense': 'Gasto', 'deposit': 'Depósito', 'withdrawal': 'Retiro'}[row['transaction_type']]} · ${row['description'] ?? ''}',
-                    ),
-                    onTap: saving
-                        ? null
-                        : () {
-                            final valid = widget.accounts.any(
-                              (a) =>
-                                  a['id'] == row['account_id'] &&
-                                  a['is_active'] != false,
-                            );
-                            if (!valid) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Edita la plantilla y elige una cuenta activa.',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-                            Navigator.pop(context, {
-                              ...row,
-                              'category_id':
-                                  widget.categories.any(
-                                    (c) =>
-                                        c['id'] == row['category_id'] &&
-                                        c['is_active'] != false,
-                                  )
-                                  ? row['category_id']
-                                  : null,
-                            });
-                          },
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Editar plantilla',
-                          onPressed: saving ? null : () => edit(row),
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                        IconButton(
-                          tooltip: 'Eliminar plantilla',
-                          onPressed: saving ? null : () => remove(row),
-                          icon: const Icon(Icons.delete_outline),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (rows.length == 200)
-                const Text(
-                  'Se muestran las primeras 200 plantillas. Elimina las que ya no uses.',
-                ),
-            ],
-          ),
+      ),
+    ),
   );
 }

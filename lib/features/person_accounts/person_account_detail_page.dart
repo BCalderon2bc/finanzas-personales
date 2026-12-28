@@ -1,3 +1,6 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../../widgets/app_motion.dart';
+import 'person_note_reader.dart';
 import '../../widgets/collapsible_filters.dart';
 import 'receipt_history.dart';
 import 'receipt_draft_field.dart';
@@ -605,6 +608,32 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
     ),
   );
 
+  Future<void> previewNote(Map<String, dynamic> note) async {
+    if (loading || saving) return;
+    final uid = personUserId();
+    if (viewerId != uid) {
+      message('La sesión cambió. Abre la cuenta nuevamente.');
+      return;
+    }
+    final action = await showAppMotionDialog<String>(
+      context: context,
+      builder: (_) => PersonNoteReader(
+        note: Map<String, dynamic>.from(note),
+        author: entryAuthor(note),
+        date: dateText(note['updated_at'] ?? note['created_at']),
+        canEdit: canManageNotes,
+        attachmentCount: receiptCounts?[noteAttachmentFolder(note)] ?? 0,
+      ),
+    );
+    if (!mounted) return;
+    if (supabase.auth.currentUser?.id != uid) {
+      message('La sesión cambió. Abre la cuenta nuevamente.');
+      return;
+    }
+    if (action == 'edit' && canManageNotes) await editNote(note);
+    if (action == 'files') await openNoteAttachments(note);
+  }
+
   Widget sharedNotesSection() => Card(
     margin: const EdgeInsets.only(top: 12),
     child: Padding(
@@ -644,99 +673,19 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
             )
           else
             for (final note in notes)
-              Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (note['is_pinned'] == true)
-                          const Padding(
-                            padding: EdgeInsets.only(right: 6, top: 2),
-                            child: Icon(Icons.push_pin, size: 16),
-                          ),
-                        Expanded(
-                          child: '${note['title'] ?? ''}'.trim().isNotEmpty
-                              ? Text(
-                                  '${note['title']}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                )
-                              : Text(
-                                  'Por ${entryAuthor(note)} · ${dateText(note['updated_at'] ?? note['created_at'])}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                        ),
-                        if (canManageNotes)
-                          PopupMenuButton<String>(
-                            tooltip: 'Opciones de la nota',
-                            enabled: !saving,
-                            padding: EdgeInsets.zero,
-                            iconSize: 20,
-                            onSelected: (action) {
-                              if (action == 'edit') {
-                                editNote(note);
-                              } else if (action == 'files') {
-                                openNoteAttachments(note);
-                              } else if (action == 'delete') {
-                                deleteNote(note);
-                              }
-                            },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: 'edit',
-                                child: Text('Editar'),
-                              ),
-                              PopupMenuItem(
-                                value: 'files',
-                                child: Text('Archivos adjuntos'),
-                              ),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text('Eliminar'),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text('${note['body'] ?? ''}'),
-                    if ('${note['title'] ?? ''}'.trim().isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Por ${entryAuthor(note)} · ${dateText(note['updated_at'] ?? note['created_at'])}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        icon: const Icon(Icons.attach_file, size: 18),
-                        label: Text(
-                          (receiptCounts?[noteAttachmentFolder(note)] ?? 0) == 0
-                              ? 'Adjuntos'
-                              : 'Adjuntos (${receiptCounts![noteAttachmentFolder(note)]})',
-                        ),
-                        onPressed: saving
-                            ? null
-                            : () => openNoteAttachments(note),
-                      ),
-                    ),
-                  ],
-                ),
+              PersonNoteCard(
+                key: ValueKey('person-note-${note['id']}'),
+                note: note,
+                author: entryAuthor(note),
+                date: dateText(note['updated_at'] ?? note['created_at']),
+                attachmentCount:
+                    receiptCounts?[noteAttachmentFolder(note)] ?? 0,
+                onRead: saving ? null : () => previewNote(note),
+                onFiles: saving ? null : () => openNoteAttachments(note),
+                onEdit: saving || !canManageNotes ? null : () => editNote(note),
+                onDelete: saving || !canManageNotes
+                    ? null
+                    : () => deleteNote(note),
               ),
         ],
       ),
@@ -1002,7 +951,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Text('${account['notes']}'),
         ),
-      sharedNotesSection(),
+      GuideAnchor(id: 'notes', child: sharedNotesSection()),
     ],
   );
 
@@ -1096,9 +1045,9 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
           (receiptCounts == null ||
               receiptFilter.matches(receiptCounts?[receiptFolder(row)] ?? 0)),
     );
-    final color = balance > 0
+    final color = balanceDisplayUnits(balance) > 0
         ? Theme.of(context).colorScheme.error
-        : balance < 0
+        : balanceDisplayUnits(balance) < 0
         ? const Color(0xFF397455)
         : Theme.of(context).colorScheme.primary;
     return GuideScope(
@@ -1106,7 +1055,8 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
       ready: !loading && error == null,
       excludedTargets: {if (!canAdd) 'add', if (!isOwner) 'closures'},
       child: Scaffold(
-        appBar: AppBar(
+        appBar: responsiveAppBar(
+          context,
           title: GuideAnchor(
             id: 'title',
             child: Text(
@@ -1232,18 +1182,26 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                         children: [
                           LayoutBuilder(
                             builder: (context, constraints) {
-                              final wide = constraints.maxWidth >= 880;
+                              final wide = constraints.maxWidth >= 980;
+                              final summaryWidth = wide
+                                  ? (constraints.maxWidth * .30).clamp(
+                                      330.0,
+                                      390.0,
+                                    )
+                                  : constraints.maxWidth;
                               return Wrap(
                                 spacing: 24,
                                 runSpacing: 18,
                                 children: [
                                   SizedBox(
-                                    width: wide ? 300 : constraints.maxWidth,
+                                    width: summaryWidth,
                                     child: accountSummary(balance, color),
                                   ),
                                   SizedBox(
                                     width: wide
-                                        ? constraints.maxWidth - 324
+                                        ? constraints.maxWidth -
+                                              summaryWidth -
+                                              24
                                         : constraints.maxWidth,
                                     child: movementHistory(
                                       visibleHistory,

@@ -1,3 +1,5 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../tools/tools_logic.dart' show categoryParts;
 import '../../data/finance_read_repository.dart';
 import '../../core/app_theme.dart' show appMuted;
 import '../../widgets/collapsible_filters.dart';
@@ -100,7 +102,7 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
         debugPrint('No se pudo cargar la tasa para gastos por categoría: $e');
       }
       final selected = <Map<String, dynamic>>[];
-      for (final tx in rows) {
+      for (final tx in rows.expand(categoryParts)) {
         if (tx['transaction_type'] != 'expense') {
           continue;
         }
@@ -284,7 +286,8 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: responsiveAppBar(
+        context,
         title: const Text('Gastos por categoría'),
         actions: [
           const AppHelpButton(topic: 'reports'),

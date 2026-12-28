@@ -1,5 +1,5 @@
+import '../../widgets/responsive_app_bar.dart';
 import '../../data/finance_read_repository.dart';
-import 'dart:developer';
 
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/page_intro.dart';
@@ -101,8 +101,6 @@ class _BudgetsPageState extends State<BudgetsPage> {
   }
 
   Future<void> editBudget([Map<String, dynamic>? budget]) async {
-    debugger();
-
     if (loading || saving) return;
     final available = categories
         .where(
@@ -253,7 +251,8 @@ class _BudgetsPageState extends State<BudgetsPage> {
     topic: 'budgets',
     ready: !loading && error == null,
     child: Scaffold(
-      appBar: AppBar(
+      appBar: responsiveAppBar(
+        context,
         title: GuideAnchor(id: 'title', child: const Text('Presupuestos')),
         actions: [
           const AppHelpButton(topic: 'budgets'),

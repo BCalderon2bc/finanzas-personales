@@ -1,3 +1,5 @@
+import '../../widgets/total_details.dart';
+import '../../utils/total_parts.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import 'debt_due_status.dart';
@@ -14,6 +16,7 @@ class DebtsSummary extends StatelessWidget {
   String money(int cents, String currency) => formatMoneyCents(cents, currency);
 
   Widget currencyCard(BuildContext context, String currency, DateTime now) {
+    final parts = <TotalPart>[];
     int pending = 0, overdue = 0, today = 0, count = 0;
     for (final debt in debts) {
       if (debt['currency'] != currency ||
@@ -22,6 +25,12 @@ class DebtsSummary extends StatelessWidget {
       final paid = principalPaid[debt['id'].toString()] ?? 0;
       final remaining = moneyCents(debt['original_amount']) - paid;
       if (remaining <= 0) continue;
+      parts.add((
+        label:
+            '${debt['description']} · Capital original ${money(moneyCents(debt['original_amount']), currency)} − abonado ${money(paid, currency)}',
+        cents: remaining,
+        currency: currency,
+      ));
       pending += remaining;
       count++;
       final status = debtDueStatus(debt, paid, now);
@@ -54,6 +63,19 @@ class DebtsSummary extends StatelessWidget {
             Text('Vence hoy: ${money(today, currency)}'),
             const SizedBox(height: 8),
             Text('$count deudas con capital pendiente'),
+            TextButton.icon(
+              onPressed: () => showTotalDetails(
+                context,
+                title: '¿Cómo se calcula el capital pendiente?',
+                scope:
+                    'Capital original menos capital abonado vigente. Intereses, seguros y cargos no reducen el capital. Se excluyen préstamos pagados o cancelados.',
+                total: pending,
+                currency: currency,
+                parts: parts,
+              ),
+              icon: const Icon(Icons.info_outline),
+              label: const Text('Ver cálculo'),
+            ),
           ],
         ),
       ),

@@ -2,6 +2,7 @@
 (() => {
   let callback = null;
   let pending = null;
+  let workerUpdated = false;
   const key = 'mi-billete-web-push-v1';
   const base = new URL('.', document.baseURI);
   const scope = new URL('push-scope/', base).href;
@@ -49,6 +50,10 @@
             owner:state.owner || null, id:state.id || null });
         }
         if (!supported()) throw new Error('Este navegador no admite Web Push. Usa HTTPS y un navegador compatible.');
+        if (method === 'refresh_worker') {
+          if (!workerUpdated) { workerUpdated = true; const registration = await reg(); if (registration) await registration.update(); }
+          return '{}';
+        }
         if (method === 'enable') {
           const publicKey = window.MI_BILLETE_VAPID_PUBLIC_KEY;
           if (!publicKey) throw new Error('Falta configurar la clave pública Web Push en el sitio.');

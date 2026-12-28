@@ -88,7 +88,7 @@ Uint8List reportExcel(ExportReport report) {
       summary.appendRow([
         x.TextCellValue(total.currency),
         x.TextCellValue(total.label),
-        x.DoubleCellValue(totalUnitsRounded(total.cents) / moneyScale),
+        x.DoubleCellValue(displayUnitsRounded(total.cents) / moneyScale),
       ]);
       summary
           .cell(
@@ -126,10 +126,10 @@ Uint8List reportExcel(ExportReport report) {
           x.TextCellValue(label),
           nio == null
               ? null
-              : x.DoubleCellValue(totalUnitsRounded(nio.cents) / moneyScale),
+              : x.DoubleCellValue(displayUnitsRounded(nio.cents) / moneyScale),
           usd == null
               ? null
-              : x.DoubleCellValue(totalUnitsRounded(usd.cents) / moneyScale),
+              : x.DoubleCellValue(displayUnitsRounded(usd.cents) / moneyScale),
         ]);
         for (var col = 1; col <= 2; col++) {
           summary
@@ -220,7 +220,7 @@ Uint8List reportExcel(ExportReport report) {
             .map<x.CellValue?>(
               (v) => switch (v) {
                 MoneyCell(:final cents) => x.DoubleCellValue(
-                  totalUnitsRounded(cents) / moneyScale,
+                  displayUnitsRounded(cents) / moneyScale,
                 ),
                 int n => x.IntCellValue(n),
                 double n => x.DoubleCellValue(n),

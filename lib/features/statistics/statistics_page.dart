@@ -1,3 +1,8 @@
+import '../../widgets/responsive_app_bar.dart';
+import 'insights/insights_browser.dart';
+import 'insights/insight_repository.dart';
+import 'line_evolution_charts.dart';
+import '../help/app_help.dart';
 import '../accounts/account_cashflow_bar_chart.dart';
 import '../debts/debt_and_card_payments_bar_chart.dart';
 import '../reports/consolidated_expenses_panel.dart';
@@ -25,19 +30,25 @@ import '../dashboard/dashboard_period.dart';
 import 'statistics_charts.dart';
 import 'statistics_summary.dart';
 
-enum _StatisticsView { summary, expenses, debts }
+enum _StatisticsView { evolution, summary, expenses, debts, insights }
 
 class StatisticsPage extends StatefulWidget {
-  const StatisticsPage({super.key});
+  const StatisticsPage({super.key, this.initialInsight});
+  final String? initialInsight;
 
   @override
   State<StatisticsPage> createState() => _StatisticsPageState();
 }
 
 class _StatisticsPageState extends State<StatisticsPage> {
+  final insightRepository = InsightRepository();
   late DateTimeRange range;
   String currency = 'NIO';
-  _StatisticsView view = _StatisticsView.summary;
+  _StatisticsView view = _StatisticsView.evolution;
+  bool _baseLoaded = false;
+  int _evolutionRevision = 0;
+  int _insightRevision = 0;
+  bool _evolutionVisited = false;
   ExchangeRate? rate;
   ObligationData? obligations;
   List<ExportMovement> movements = [];
@@ -54,8 +65,17 @@ class _StatisticsPageState extends State<StatisticsPage> {
   void initState() {
     super.initState();
     final today = DateUtils.dateOnly(DateTime.now());
+    if (widget.initialInsight != null) view = _StatisticsView.insights;
+    _evolutionVisited = view == _StatisticsView.evolution;
     range = DateTimeRange(start: DateTime(today.year, today.month), end: today);
     load();
+  }
+
+  @override
+  void dispose() {
+    request++;
+    insightRepository.dispose();
+    super.dispose();
   }
 
   Future<(List<AccountDataRecord>, List<AccountDataRecord>)>
@@ -80,6 +100,13 @@ class _StatisticsPageState extends State<StatisticsPage> {
   }
 
   Future<void> _ensureTabData(_StatisticsView targetView) async {
+    if (targetView == _StatisticsView.evolution ||
+        targetView == _StatisticsView.insights)
+      return;
+    if (!_baseLoaded) {
+      await load();
+      return;
+    }
     if (targetView == _StatisticsView.debts) {
       if (_obligationsLoaded) return;
       try {
@@ -144,6 +171,18 @@ class _StatisticsPageState extends State<StatisticsPage> {
   }
 
   Future<void> load() async {
+    if (view == _StatisticsView.evolution || view == _StatisticsView.insights) {
+      request++;
+      setState(() {
+        loading = false;
+        failed = false;
+        if (view == _StatisticsView.evolution)
+          _evolutionRevision++;
+        else
+          _insightRevision++;
+      });
+      return;
+    }
     final id = ++request;
     setState(() {
       loading = true;
@@ -177,6 +216,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       ).wait;
       if (!mounted || id != request) return;
       setState(() {
+        _baseLoaded = true;
         movements = result.movements;
         rate = settings?.rate;
         if (needObligations) {
@@ -226,123 +266,162 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Estadísticas'),
-        actions: [
-          IconButton(
-            onPressed: loading ? null : load,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualizar',
-          ),
-        ],
-      ),
-      body: PageFrame(
-        maxWidth: widePageMaxWidth,
-        child: ListView(
-          padding: EdgeInsets.all(pageGutter(context)),
-          children: [
-            CollapsibleFilters(children: [filters()]),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final (option, label) in const [
-                  (_StatisticsView.summary, 'Resumen'),
-                  (_StatisticsView.expenses, 'Gastos'),
-                  (_StatisticsView.debts, 'Deudas'),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: view == option,
-                    onSelected: (selected) {
-                      if (selected) {
-                        setState(() => view = option);
-                        _ensureTabData(option);
-                      }
-                    },
-                  ),
-              ],
+    return GuideScope(
+      topic: 'statistics',
+      ready: !loading,
+      child: Scaffold(
+        appBar: responsiveAppBar(
+          context,
+          title: GuideAnchor(id: 'title', child: const Text('Estadísticas')),
+          actions: [
+            const AppHelpButton(topic: 'statistics'),
+            IconButton(
+              onPressed: loading ? null : load,
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Actualizar',
             ),
-            const SizedBox(height: 12),
-            if (loading)
-              const Center(child: CircularProgressIndicator())
-            else if (failed)
-              panel(
-                'No se pudieron cargar las estadísticas',
-                OutlinedButton(
-                  onPressed: load,
-                  child: const Text('Reintentar'),
+          ],
+        ),
+        body: GuideAnchor(
+          id: 'overview',
+          child: PageFrame(
+            maxWidth: widePageMaxWidth,
+            child: ListView(
+              padding: EdgeInsets.all(pageGutter(context)),
+              children: [
+                if (view != _StatisticsView.evolution &&
+                    view != _StatisticsView.insights)
+                  CollapsibleFilters(children: [filters()]),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final (option, label) in const [
+                      (_StatisticsView.evolution, 'Evolución'),
+                      (_StatisticsView.insights, 'Entiende tus números'),
+                      (_StatisticsView.summary, 'Resumen'),
+                      (_StatisticsView.expenses, 'Gastos'),
+                      (_StatisticsView.debts, 'Deudas'),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: view == option,
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() {
+                              view = option;
+                              if (option == _StatisticsView.evolution) {
+                                _evolutionVisited = true;
+                                _evolutionRevision++;
+                              }
+                            });
+                            _ensureTabData(option);
+                          }
+                        },
+                      ),
+                  ],
                 ),
-              )
-            else if (rate == null)
-              panel(
-                'Configura la tasa de cambio',
-                const Text(
-                  'Guarda la tasa en Configuraciones y vuelve a abrir Estadísticas.',
-                ),
-              )
-            else ...[
-              Text('Tasa configurada: \$ 1 = C\$ ${rate!.decimal}'),
-              const SizedBox(height: 12),
-              if (view == _StatisticsView.debts) ...[
-                obligationPanels(rate!),
-                if (obligations case final data?) ...[
-                  const SizedBox(height: 12),
-                  DebtAndCardPaymentsBarChart(
-                    debts: data.debts,
-                    debtPayments: data.debtPayments,
-                    cards: data.cards,
-                    cardMovements: data.cardMovements,
-                    generalExchangeRate: rate,
-                    initialCurrency: 'BOTH',
+                const SizedBox(height: 12),
+                if (_evolutionVisited)
+                  Visibility(
+                    visible: view == _StatisticsView.evolution,
+                    maintainState: true,
+                    child: StatisticsEvolutionCharts(
+                      revision: _evolutionRevision,
+                    ),
                   ),
-                ],
-              ] else
-                ...statistics(rate!),
-            ],
-            if (!loading && !failed && view != _StatisticsView.debts) ...[
-              ConsolidatedExpensesPanel(
-                movements: movements,
-                exchangeRate: rate,
-                start: range.start,
-                end: range.end,
-              ),
-              const SizedBox(height: 12),
-              if (obligations case final data?) ...[
-                CreditCardSpendingChart(
-                  movements: data.cardMovements,
-                  cards: data.cards,
-                  period: DashboardPeriod(range.start, range.end),
-                  spending: cardSpendingForPeriod(
-                    cards: data.cards,
-                    movements: data.cardMovements,
+                if (view == _StatisticsView.insights)
+                  InsightsBrowser(
+                    initialKind: widget.initialInsight,
+                    repository: insightRepository,
+                    revision: _insightRevision,
+                  ),
+                if (view != _StatisticsView.evolution &&
+                    view != _StatisticsView.insights)
+                  if (loading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (failed)
+                    panel(
+                      'No se pudieron cargar las estadísticas',
+                      OutlinedButton(
+                        onPressed: load,
+                        child: const Text('Reintentar'),
+                      ),
+                    )
+                  else if (rate == null)
+                    panel(
+                      'Configura la tasa de cambio',
+                      const Text(
+                        'Guarda la tasa en Configuraciones y vuelve a abrir Estadísticas.',
+                      ),
+                    )
+                  else ...[
+                    Text('Tasa configurada: \$ 1 = C\$ ${rate!.decimal}'),
+                    const SizedBox(height: 12),
+                    if (view == _StatisticsView.debts) ...[
+                      obligationPanels(rate!),
+                      if (obligations case final data?) ...[
+                        const SizedBox(height: 12),
+                        DebtAndCardPaymentsBarChart(
+                          debts: data.debts,
+                          debtPayments: data.debtPayments,
+                          cards: data.cards,
+                          cardMovements: data.cardMovements,
+                          generalExchangeRate: rate,
+                          initialCurrency: 'BOTH',
+                        ),
+                      ],
+                    ] else
+                      ...statistics(rate!),
+                  ],
+                if (!loading &&
+                    !failed &&
+                    view != _StatisticsView.debts &&
+                    view != _StatisticsView.evolution &&
+                    view != _StatisticsView.insights) ...[
+                  ConsolidatedExpensesPanel(
+                    movements: movements,
+                    exchangeRate: rate,
                     start: range.start,
                     end: range.end,
                   ),
-                  currency: currency,
-                  exchangeRate: rate,
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
+                  if (obligations case final data?) ...[
+                    CreditCardSpendingChart(
+                      movements: data.cardMovements,
+                      cards: data.cards,
+                      period: DashboardPeriod(range.start, range.end),
+                      spending: cardSpendingForPeriod(
+                        cards: data.cards,
+                        movements: data.cardMovements,
+                        start: range.start,
+                        end: range.end,
+                      ),
+                      currency: currency,
+                      exchangeRate: rate,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  AccountCashflowBarChart(
+                    accounts: accounts,
+                    transactions: accountTransactions,
+                    generalExchangeRate: rate,
+                  ),
+                  const SizedBox(height: 12),
+                  if (obligations case final data?) ...[
+                    CreditCardExpensesBarChart(
+                      cards: data.cards,
+                      movements: data.cardMovements,
+                      generalExchangeRate: rate,
+                      initialCurrency: 'BOTH',
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
               ],
-              AccountCashflowBarChart(
-                accounts: accounts,
-                transactions: accountTransactions,
-                generalExchangeRate: rate,
-              ),
-              const SizedBox(height: 12),
-              if (obligations case final data?) ...[
-                CreditCardExpensesBarChart(
-                  cards: data.cards,
-                  movements: data.cardMovements,
-                  generalExchangeRate: rate,
-                  initialCurrency: 'BOTH',
-                ),
-                const SizedBox(height: 12),
-              ],
-            ],
-          ],
+            ),
+          ),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -111,7 +112,10 @@ class _ChangeEmailPageState extends State<ChangeEmailPage> {
     return PopScope(
       canPop: !busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Correo electrónico')),
+        appBar: responsiveAppBar(
+          context,
+          title: const Text('Correo electrónico'),
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(

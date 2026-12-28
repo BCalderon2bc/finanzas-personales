@@ -26,7 +26,7 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
   const binding=await ownerSession();
   const allowed=binding?.enabled && binding.owner===payload?.owner_id;
   // Un aviso de otra sesión nunca expone nombres, saldos ni rutas privadas.
-  await self.registration.showNotification('Mi Billete',{
+  await self.registration.showNotification(allowed?String(payload.title||'Mi Billete').slice(0,100):'Mi Billete',{
     body:allowed?String(payload.body||'Tienes recordatorios pendientes.'):'Hay un aviso de una sesión anterior.',
     tag:allowed?String(payload.tag||'reminders'):'session-changed',
     icon:new URL('icons/Icon-192.png',base).href,

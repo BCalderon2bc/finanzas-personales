@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -241,7 +242,7 @@ class _DebtAndCardPaymentsBarChartState
                             subtitle: Text(
                               '${isoDay(item.date)} · ${item.subtitle}'
                               '${item.wasConverted ? ' · Orig: ${formatMoneyCents(item.originalCents, item.originalCurrency)}' : ''}',
-                              style: TextStyle(color: appMuted, fontSize: 12),
+                              style: TextStyle(color: appMuted, fontSize: 14),
                             ),
                             trailing: Text(
                               formatMoneyCents(
@@ -271,7 +272,8 @@ class _DebtAndCardPaymentsBarChartState
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         child: Scaffold(
-          appBar: AppBar(
+          appBar: responsiveAppBar(
+            context,
             title: Text(
               _source == PaymentChartSource.debts
                   ? 'Pagos a deudas vigentes'
@@ -664,7 +666,7 @@ class _DebtAndCardPaymentsBarChartState
                 children: [
                   Text(
                     'Total pagado ($_currency)',
-                    style: TextStyle(color: appMuted, fontSize: 12),
+                    style: TextStyle(color: appMuted, fontSize: 14),
                   ),
                   Text(
                     _formatTwoDecimals(computed.totalSingleCents),
@@ -884,7 +886,7 @@ class _DebtAndCardPaymentsBarChartState
     ];
     return Text(
       notes.join(' '),
-      style: TextStyle(color: appMuted, fontSize: 12, height: 1.4),
+      style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
     );
   }
 

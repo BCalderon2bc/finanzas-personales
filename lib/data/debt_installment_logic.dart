@@ -53,8 +53,10 @@ class DebtInstallmentData {
     required this.installments,
     required this.links,
     required this.payments,
+    this.principalPaid = const {},
   });
   final List<Map<String, dynamic>> installments, links, payments;
+  final Map<String, int> principalPaid;
   InstallmentProgress progress(Map<String, dynamic> i) =>
       installmentProgress(i, links, payments);
   List<Map<String, dynamic>> currentFor(String debtId) =>

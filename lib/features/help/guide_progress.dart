@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class GuideProgress {
   GuideProgress(this.userId);
   final String userId;
-  String get _prefix => 'mi_billete.guide.v1.$userId';
+  static const contentVersion = 2;
+  String get _prefix => 'mi_billete.guide.v$contentVersion.$userId';
+  String get _welcomeKey => 'mi_billete.guide.v1.$userId.welcome';
   static final Map<String, Object> _memory = {};
 
   Future<Object?> _read(String key) async {
@@ -30,8 +32,8 @@ class GuideProgress {
     }
   }
 
-  Future<bool> get welcomeSeen async => await _read('$_prefix.welcome') == true;
-  Future<void> markWelcome() => _write('$_prefix.welcome', true);
+  Future<bool> get welcomeSeen async => await _read(_welcomeKey) == true;
+  Future<void> markWelcome() => _write(_welcomeKey, true);
   Future<bool> completed(String topic) async =>
       await _read('$_prefix.$topic.done') == true;
   Future<String?> resumeAt(String topic) async {

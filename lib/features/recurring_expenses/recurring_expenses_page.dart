@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import '../../data/recurring_share_logic.dart';
 import '../../core/status_colors.dart';
 import '../../widgets/collapsible_filters.dart';
@@ -27,10 +28,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
   Set<(String, String)> checkedMonths = {};
   Map<(String, String), Map<String, dynamic>> monthlyExtras = {};
   Map<(String, String), ({int cents, String currency})> monthlyTotals = {};
-  bool loading = true,
-      saving = false,
-      showInactive = false,
-      showOutsideMonth = false;
+  bool loading = true, saving = false, showInactive = false;
   String? error;
   int requestId = 0;
   FinancialSettings? financialSettings;
@@ -911,12 +909,6 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
         pendingAmounts[currency] = pendingAmounts[currency]! + amount;
       }
     }
-    final visibleInactive = inactive
-        .where(
-          (expense) =>
-              expense['is_active'] == true ? showOutsideMonth : showInactive,
-        )
-        .toList();
     pending.sort(
       (a, b) => recurringDue(a, month).compareTo(recurringDue(b, month)),
     );
@@ -937,159 +929,166 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
       'Noviembre',
       'Diciembre',
     ];
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Gastos fijos y suscripciones'),
-        actions: [
-          const AppHelpButton(topic: 'recurring'),
-          IconButton(
-            tooltip: 'Actualizar',
-            onPressed: loading || saving ? null : load,
-            icon: const Icon(Icons.refresh),
+    return GuideScope(
+      topic: 'recurring',
+      ready: !loading && !saving,
+      child: Scaffold(
+        appBar: responsiveAppBar(
+          context,
+          title: GuideAnchor(
+            id: 'title',
+            child: const Text('Gastos fijos y suscripciones'),
           ),
-        ],
-      ),
-      bottomNavigationBar: compact
-          ? CompactActionBar(label: 'Nuevo gasto mensual', onPressed: add)
-          : null,
-      floatingActionButton: compact
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: add,
-              icon: const Icon(Icons.add),
-              label: const Text('Nuevo gasto mensual'),
+          actions: [
+            const AppHelpButton(topic: 'recurring'),
+            IconButton(
+              tooltip: 'Actualizar',
+              onPressed: loading || saving ? null : load,
+              icon: const Icon(Icons.refresh),
             ),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: widePageMaxWidth),
-            child: loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: () async {
-                      if (!saving) await load();
-                    },
-                    child: ListView(
-                      primary: false,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        pageGutter(context),
-                        12,
-                        pageGutter(context),
-                        compact ? 24 : 100,
-                      ),
-                      children: [
-                        if (error case final problem?) ...[
-                          const Text('No se pudo cargar la lista mensual.'),
-                          SelectableText(problem),
-                          TextButton(
-                            onPressed: load,
-                            child: const Text('Reintentar'),
+          ],
+        ),
+        bottomNavigationBar: compact
+            ? CompactActionBar(label: 'Nuevo gasto mensual', onPressed: add)
+            : null,
+        floatingActionButton: compact
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: add,
+                icon: const Icon(Icons.add),
+                label: const Text('Nuevo gasto mensual'),
+              ),
+        body: GuideAnchor(
+          id: 'overview',
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: widePageMaxWidth),
+                child: loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : RefreshIndicator(
+                        onRefresh: () async {
+                          if (!saving) await load();
+                        },
+                        child: ListView(
+                          primary: false,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            pageGutter(context),
+                            12,
+                            pageGutter(context),
+                            compact ? 24 : 100,
                           ),
-                        ] else ...[
-                          Card(
-                            margin: EdgeInsets.zero,
-                            color: theme.colorScheme.primaryContainer,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
+                          children: [
+                            if (error case final problem?) ...[
+                              const Text('No se pudo cargar la lista mensual.'),
+                              SelectableText(problem),
+                              TextButton(
+                                onPressed: load,
+                                child: const Text('Reintentar'),
+                              ),
+                            ] else ...[
+                              Card(
+                                margin: EdgeInsets.zero,
+                                color: theme.colorScheme.primaryContainer,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
-                                      IconButton(
-                                        tooltip: 'Mes anterior',
-                                        onPressed: saving
-                                            ? null
-                                            : () => changeMonth(-1),
-                                        icon: const Icon(Icons.chevron_left),
+                                      Row(
+                                        children: [
+                                          IconButton(
+                                            tooltip: 'Mes anterior',
+                                            onPressed: saving
+                                                ? null
+                                                : () => changeMonth(-1),
+                                            icon: const Icon(
+                                              Icons.chevron_left,
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              '${months[month.month - 1]} ${month.year}',
+                                              textAlign: TextAlign.center,
+                                              style: theme.textTheme.titleLarge,
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Mes siguiente',
+                                            onPressed: saving
+                                                ? null
+                                                : () => changeMonth(1),
+                                            icon: const Icon(
+                                              Icons.chevron_right,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      Expanded(
-                                        child: Text(
-                                          '${months[month.month - 1]} ${month.year}',
-                                          textAlign: TextAlign.center,
-                                          style: theme.textTheme.titleLarge,
+                                      if (count > 0) ...[
+                                        Text(
+                                          '${paid.length} de $count gastos fijos marcados como pagados',
+                                          style: theme.textTheme.titleSmall,
                                         ),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Mes siguiente',
-                                        onPressed: saving
-                                            ? null
-                                            : () => changeMonth(1),
-                                        icon: const Icon(Icons.chevron_right),
-                                      ),
+                                      ],
                                     ],
                                   ),
-                                  if (count > 0) ...[
-                                    Text(
-                                      '${paid.length} de $count gastos fijos marcados como pagados',
-                                      style: theme.textTheme.titleSmall,
+                                ),
+                              ),
+                              if (count > 0 ||
+                                  variables.isNotEmpty ||
+                                  hasVariableTotals) ...[
+                                const SizedBox(height: 14),
+                                monthlySummary(
+                                  plannedAmounts,
+                                  variableAmounts,
+                                  pendingAmounts,
+                                ),
+                                if (paid.isNotEmpty) section('Pagados', paid),
+                                if (pending.isNotEmpty)
+                                  section('Pendientes', pending),
+                              ],
+                              if (variables.isNotEmpty)
+                                section('Gastos variables', variables),
+                              if (count == 0 &&
+                                  variables.isEmpty &&
+                                  !hasVariableTotals)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 24),
+                                  child: Text(
+                                    'No hay servicios activos para este mes. Puedes agregar agua, luz, internet u otra suscripción.',
+                                  ),
+                                ),
+                              if (inactive.isNotEmpty) ...[
+                                const SizedBox(height: 16),
+                                CollapsibleFilters(
+                                  children: [
+                                    SwitchListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: const Text(
+                                        'Mostrar servicios pausados o fuera del mes',
+                                      ),
+                                      value: showInactive,
+                                      onChanged: (value) =>
+                                          setState(() => showInactive = value),
                                     ),
                                   ],
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (count > 0 ||
-                              variables.isNotEmpty ||
-                              hasVariableTotals) ...[
-                            const SizedBox(height: 14),
-                            monthlySummary(
-                              plannedAmounts,
-                              variableAmounts,
-                              pendingAmounts,
-                            ),
-                            if (paid.isNotEmpty) section('Pagados', paid),
-                            if (pending.isNotEmpty)
-                              section('Pendientes', pending),
-                          ],
-                          if (variables.isNotEmpty)
-                            section('Gastos variables', variables),
-                          if (count == 0 &&
-                              variables.isEmpty &&
-                              !hasVariableTotals)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 24),
-                              child: Text(
-                                'No hay servicios activos para este mes. Puedes agregar agua, luz, internet u otra suscripción.',
-                              ),
-                            ),
-                          if (inactive.isNotEmpty) ...[
-                            const SizedBox(height: 16),
-                            CollapsibleFilters(
-                              children: [
-                                SwitchListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: const Text(
-                                    'Mostrar servicios pausados',
-                                  ),
-                                  value: showInactive,
-                                  onChanged: (value) =>
-                                      setState(() => showInactive = value),
                                 ),
-                                SwitchListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: const Text(
-                                    'Mostrar servicios fuera del mes',
+                                if (showInactive)
+                                  section(
+                                    'Otros servicios',
+                                    inactive,
+                                    inMonth: false,
                                   ),
-                                  value: showOutsideMonth,
-                                  onChanged: (value) =>
-                                      setState(() => showOutsideMonth = value),
-                                ),
                               ],
-                            ),
-                            if (visibleInactive.isNotEmpty)
-                              section(
-                                'Otros servicios',
-                                visibleInactive,
-                                inMonth: false,
-                              ),
+                            ],
                           ],
-                        ],
-                      ],
-                    ),
-                  ),
+                        ),
+                      ),
+              ),
+            ),
           ),
         ),
       ),

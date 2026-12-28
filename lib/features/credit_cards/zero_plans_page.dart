@@ -1,3 +1,6 @@
+import '../../widgets/responsive_app_bar.dart';
+import '../../data/financial_payment_repository.dart';
+import '../../widgets/payment_recovery.dart';
 import '../../data/zero_installment_charges.dart';
 import '../../widgets/collapsible_filters.dart';
 import '../person_accounts/receipt_draft_field.dart';
@@ -482,6 +485,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
     bool existing = false,
   }) => run(() async {
     final receiptUser = zeroUser();
+    if (await recoverFinancialPayment(context, receiptUser)) return;
     final curr = '${p['currency']}', pending = data!.remaining(i);
     final availablePayments = data!.transactions
         .where(
@@ -550,20 +554,26 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
       throw StateError('El monto supera lo pendiente de la cuota.');
     final date = existing ? null : DateTime.parse('${v['date']}');
     final receipt = v.remove(receiptDraftKey) as PendingReceipt?;
-    final saved = await commands.run('zero_plan_allocate', {
-      'p_installment_id': i['id'],
-      'p_amount': v['amount'],
-      'p_payment_id': existing ? v['payment_id'] : null,
-      'p_account_id': existing ? null : v['account_id'],
-      'p_payment_date': date == null
-          ? null
-          : DateTime(
-              date.year,
-              date.month,
-              date.day,
-              12,
-            ).toUtc().toIso8601String(),
-    }, operation: true);
+    final saved = await confirmFinancialPayment(
+      receiptUser,
+      'zero_plan_allocate',
+      {
+        'p_installment_id': i['id'],
+        'p_amount': v['amount'],
+        'p_payment_id': existing ? v['payment_id'] : null,
+        'p_account_id': existing ? null : v['account_id'],
+        'p_payment_date': date == null
+            ? null
+            : DateTime(
+                date.year,
+                date.month,
+                date.day,
+                12,
+              ).toUtc().toIso8601String(),
+      },
+      label: '${p['description']} · cuota ${i['number']} · $curr',
+      hasReceipt: receipt != null,
+    );
     if (mounted)
       await attachFinancialReceipt(
         context,
@@ -994,12 +1004,15 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
       topic: 'zero',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: responsiveAppBar(
+          context,
           title: GuideAnchor(
             id: 'title',
             child: const Text('Planes tasa cero'),
           ),
           actions: [
+            if (supabase.auth.currentUser case final user?)
+              PaymentRecoveryButton(userId: user.id, onChanged: load),
             const AppHelpButton(topic: 'zero'),
             IconButton(
               onPressed: loading || busy ? null : load,

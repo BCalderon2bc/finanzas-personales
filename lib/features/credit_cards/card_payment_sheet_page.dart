@@ -1,3 +1,7 @@
+import '../../widgets/responsive_app_bar.dart';
+import 'card_payment_sheet_sort.dart';
+import '../../data/exchange_rate.dart';
+import '../help/app_help.dart';
 import '../../core/status_colors.dart';
 import 'dart:async';
 
@@ -20,6 +24,7 @@ typedef _Sheet = ({
   String userId,
   List<Map<String, dynamic>> cards,
   CardStatementData statements,
+  ExchangeRate? rate,
 });
 
 class CardPaymentSheetPage extends StatefulWidget {
@@ -33,26 +38,49 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
   static const _currencies = ['NIO', 'USD'];
   late Future<_Sheet> _sheet = _load();
   _Period _period = _Period.all;
+  CardSheetOrder _order = CardSheetOrder.bank;
+  CardSheetAmount _basis = CardSheetAmount.total;
+  String _comparisonCurrency = 'USD';
   bool _paying = false;
+  bool _guideReady = false;
+
+  Future<ExchangeRate?> _loadComparisonRate(String userId) async {
+    final row = await supabase
+        .from('user_financial_settings')
+        .select('usd_to_nio')
+        .eq('user_id', userId)
+        .maybeSingle();
+    return row == null ? null : ExchangeRate.tryParse('${row['usd_to_nio']}');
+  }
 
   Future<_Sheet> _load() async {
     final userId = supabase.auth.currentUser?.id;
     if (userId == null) throw StateError('Debes iniciar sesión.');
-    final (cards, statements) = await (
+    final (cards, statements, settings) = await (
       statementRows(
         'credit_cards',
         'id,name,currency,is_active,card_reference,network,card_tier,card_product,financial_institutions(name)',
         userId,
       ),
-      loadCardStatements(userId),
+      loadCurrentCardStatements(userId),
+      _loadComparisonRate(userId),
     ).wait;
     if (supabase.auth.currentUser?.id != userId) {
       throw StateError('La sesión cambió.');
     }
-    return (userId: userId, cards: cards, statements: statements);
+    if (mounted) setState(() => _guideReady = true);
+    return (
+      userId: userId,
+      cards: cards,
+      statements: statements,
+      rate: settings,
+    );
   }
 
-  void _refresh() => setState(() => _sheet = _load());
+  void _refresh() => setState(() {
+    _guideReady = false;
+    _sheet = _load();
+  });
 
   Future<void> _pay(
     String userId,
@@ -100,12 +128,6 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
     final days = daysUntil(due, today);
     return _period == _Period.overdue ? days < 0 : days >= 0 && days <= 7;
   }
-
-  int _dateOrder(List<StatementProgress> cuts) =>
-      cuts.fold(8640000000000000, (first, cut) {
-        final due = cut.settled ? null : _due(cut)?.millisecondsSinceEpoch;
-        return due != null && due < first ? due : first;
-      });
 
   String _amount(int? cents, String currency) =>
       cents == null ? 'Sin dato' : formatMoneyCents(cents, currency);
@@ -207,23 +229,23 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
 
   Widget _content(_Sheet sheet) {
     final today = DateTime.now();
-    final rows =
-        [
-          for (final card in sheet.cards)
-            (
-              card: card,
-              cuts: sheet.statements
-                  .currentFor('${card['id']}')
-                  .map(sheet.statements.progress)
-                  .where((cut) => _includes(cut, today))
-                  .toList(),
-            ),
-        ]..sort((a, b) {
-          final byDate = _dateOrder(a.cuts).compareTo(_dateOrder(b.cuts));
-          return byDate != 0
-              ? byDate
-              : agendaCardLabel(a.card).compareTo(agendaCardLabel(b.card));
-        });
+    final rows = sortedCardPaymentRows(
+      [
+        for (final card in sheet.cards)
+          (
+            card: card,
+            cuts: sheet.statements
+                .currentFor('${card['id']}')
+                .map(sheet.statements.progress)
+                .where((cut) => _includes(cut, today))
+                .toList(),
+          ),
+      ],
+      order: _order,
+      currency: _comparisonCurrency,
+      rate: sheet.rate,
+      basis: _basis,
+    );
     final allCuts = rows.expand((row) => row.cuts).toList();
     final visible = rows.where(
       (row) => _period == _Period.all || row.cuts.isNotEmpty,
@@ -244,10 +266,94 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
               child: Text('Hoy y próximos 7 días'),
             ),
           ],
-          onChanged: (value) {
-            if (value != null) setState(() => _period = value);
-          },
+          onChanged: _paying
+              ? null
+              : (value) {
+                  if (value != null) setState(() => _period = value);
+                },
         ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<CardSheetOrder>(
+          initialValue: _order,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Ordenar por'),
+          items: const [
+            DropdownMenuItem(
+              value: CardSheetOrder.bank,
+              child: Text('Banco · A a Z (predeterminado)'),
+            ),
+            DropdownMenuItem(
+              value: CardSheetOrder.highest,
+              child: Text('Pago más alto al más bajo'),
+            ),
+            DropdownMenuItem(
+              value: CardSheetOrder.lowest,
+              child: Text('Pago más bajo al más alto'),
+            ),
+            DropdownMenuItem(
+              value: CardSheetOrder.due,
+              child: Text('Vencimiento más próximo'),
+            ),
+          ],
+          onChanged: _paying
+              ? null
+              : (value) {
+                  if (value != null) setState(() => _order = value);
+                },
+        ),
+        if (_order == CardSheetOrder.highest ||
+            _order == CardSheetOrder.lowest) ...[
+          const SizedBox(height: 12),
+          AdaptiveColumns(
+            minColumnWidth: 260,
+            children: [
+              DropdownButtonFormField<CardSheetAmount>(
+                initialValue: _basis,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Importe a comparar',
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: CardSheetAmount.total,
+                    child: Text('Saldo pendiente del corte'),
+                  ),
+                  DropdownMenuItem(
+                    value: CardSheetAmount.minimum,
+                    child: Text('Mínimo pendiente'),
+                  ),
+                ],
+                onChanged: _paying
+                    ? null
+                    : (v) {
+                        if (v != null) setState(() => _basis = v);
+                      },
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: _comparisonCurrency,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Moneda para ordenar',
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'USD', child: Text('USD · dólares')),
+                  DropdownMenuItem(value: 'NIO', child: Text('C\$ · córdobas')),
+                ],
+                onChanged: _paying
+                    ? null
+                    : (v) {
+                        if (v != null) setState(() => _comparisonCurrency = v);
+                      },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            sheet.rate == null
+                ? 'Sin tasa general disponible: las tarjetas que requieren conversión o revisión quedan al final. Los pagos conservan su moneda original.'
+                : 'La comparación convierte con la tasa general de la app: C\$${sheet.rate!.decimal} por USD 1. Es una referencia para ordenar; los pagos conservan su moneda original. Los importes incompletos van al final.',
+          ),
+        ],
         const SizedBox(height: 16),
         Text(
           'Totales pendientes',
@@ -325,6 +431,23 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
                             if (mounted) _refresh();
                           },
                   ),
+                  if (_order == CardSheetOrder.highest ||
+                      _order == CardSheetOrder.lowest)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: _amountLabel(
+                        'Referencia para ordenar · ${_basis == CardSheetAmount.total ? 'saldo pendiente' : 'mínimo pendiente'}',
+                        _amount(
+                          sheetPaymentAmount(
+                            row,
+                            _comparisonCurrency,
+                            sheet.rate,
+                            _basis,
+                          ),
+                          _comparisonCurrency,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 10),
                   AdaptiveColumns(
                     minColumnWidth: 320,
@@ -356,36 +479,48 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Hoja de pagos de tarjetas'),
-      actions: [
-        IconButton(
-          onPressed: _paying ? null : _refresh,
-          icon: const Icon(Icons.refresh),
-          tooltip: 'Actualizar',
+  Widget build(BuildContext context) => GuideScope(
+    topic: 'card_payments',
+    ready: _guideReady && !_paying,
+    child: Scaffold(
+      appBar: responsiveAppBar(
+        context,
+        title: GuideAnchor(
+          id: 'title',
+          child: const Text('Hoja de pagos de tarjetas'),
         ),
-      ],
-    ),
-    body: PageFrame(
-      maxWidth: 1120,
-      child: FutureBuilder<_Sheet>(
-        future: _sheet,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final data = snapshot.data;
-          if (data == null) {
-            return Center(
-              child: TextButton(
-                onPressed: _refresh,
-                child: const Text('No se pudo cargar la hoja. Reintentar'),
-              ),
-            );
-          }
-          return _content(data);
-        },
+        actions: [
+          const AppHelpButton(topic: 'card_payments'),
+          IconButton(
+            onPressed: _paying ? null : _refresh,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar',
+          ),
+        ],
+      ),
+      body: GuideAnchor(
+        id: 'overview',
+        child: PageFrame(
+          maxWidth: 1120,
+          child: FutureBuilder<_Sheet>(
+            future: _sheet,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final data = snapshot.data;
+              if (data == null) {
+                return Center(
+                  child: TextButton(
+                    onPressed: _refresh,
+                    child: const Text('No se pudo cargar la hoja. Reintentar'),
+                  ),
+                );
+              }
+              return _content(data);
+            },
+          ),
+        ),
       ),
     ),
   );

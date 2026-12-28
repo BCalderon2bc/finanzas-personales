@@ -12,19 +12,42 @@ class PersonAccountExportReport extends ExportReport {
     required super.tables,
     required super.totals,
     required super.notes,
+    super.showTotalsSummary,
+    super.scopeLabel,
     required this.ownerName,
     required this.personName,
     required this.closingCents,
     this.settlementRate,
   });
+  @override
+  PersonAccountExportReport copyWithTables(
+    List<ReportTable> value, {
+    List<String>? notes,
+  }) => PersonAccountExportReport(
+    title: title,
+    period: period,
+    generatedAt: generatedAt,
+    tables: value,
+    totals: totals,
+    notes: notes ?? this.notes,
+    showTotalsSummary: showTotalsSummary,
+    scopeLabel: scopeLabel,
+    ownerName: ownerName,
+    personName: personName,
+    closingCents: closingCents,
+    settlementRate: settlementRate,
+  );
   final String ownerName, personName;
   final int closingCents;
   final ExchangeRate? settlementRate;
   bool get settled => closingCents == 0;
   String get debtor => closingCents > 0 ? ownerName : personName;
   String get creditor => closingCents > 0 ? personName : ownerName;
-  String get direction =>
-      settled ? 'Ninguno le debe al otro' : '$debtor le debe a $creditor';
+  String get direction => settled
+      ? 'Ninguno le debe al otro'
+      : balanceDisplayUnits(closingCents) == 0
+      ? 'Diferencia menor a un centavo'
+      : '$debtor le debe a $creditor';
   String get amountLabel => formatMoneyCents(closingCents.abs(), 'NIO');
   int? get paymentUsdCents => settled
       ? 0

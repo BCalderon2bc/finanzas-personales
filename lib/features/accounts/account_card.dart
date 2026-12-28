@@ -167,7 +167,7 @@ class AccountCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: centered ? Alignment.center : Alignment.centerLeft,
             child: Text(
-              formatMoneyCents(balanceCents, currency),
+              formatBalanceMoneyCents(balanceCents, currency),
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 32,

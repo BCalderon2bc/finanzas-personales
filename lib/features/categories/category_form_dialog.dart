@@ -1,3 +1,4 @@
+import '../../data/category_form_logic.dart';
 import '../../core/app_theme.dart' show appMuted, appSurfaceMuted;
 import 'package:flutter/material.dart';
 import '../../widgets/category_style.dart';
@@ -18,6 +19,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
   final formKey = GlobalKey<FormState>();
   late final TextEditingController nameController;
   late String type, iconKey, colorHex;
+  bool submitted = false;
   bool get editing => widget.category != null;
 
   @override
@@ -27,7 +29,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
     nameController = TextEditingController(
       text: category?['name']?.toString() ?? '',
     );
-    type = category?['category_type']?.toString() ?? 'expense';
+    type = category?['category_type'] == 'income' ? 'income' : 'expense';
     iconKey = category?['icon']?.toString() ?? 'category';
     final hex = category?['color']?.toString().replaceAll('#', '').trim() ?? '';
     colorHex = RegExp(r'^[a-fA-F0-9]{6}$').hasMatch(hex)
@@ -44,7 +46,8 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
   }
 
   void save() {
-    if (!formKey.currentState!.validate()) return;
+    if (submitted || !formKey.currentState!.validate()) return;
+    submitted = true;
     Navigator.pop(context, <String, dynamic>{
       'name': nameController.text.trim(),
       'category_type': type,
@@ -116,6 +119,8 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: nameController,
+                  autofocus: !editing,
+                  maxLength: 100,
                   onChanged: (_) => setState(() {}),
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
@@ -124,22 +129,12 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                   ),
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => save(),
-                  validator: (value) {
-                    final name = (value ?? '').trim();
-                    if (name.isEmpty)
-                      return 'Escribe el nombre de la categoría';
-                    final editingId = widget.category?['id'];
-                    final duplicate = widget.categories.any(
-                      (c) =>
-                          c['id'] != editingId &&
-                          c['category_type'] == type &&
-                          c['name'].toString().trim().toLowerCase() ==
-                              name.toLowerCase(),
-                    );
-                    return duplicate
-                        ? 'Ya existe una categoría de este tipo con ese nombre'
-                        : null;
-                  },
+                  validator: (value) => categoryNameError(
+                    value,
+                    type,
+                    widget.categories,
+                    editingId: widget.category?['id'],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(

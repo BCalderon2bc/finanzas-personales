@@ -1,4 +1,4 @@
-import 'dart:developer';
+import '../../widgets/responsive_app_bar.dart';
 
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
@@ -58,9 +58,6 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
   }
 
   Future<void> create() async {
-
-    // debugger();
-
     if (busy || loading) return;
     setState(() => busy = true);
     final notes = TextEditingController();
@@ -255,7 +252,8 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
+    appBar: responsiveAppBar(
+      context,
       title: const Text('Cierres acordados'),
       actions: [
         IconButton(

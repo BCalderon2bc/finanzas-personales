@@ -1,3 +1,4 @@
+import '../../widgets/responsive_app_bar.dart';
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -171,7 +172,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     return PopScope(
       canPop: !saving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Cambiar contraseña')),
+        appBar: responsiveAppBar(
+          context,
+          title: const Text('Cambiar contraseña'),
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
