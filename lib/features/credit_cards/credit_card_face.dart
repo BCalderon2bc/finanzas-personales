@@ -1,3 +1,4 @@
+import 'card_identity_artwork.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../widgets/bank_brand.dart';
@@ -20,15 +21,24 @@ String cardBankName(Map<String, dynamic> card) {
 
 String cardBankKey(String name) => bankKey(name);
 
+String cardProductCaption(Map<String, dynamic> card) {
+  final visual = creditCardVisual(card, cardBankKey(cardBankName(card)));
+  if (visual != null) return visual.label;
+  final network = (card['network']?.toString() ?? '').trim();
+  final tier = card['card_tier']?.toString() ?? 'unspecified';
+  return '${network.isEmpty ? 'Marca sin especificar' : network.toUpperCase()} · ${cardTierLabels[tier] ?? tier}';
+}
+
 class CreditCardFace extends StatelessWidget {
   const CreditCardFace({
     super.key,
     required this.card,
     this.compact = false,
     this.imageOnly = false,
+    this.showProductLabel = true,
   });
   final Map<String, dynamic> card;
-  final bool compact, imageOnly;
+  final bool compact, imageOnly, showProductLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -146,24 +156,29 @@ class CreditCardFace extends StatelessWidget {
       },
     );
 
+    final image = visual == null
+        ? customFace()
+        : visual.asset.toLowerCase().endsWith('.svg')
+        ? SvgPicture.asset(
+            visual.asset,
+            fit: BoxFit.contain,
+            semanticsLabel: 'Diseño de referencia: ${visual.label}',
+          )
+        : Image.asset(
+            visual.asset,
+            fit: BoxFit.contain,
+            semanticLabel: 'Diseño de referencia: ${visual.label}',
+            frameBuilder: (context, child, frame, loaded) =>
+                CardIdentityArtwork(
+                  productId: visual.id,
+                  card: card,
+                  artwork: child,
+                ),
+            errorBuilder: (_, error, stackTrace) => customFace(),
+          );
     final artwork = AspectRatio(
-      // A common viewport keeps portrait and landscape designs aligned.
-      // BoxFit.contain preserves the complete original card image.
       aspectRatio: compact ? 1.586 : visual?.aspectRatio ?? 1.586,
-      child: visual == null
-          ? customFace()
-          : visual.asset.toLowerCase().endsWith('.svg')
-          ? SvgPicture.asset(
-              visual.asset,
-              fit: BoxFit.contain,
-              semanticsLabel: 'Diseño oficial de referencia: ${visual.label}',
-            )
-          : Image.asset(
-              visual.asset,
-              fit: BoxFit.contain,
-              semanticLabel: 'Diseño oficial de referencia: ${visual.label}',
-              errorBuilder: (_, error, stackTrace) => customFace(),
-            ),
+      child: image,
     );
     if (imageOnly) return artwork;
 
@@ -219,18 +234,17 @@ class CreditCardFace extends StatelessWidget {
           ),
         SizedBox(height: compact ? 6 : 12),
         artwork,
-        SizedBox(height: compact ? 5 : 10),
-        Text(
-          visual?.label ??
-              '${network.isEmpty ? 'Marca sin especificar' : network.toUpperCase()} · ${cardTierLabels[tier] ?? tier}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: Color(0xFF334155),
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
+        if (showProductLabel) ...[
+          SizedBox(height: compact ? 5 : 10),
+          Text(
+            cardProductCaption(card),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
-        ),
+        ],
         if (!compact) const SizedBox(height: 4),
         if (!compact)
           Text(

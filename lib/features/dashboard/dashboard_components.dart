@@ -1,4 +1,4 @@
-import 'dart:ui' show FontFeature;
+import '../../utils/money.dart' show balanceDisplayUnits;
 import '../../widgets/app_motion.dart';
 import 'package:flutter/material.dart';
 
@@ -124,7 +124,9 @@ class DashboardMetrics extends StatelessWidget {
                     .trim()
                     .toUpperCase();
             if (accCurr != currency.toUpperCase()) return false;
-            final cents = (a['balance_cents'] as int?) ?? 0;
+            final cents = balanceDisplayUnits(
+              (a['balance_cents'] as int?) ?? 0,
+            );
             return cents != 0;
           }).toList()..sort(
             (a, b) => ((b['balance_cents'] as int?) ?? 0).compareTo(
@@ -134,7 +136,8 @@ class DashboardMetrics extends StatelessWidget {
 
       final totalCents = fundedAccounts.fold<int>(
         0,
-        (sum, a) => sum + (((a['balance_cents'] as int?) ?? 0).ceil()),
+        (sum, a) =>
+            sum + balanceDisplayUnits((a['balance_cents'] as int?) ?? 0),
       );
 
       final scopeText =
@@ -205,8 +208,9 @@ class DashboardMetrics extends StatelessWidget {
                         Divider(height: 1, color: _border),
                     itemBuilder: (_, idx) {
                       final acc = fundedAccounts[idx];
-                      final cents = ((acc['balance_cents'] as int?) ?? 0)
-                          .ceil();
+                      final cents = balanceDisplayUnits(
+                        (acc['balance_cents'] as int?) ?? 0,
+                      );
                       final typeKey = '${acc['account_type'] ?? ''}'
                           .toLowerCase();
                       final typeLabel =

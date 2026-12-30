@@ -139,14 +139,15 @@ DashboardOverview buildDashboardOverview(
     final balance = balances[id] ?? moneyCents(account['opening_balance']);
     final total = metric(currency);
 
-    total.cash += balance;
+    final visibleBalance = balanceDisplayUnits(balance);
+    total.cash += visibleBalance;
     total.activeAccounts++;
     addPart(
       'cash',
       account['name']?.toString().trim().isNotEmpty == true
           ? account['name'].toString().trim()
           : 'Cuenta',
-      balance,
+      visibleBalance,
       currency,
     );
 

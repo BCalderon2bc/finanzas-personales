@@ -12,7 +12,8 @@ import '../../data/card_statement_repository.dart';
 import '../../data/card_statement_pdf.dart';
 import '../../utils/money.dart';
 import '../../widgets/adaptive_layout.dart';
-import '../../widgets/collapsible_filters.dart';
+import 'statement_history_logic.dart';
+import 'statement_charges_panel.dart';
 
 import '../person_accounts/receipt_draft_field.dart';
 import '../person_accounts/person_receipts_dialog.dart';
@@ -43,12 +44,26 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
   bool loading = true;
   bool saving = false;
   bool showHistory = false;
+  int? historyYear, historyMonth;
+  int historyLimit = 25;
 
   String? error;
 
   int requestId = 0;
 
   String get cardId => '${widget.card['id']}';
+
+  String get cardLabel {
+    final digits = '${widget.card['card_reference'] ?? ''}'.replaceAll(
+      RegExp(r'\D'),
+      '',
+    );
+    final ending = digits.length >= 4
+        ? digits.substring(digits.length - 4)
+        : 'Sin terminación';
+    final name = cardBankName(widget.card).trim();
+    return '${name.isEmpty ? 'Tarjeta' : name} · ••$ending';
+  }
 
   String get bank => cardBankKey(cardBankName(widget.card));
 
@@ -108,7 +123,9 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
     });
 
     try {
-      final result = await loadCardStatements(owner());
+      final userId = owner();
+      final result = await loadCardStatements(userId);
+      sameOwner(userId);
 
       if (!mounted || request != requestId) return;
 
@@ -202,13 +219,18 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
         message('Estado de cuenta guardado.');
       });
 
-  Future<void> openStatementFiles(List<Map<String, dynamic>> group) {
+  Future<void> openStatementFiles(
+    List<Map<String, dynamic>> group, {
+    bool readOnly = false,
+  }) {
+    owner();
     final documents = <String, bool>{};
 
     for (final row in group) {
       final id = documentId(row);
 
-      documents[id] = documents[id] == true || row['is_voided'] != true;
+      documents[id] =
+          !readOnly && (documents[id] == true || row['is_voided'] != true);
     }
 
     final target =
@@ -474,8 +496,9 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
 
   Widget statementCard(
     List<Map<String, dynamic>> group,
-    List<Map<String, dynamic>> visible,
-  ) {
+    List<Map<String, dynamic>> visible, {
+    bool readOnly = false,
+  }) {
     final first = visible.first;
 
     final current = visible.where(isCurrentStatement).toList();
@@ -513,11 +536,13 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
               spacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: saving ? null : () => openStatementFiles(group),
+                  onPressed: saving
+                      ? null
+                      : () => openStatementFiles(group, readOnly: readOnly),
                   icon: const Icon(Icons.attach_file),
                   label: const Text('Documento del banco'),
                 ),
-                if (sharedEdit)
+                if (sharedEdit && !readOnly)
                   TextButton.icon(
                     onPressed: saving ? null : () => edit(current.first),
                     icon: const Icon(Icons.edit_outlined),
@@ -544,7 +569,8 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                     showDates: !sharedDates,
                     showNotes: !sharedNotes,
                     editSeparately: !sharedEdit,
-                    showPlanLink: row == first,
+                    showPlanLink: row == first && !readOnly,
+                    readOnly: readOnly,
                   ),
               ],
             ),
@@ -560,6 +586,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
     required bool showNotes,
     required bool editSeparately,
     required bool showPlanLink,
+    bool readOnly = false,
   }) {
     final p = data!.progress(s);
     final currency = '${s['currency']}';
@@ -580,9 +607,22 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
         ? 'Cubierto'
         : 'Vigente';
 
-    final links = data!.links.where(
-      (l) => '${l['statement_id']}' == '${s['id']}',
-    );
+    final paymentsById = {
+      for (final row in data!.payments) '${row['id']}': row,
+    };
+    final links =
+        data!.links
+            .where((l) => '${l['statement_id']}' == '${s['id']}')
+            .toList()
+          ..sort(
+            (
+              a,
+              b,
+            ) => '${paymentsById['${b['payment_id']}']?['transaction_date'] ?? ''}'
+                .compareTo(
+                  '${paymentsById['${a['payment_id']}']?['transaction_date'] ?? ''}',
+                ),
+          );
 
     final theme = Theme.of(context);
 
@@ -593,7 +633,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
     );
 
     final name = currencyName(s);
-    final interestText = interestLabelFor(currency);
+    final interestText = readOnly ? null : interestLabelFor(currency);
 
     return DecoratedBox(
       key: ValueKey(s['id']),
@@ -635,7 +675,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                     ],
                   ),
                 ),
-                if (current)
+                if (current && !readOnly)
                   PopupMenuButton<VoidCallback>(
                     tooltip: 'Más acciones en $name',
                     enabled: !saving,
@@ -696,9 +736,20 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
               ),
             Text('$balanceCaption · ${cardMoney(p.balance, currency)}'),
             Text(
-              'Saldo pendiente · ${cardMoney(p.remaining, currency)}',
+              'Pendiente según vínculos · ${cardMoney(p.remaining, currency)}',
               style: theme.textTheme.bodySmall,
             ),
+            Text(
+              'Pagado y vinculado · ${cardMoney(p.paid, currency)}',
+              style: theme.textTheme.titleMedium,
+            ),
+            if (readOnly)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                  'Los cargos e intereses informados son parte del detalle del banco; no se suman otra vez al saldo. El pendiente usa los vínculos conservados, no una fotografía del día del cierre.',
+                ),
+              ),
             if (!p.known)
               Text(
                 'Revisa los pagos o reversiones vinculados a esta moneda.',
@@ -714,7 +765,8 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('Notas · ${s['notes']}'),
               ),
-            if (current &&
+            if (!readOnly &&
+                current &&
                 ((p.minimumRemaining ?? 0) > 0 || (p.remaining ?? 0) > 0)) ...[
               const SizedBox(height: 12),
               Wrap(
@@ -740,6 +792,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              initiallyExpanded: readOnly,
               title: const Text('Desglose del corte'),
               children: [
                 Text(
@@ -789,6 +842,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
             ))
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
+                initiallyExpanded: readOnly,
                 title: const Text('Reversiones del corte'),
                 children: data!.credits
                     .where((c) => '${c['statement_id']}' == '${s['id']}')
@@ -824,7 +878,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                                 record: t,
                                 iconOnly: true,
                               ),
-                        trailing: c['is_removed'] == true
+                        trailing: (readOnly || c['is_removed'] == true)
                             ? null
                             : IconButton(
                                 tooltip: 'Quitar aplicación al corte',
@@ -837,9 +891,27 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                     })
                     .toList(),
               ),
+            StatementChargesPanel(
+              key: ValueKey('charges-${s['id']}'),
+              statement: s,
+              statements: data!.statements,
+              initiallyExpanded: readOnly,
+            ),
+            if (readOnly && links.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'No hay pagos vinculados a este corte. Un pago registrado sin vínculo no se incluye en lo pagado aquí.',
+                ),
+              ),
+            if (readOnly && s['charges_interest_due'] == null)
+              const Text(
+                'Cargos e intereses informados en el formulario: sin registrar. Consulta los cobros guardados como movimientos en Intereses y cargos cobrados.',
+              ),
             if (links.isNotEmpty)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
+                initiallyExpanded: readOnly,
                 title: const Text('Pagos vinculados'),
                 children: links.map((l) {
                   final rows = data!.payments.where(
@@ -859,6 +931,8 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                       tx == null
                           ? 'Revisa este vínculo'
                           : '${shortStatementDate(tx['transaction_date'])}'
+                                '\n${tx['description'] ?? 'Pago de tarjeta'}'
+                                '\nReferencia: ${tx['reference'] ?? 'Sin referencia'}'
                                 '${tx['is_voided'] == true ? ' · Anulado' : ''}',
                     ),
                     leading: tx == null
@@ -868,16 +942,122 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                             record: tx,
                             iconOnly: true,
                           ),
-                    trailing: IconButton(
-                      tooltip: 'Quitar vínculo',
-                      onPressed: saving
-                          ? null
-                          : () => unlink('${l['payment_id']}'),
-                      icon: const Icon(Icons.link_off),
-                    ),
+                    trailing: readOnly
+                        ? null
+                        : IconButton(
+                            tooltip: 'Quitar vínculo',
+                            onPressed: saving
+                                ? null
+                                : () => unlink('${l['payment_id']}'),
+                            icon: const Icon(Icons.link_off),
+                          ),
                   );
                 }).toList(),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> openHistoryDetail(List<Map<String, dynamic>> group) async {
+    final userId = owner();
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (detailContext) => Scaffold(
+          appBar: responsiveAppBar(
+            detailContext,
+            title: Text(
+              'Corte · ${shortStatementDate(group.first['closing_date'])}',
+            ),
+          ),
+          body: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1000),
+                child: ListView(
+                  padding: const EdgeInsets.all(12),
+                  children: [
+                    Text(
+                      cardLabel,
+                      style: Theme.of(detailContext).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    statementCard(group, group, readOnly: true),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted && supabase.auth.currentUser?.id != userId) {
+      setState(() {
+        data = null;
+        error = 'La sesión cambió. Abre nuevamente la pantalla.';
+      });
+    }
+  }
+
+  Widget historyCard(List<Map<String, dynamic>> group) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Corte · ${shortStatementDate(group.first['closing_date'])}',
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Vencimiento · ${shortStatementDate(group.first['due_date'])}',
+            ),
+            const SizedBox(height: 8),
+            for (final row in group) ...[
+              Text(
+                '${row['currency']} · ${row['is_voided'] == true
+                    ? 'Anulado'
+                    : row['is_archived'] == true
+                    ? 'Histórico'
+                    : 'Vigente'}',
+                style: theme.textTheme.titleMedium,
+              ),
+              Text(
+                'Saldo al corte: ${cardMoney(data!.progress(row).balance, '${row['currency']}')}',
+              ),
+              Text(
+                'Pagado y vinculado: ${cardMoney(data!.progress(row).paid, '${row['currency']}')}',
+              ),
+              Text(
+                'Pendiente: ${cardMoney(data!.progress(row).remaining, '${row['currency']}')}',
+              ),
+              const SizedBox(height: 8),
+            ],
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: saving ? null : () => openHistoryDetail(group),
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: const Text('Ver detalle y pagos'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: saving
+                      ? null
+                      : () => openStatementFiles(group, readOnly: true),
+                  icon: const Icon(Icons.attach_file),
+                  label: const Text('Archivos del corte'),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -893,7 +1073,14 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
     );
 
     final visibleGroups = [
-      for (final group in groups)
+      for (final group
+          in (showHistory
+              ? filterStatementHistory(
+                  groups,
+                  year: historyYear,
+                  month: historyMonth,
+                )
+              : groups))
         (
           group: group,
           visible: showHistory
@@ -943,7 +1130,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: [
                           Text(
-                            '${widget.card['name']}',
+                            cardLabel,
                             style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w700,
@@ -972,35 +1159,135 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                               ),
                             ),
                           ),
-                          CollapsibleFilters(
-                            children: [
-                              GuideAnchor(
-                                id: 'history',
-                                child: SwitchListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: const Text('Mostrar historial'),
-                                  value: showHistory,
-                                  onChanged: (v) {
-                                    setState(() {
-                                      showHistory = v;
-                                    });
-                                  },
-                                ),
+                          GuideAnchor(
+                            id: 'history',
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: SegmentedButton<bool>(
+                                segments: const [
+                                  ButtonSegment(
+                                    value: false,
+                                    label: Text('Vigentes'),
+                                    icon: Icon(Icons.credit_card),
+                                  ),
+                                  ButtonSegment(
+                                    value: true,
+                                    label: Text('Historial'),
+                                    icon: Icon(Icons.history),
+                                  ),
+                                ],
+                                selected: {showHistory},
+                                onSelectionChanged: (v) =>
+                                    setState(() => showHistory = v.first),
                               ),
-                            ],
+                            ),
                           ),
+                          if (showHistory) ...[
+                            Text(
+                              'Cortes anteriores y vigentes',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const Text(
+                              'Más recientes primero. Abre un corte para consultar sus importes, documentos, pagos y reversiones.',
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                SizedBox(
+                                  width: 180,
+                                  child: DropdownButtonFormField<int>(
+                                    key: ValueKey('year-$historyYear'),
+                                    initialValue: historyYear ?? 0,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Año',
+                                    ),
+                                    items: [
+                                      const DropdownMenuItem(
+                                        value: 0,
+                                        child: Text('Todos'),
+                                      ),
+                                      for (final year
+                                          in (groups
+                                              .expand((g) => g)
+                                              .map(
+                                                (r) => DateTime.tryParse(
+                                                  '${r['closing_date']}',
+                                                )?.year,
+                                              )
+                                              .whereType<int>()
+                                              .toSet()
+                                              .toList()
+                                            ..sort((a, b) => b.compareTo(a))))
+                                        DropdownMenuItem(
+                                          value: year,
+                                          child: Text('$year'),
+                                        ),
+                                    ],
+                                    onChanged: (v) => setState(() {
+                                      historyYear = v == 0 ? null : v;
+                                      historyLimit = 25;
+                                    }),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 180,
+                                  child: DropdownButtonFormField<int>(
+                                    key: ValueKey('month-$historyMonth'),
+                                    initialValue: historyMonth ?? 0,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Mes',
+                                    ),
+                                    items: [
+                                      const DropdownMenuItem(
+                                        value: 0,
+                                        child: Text('Todos'),
+                                      ),
+                                      for (var i = 0; i < 12; i++)
+                                        DropdownMenuItem(
+                                          value: i + 1,
+                                          child: Text(
+                                            statementHistoryMonths[i],
+                                          ),
+                                        ),
+                                    ],
+                                    onChanged: (v) => setState(() {
+                                      historyMonth = v == 0 ? null : v;
+                                      historyLimit = 25;
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                           if (visibleGroups.isEmpty)
                             Padding(
                               padding: const EdgeInsets.all(20),
                               child: Text(
                                 groups.isEmpty
                                     ? 'Aún no hay estados de cuenta registrados.'
-                                    : 'No hay cortes vigentes. '
-                                          'Activa el historial para ver los anteriores.',
+                                    : showHistory
+                                    ? 'No hay cortes para este mes y año.'
+                                    : 'No hay cortes vigentes. Abre Historial para consultar los anteriores.',
                               ),
                             ),
-                          for (final (:group, :visible) in visibleGroups)
-                            statementCard(group, visible),
+                          for (final (:group, :visible) in visibleGroups.take(
+                            showHistory ? historyLimit : visibleGroups.length,
+                          ))
+                            if (showHistory)
+                              historyCard(group)
+                            else
+                              statementCard(group, visible),
+                          if (showHistory &&
+                              visibleGroups.length > historyLimit)
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  setState(() => historyLimit += 25),
+                              icon: const Icon(Icons.expand_more),
+                              label: const Text('Ver 25 cortes más'),
+                            ),
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             child: Text(

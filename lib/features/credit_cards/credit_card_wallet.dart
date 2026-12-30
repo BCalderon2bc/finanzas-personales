@@ -1,6 +1,5 @@
-import '../../core/app_theme.dart' show appBorder, appMuted, primaryColor;
+import '../../core/app_theme.dart' show appBorder, primaryColor;
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../widgets/adaptive_layout.dart';
 import '../../widgets/responsive_wallet.dart';
 import 'credit_card_products.dart';
@@ -54,22 +53,13 @@ class CreditCardWallet extends StatelessWidget {
                   if (compactLayout(context))
                     _MobileCardSummary(card: card)
                   else ...[
-                    Text(
-                      '${card['name']}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    CreditCardFace(
+                      card: card,
+                      compact: true,
+                      showProductLabel: false,
                     ),
-                    const SizedBox(height: 8),
-                    CreditCardFace(card: card, compact: true),
                     const Divider(height: 18),
-                    Text(
-                      card['is_active'] == true ? 'Activa' : 'Inactiva',
-                      style: TextStyle(color: appMuted, fontSize: 14),
-                    ),
+                    _CardProductFooter(label: cardProductCaption(card)),
                   ],
                 ],
               ),
@@ -133,13 +123,7 @@ class _MobileCardSummary extends StatelessWidget {
       height: 112,
       child: visual == null
           ? Center(child: icon)
-          : visual.asset.toLowerCase().endsWith('.svg')
-          ? SvgPicture.asset(visual.asset, fit: BoxFit.contain)
-          : Image.asset(
-              visual.asset,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Center(child: icon),
-            ),
+          : CreditCardFace(card: card, compact: true, imageOnly: true),
     );
     return AdaptiveColumns(
       minColumnWidth: 110,
@@ -148,6 +132,35 @@ class _MobileCardSummary extends StatelessWidget {
         artwork,
         Center(child: identity),
       ],
+    );
+  }
+}
+
+/// Reserva el mismo espacio y centra tanto las etiquetas cortas como las de
+/// dos líneas, sin reducir su tamaño para encajar un nombre largo.
+class _CardProductFooter extends StatelessWidget {
+  const _CardProductFooter({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) {
+    final style =
+        (Theme.of(context).textTheme.bodyMedium ??
+                const TextStyle(fontSize: 14))
+            .copyWith(fontWeight: FontWeight.w600, height: 1.25);
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14) * 1.25;
+    return SizedBox(
+      height: lineHeight * 2,
+      child: Center(
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          softWrap: true,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        ),
+      ),
     );
   }
 }

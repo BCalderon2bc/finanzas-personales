@@ -1,3 +1,4 @@
+import 'dashboard_account_balance.dart';
 import '../../data/exchange_rate.dart';
 import '../../data/movement_exchange_rate.dart';
 import 'dashboard_models.dart';
@@ -32,7 +33,7 @@ DashboardOverview convertDashboard(
   for (final entry in source.currencies.entries) {
     final c = entry.value;
     int convert(int value) => rate.convert(value, entry.key, target);
-    total.cash += convert(c.cash);
+    // El saldo visible se calcula por cuenta abajo, igual que su detalle.
     total.loans += convert(c.loans);
     total.overdue += convert(c.overdue);
     total.dueToday += convert(c.dueToday);
@@ -79,7 +80,8 @@ DashboardOverview convertDashboard(
     }
   }
   for (final entry in source.totalParts.entries) {
-    if (entry.key == 'income' || entry.key == 'expense') continue;
+    if (entry.key == 'income' || entry.key == 'expense' || entry.key == 'cash')
+      continue;
     result.totalParts[entry.key] = [
       for (final part in entry.value)
         (
@@ -92,17 +94,31 @@ DashboardOverview convertDashboard(
 
   for (final account in source.accounts) {
     final currency = account['currency'].toString();
+    final exactBalance = account['balance_cents'] as int;
+    final visibleBalance = dashboardAccountBalance(
+      exactBalance,
+      currency,
+      target,
+      rate,
+    );
     result.accounts.add({
       ...account,
       'original_currency': currency,
-      'original_balance_cents': account['balance_cents'],
+      'original_balance_cents': exactBalance,
       'currency': target,
-      'balance_cents': rate.convert(
-        account['balance_cents'] as int,
-        currency,
-        target,
-      ),
+      'balance_cents': visibleBalance,
     });
+    if (account['is_active'] == false) continue;
+    total.cash += visibleBalance;
+    if (visibleBalance != 0) {
+      (result.totalParts['cash'] ??= []).add((
+        label: account['name']?.toString().trim().isNotEmpty == true
+            ? account['name'].toString().trim()
+            : 'Cuenta',
+        cents: visibleBalance,
+        currency: target,
+      ));
+    }
   }
   for (final budget in source.budgets) {
     final currency = budget['currency'].toString();

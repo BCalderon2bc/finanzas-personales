@@ -138,7 +138,7 @@ const guideCatalog = <String, List<GuideStep>>{
     GuideStep(
       'metrics',
       'Tu situación financiera',
-      'Lee la etiqueta y el período de cada importe. Una transferencia entre tus cuentas no es consumo. Toca un indicador para revisar el detalle disponible.',
+      'Lee la etiqueta y el período de cada importe. Saldo registrado y su desglose usan los saldos visibles por cuenta, con la misma presentación a dos decimales que Cuentas y efectivo. El cambio de moneda no amplifica fracciones que se muestran como cero. Una transferencia entre tus cuentas no es consumo.',
     ),
     GuideStep(
       'financial_status',
@@ -298,7 +298,7 @@ const guideCatalog = <String, List<GuideStep>>{
     GuideStep(
       'wallet',
       'Tu tarjetero',
-      'Al entrar se selecciona la primera tarjeta del orden visible. Puedes elegir otra para ver sus detalles.',
+      'Al entrar se selecciona la primera tarjeta del orden visible. Los seis diseños personalizados muestran el Nombre y la terminación guardados, con el resto del número enmascarado. Elige el producto correcto en Personalizar tarjeta. Puedes elegir otra tarjeta para ver sus detalles.',
     ),
     GuideStep(
       'details',
@@ -734,7 +734,7 @@ const guideCatalog = <String, List<GuideStep>>{
     GuideStep(
       'history',
       'Consultar el historial',
-      'Activa este filtro para revisar períodos históricos. Los pagos y reversiones vinculados explican lo pendiente.',
+      'Pulsa Historial y filtra por mes y año. En Ver detalle y pagos, consulta Intereses y cargos cobrados por moneda: conceptos, comprobantes, filtro por tipo y total del período. Verifica las fechas o usa Ajustar período. Archivos del corte conserva el documento original.',
     ),
     GuideStep(
       'help',

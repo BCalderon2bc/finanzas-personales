@@ -175,6 +175,10 @@ const helpArticles = <String, HelpArticle>{
     "Distingue los análisis del período, los saldos actuales y las gráficas con mes propio.",
     [
       HelpSection(
+        "Saldo registrado y cambio de moneda",
+        "El resumen, el diálogo de cuentas con saldo y su desglose por partida usan el mismo saldo visible a dos decimales que Cuentas y efectivo. Al cambiar moneda se convierte ese saldo visible por cuenta y se redondea el resultado a dos decimales; el total suma esas filas. Así un saldo que se muestra como cero en su moneda original no reaparece como un negativo por una fracción de centavo convertida. Los negativos reales se mantienen. Los importes exactos de hasta seis decimales siguen guardados y disponibles para cálculos y conciliación; esta regla es de presentación y no modifica movimientos, pagos ni saldos iniciales.",
+      ),
+      HelpSection(
         "Leer importes con comodidad",
         "Los importes de los resúmenes tienen más tamaño y peso que sus etiquetas. Las filas ya no reducen el texto automáticamente al modo denso. Se revisaron los tamaños pequeños de cuentas, efectivo, tarjetas, deudas, notas, diálogos, menú y gráficas. Para ampliar o reducir a tu gusto, ve a Configuración → Apariencia → Tamaño de letra; se conserva tu elección y el aumento de accesibilidad del dispositivo. Las fechas de los ejes se muestran con menos etiquetas cuando falta espacio: toca la gráfica para consultar el detalle exacto.",
       ),
@@ -303,6 +307,10 @@ const helpArticles = <String, HelpArticle>{
     "Controla la deuda por moneda y el uso del límite compartido.",
     [
       HelpSection(
+        "Nombre y terminación sobre el diseño",
+        "Los seis diseños personalizados (Avanz Visa Gold, BAC American Express Clásica, BAC PriceSmart Clásica American Express, BAC GasCard Visa, Ficohsa Cash Back Clásica y LAFISE Mastercard Gold) muestran encima de la imagen el Nombre guardado y los últimos cuatro dígitos de la referencia, con el resto enmascarado. El color y la posición se adaptan al producto; Avanz mantiene los grupos verticales. No aparecen vencimientos ni códigos de seguridad. Si quieres cambiar el texto, edita Nombre y referencia de la tarjeta. En Personalizar tarjeta elige el producto correcto; LAFISE de la foto corresponde a Mastercard Gold. La previsualización y el tarjetero usan la misma representación. Es solo presentación: no guarda una fotografía personalizada ni modifica saldos o pagos. Las etiquetas exteriores y el lector de pantalla conservan nombre y terminación legibles.",
+      ),
+      HelpSection(
         'Intereses y cargos',
         'La tarjeta muestra solo los totales del mes actual en dólares y córdobas. Ver detalle abre la pantalla con tarjeta o todas, mes/año, categorías y movimientos. No incluye compras ni pagos.',
       ),
@@ -391,8 +399,12 @@ const helpArticles = <String, HelpArticle>{
         "Una devolución de anualidad o comisión es un reembolso. Si reduce saldo o mínimo del corte, indica esa distribución según lo aplicado por el banco.",
       ),
       HelpSection(
-        "Vigente, cubierto e histórico",
-        "El estado del corte no sustituye la deuda actual de la tarjeta. Revisa el desglose de pagos y créditos para explicar cualquier pendiente.",
+        "4. Consulta cortes anteriores",
+        "En Cortes y pagos, pulsa Historial. Filtra por mes y año de la fecha de corte; aparecen los más recientes primero, en bloques de 25. Ver detalle y pagos abre el saldo y mínimo originales, fechas, cargos e intereses informados, intrafinanciamientos, bonificables y su estado, notas, pagos vinculados y reversiones. Archivos del corte abre los documentos originales, incluidos los guardados por separado por moneda. La consulta histórica no permite editar el corte ni quitar vínculos. Los importes quedan separados en USD y NIO; no se convierten ni se suman cargos nuevamente. Lo pagado cuenta solo pagos válidos vinculados. El pendiente se calcula con los vínculos conservados hoy, no es una fotografía del día del cierre. Los pagos anulados y reversiones retiradas se identifican y no reducen el pendiente. Los datos no registrados no se inventan; consulta el documento del banco.",
+      ),
+      HelpSection(
+        "5. Intereses y cargos cobrados",
+        "Dentro de cada moneda, abre Intereses y cargos cobrados. Se consultan los movimientos reales de intereses, seguros, membresías, anualidades y otras comisiones, con conceptos, fechas, referencias, comprobantes y total. Filtra por tipo; el total abarca todo el período, aunque solo veas 25 movimientos. Las comisiones por adelantos excluyen el capital retirado. No se suman nuevamente al saldo original ni a lo pagado. El rango va desde el día posterior al corte anterior de la misma tarjeta y moneda hasta el cierre inclusive. Si falta ese corte anterior se propone un mes estimado; usa Ajustar período para copiar las fechas del documento. La selección es por fecha registrada, no un vínculo bancario confirmado. El importe del formulario y los cobros de movimientos se mantienen separados. Los bonificables pendientes del documento no se consideran automáticamente cobrados. Los intereses registrados no equivalen a intereses efectivamente pagados.",
       ),
     ],
   ),
