@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -172,20 +172,17 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     return PopScope(
       canPop: !saving,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
-          title: const Text('Cambiar contraseña'),
-        ),
+        appBar: AppBar(title: const Text('Cambiar contraseña')),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(AppSpace.lg),
                 child: Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpace.lg),
                     child: completed
                         ? Column(
                             mainAxisSize: MainAxisSize.min,
@@ -196,22 +193,22 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                 color: green,
                                 size: 58,
                               ),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: AppSpace.md),
                               const Text(
                                 'Contraseña actualizada',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 22,
+                                  fontSize: AppType.title,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpace.md),
                               Text(
                                 'Usa tu nueva contraseña la próxima vez que inicies sesión.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: muted, height: 1.5),
                               ),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: AppSpace.lg),
                               FilledButton(
                                 onPressed: () => Navigator.pop(context),
                                 child: const Text('Volver al inicio'),
@@ -230,25 +227,25 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                     color: blue,
                                     size: 48,
                                   ),
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: AppSpace.md),
                                   const Text(
                                     'Actualiza tu contraseña',
                                     style: TextStyle(
-                                      fontSize: 22,
+                                      fontSize: AppType.title,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: AppSpace.sm),
                                   Text(
                                     supabase.auth.currentUser?.email ?? '',
                                     style: TextStyle(color: muted),
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: AppSpace.sm),
                                   Text(
                                     'Ingresa tu contraseña actual y confirma la nueva.',
                                     style: TextStyle(color: muted, height: 1.5),
                                   ),
-                                  const SizedBox(height: 24),
+                                  const SizedBox(height: AppSpace.lg),
                                   passwordField(
                                     controller: currentPassword,
                                     label: 'Contraseña actual',
@@ -261,7 +258,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                         ? 'Ingresa tu contraseña actual'
                                         : null,
                                   ),
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: AppSpace.md),
                                   passwordField(
                                     controller: newPassword,
                                     label: 'Nueva contraseña',
@@ -278,7 +275,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                       return null;
                                     },
                                   ),
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: AppSpace.md),
                                   passwordField(
                                     controller: confirmation,
                                     label: 'Confirmar nueva contraseña',
@@ -296,7 +293,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                   ),
                                   if (error != null)
                                     Padding(
-                                      padding: const EdgeInsets.only(top: 16),
+                                      padding: const EdgeInsets.only(
+                                        top: AppSpace.md,
+                                      ),
                                       child: Text(
                                         error!,
                                         style: TextStyle(
@@ -307,7 +306,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                         ),
                                       ),
                                     ),
-                                  const SizedBox(height: 24),
+                                  const SizedBox(height: AppSpace.lg),
                                   FilledButton.icon(
                                     onPressed: saving ? null : save,
                                     icon: saving

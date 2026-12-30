@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
 import 'account_card.dart';
@@ -36,7 +37,7 @@ class AccountDesignFields extends StatelessWidget {
           onChanged: (checked) => update('enabled', checked),
         ),
         if (enabled) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           DropdownButtonFormField<String>(
             initialValue: network,
             isExpanded: true,
@@ -50,7 +51,7 @@ class AccountDesignFields extends StatelessWidget {
               if (v != null) update('network', v);
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           TextFormField(
             initialValue: value['last_four']?.toString() ?? '',
             keyboardType: TextInputType.number,
@@ -67,7 +68,7 @@ class AccountDesignFields extends StatelessWidget {
                 : 'Escribe exactamente 4 dígitos',
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         DropdownButtonFormField<String>(
           initialValue: debitDesignLabels.containsKey(style)
               ? style

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
@@ -26,19 +27,19 @@ class StatisticsBars extends StatelessWidget {
       children: [
         for (final row in rows)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 2,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.micro,
                   children: [
                     Text(row.label),
                     Text(formatMoneyCents(row.cents, currency)),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.micro),
                 LinearProgressIndicator(
                   value: row.cents.abs() / maximum,
                   color: row.color,
@@ -81,12 +82,15 @@ class ExpensePie extends StatelessWidget {
       children: [
         for (var i = 0; i < items.length; i++)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.micro),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 5, right: 8),
+                  padding: const EdgeInsets.only(
+                    top: AppSpace.sm,
+                    right: AppSpace.sm,
+                  ),
                   child: Icon(Icons.circle, size: 9, color: categoryColors[i]),
                 ),
                 Expanded(
@@ -111,7 +115,7 @@ class ExpensePie extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           legend,
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           LinearProgressIndicator(
             value: 1,
             color: categoryColors.first,
@@ -142,7 +146,7 @@ class ExpensePie extends StatelessWidget {
           return Row(
             children: [
               pie,
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpace.md),
               Expanded(child: legend),
             ],
           );
@@ -151,7 +155,7 @@ class ExpensePie extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(child: pie),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             legend,
           ],
         );
@@ -209,19 +213,19 @@ class MonthlyBarChart extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             if (detail != null) ...[
-              const SizedBox(height: 3),
+              const SizedBox(height: AppSpace.micro),
               Text(detail!, style: Theme.of(context).textTheme.bodySmall),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.md),
             if (!nonEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 30),
+                padding: EdgeInsets.symmetric(vertical: AppSpace.xl),
                 child: Text(
                   'No hay datos para mostrar en este período.',
                   textAlign: TextAlign.center,
@@ -301,7 +305,7 @@ class _MonthlyBarsPainter extends CustomPainter {
     final grid = Paint()
       ..color = gridColor.withAlpha(110)
       ..strokeWidth = 1;
-    final axisStyle = TextStyle(color: textColor, fontSize: 12);
+    final axisStyle = TextStyle(color: textColor, fontSize: AppType.caption);
     for (var i = 0; i <= 3; i++) {
       final y = top + chartHeight * i / 3;
       canvas.drawLine(Offset(left, y), Offset(size.width - right, y), grid);
@@ -335,7 +339,7 @@ class _MonthlyBarsPainter extends CustomPainter {
       final label = value.label;
       final stride = math.max(1, (54 * scale / slot).ceil());
       if (i % stride != 0 && i != values.length - 1) continue;
-      final labelStyle = TextStyle(color: textColor, fontSize: 12);
+      final labelStyle = TextStyle(color: textColor, fontSize: AppType.caption);
       final labelPainter = TextPainter(
         textScaler: textScaler,
         text: TextSpan(text: label, style: labelStyle),

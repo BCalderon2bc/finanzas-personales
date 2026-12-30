@@ -1,5 +1,4 @@
-import '../../widgets/adaptive_layout.dart';
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../statistics/briefs/financial_brief.dart';
 import '../statistics/insights/insight_repository.dart';
 import '../help/app_help.dart';
@@ -186,16 +185,16 @@ class _PlanningPageState extends State<PlanningPage>
   );
   Widget metric(String label, int units, {bool prominent = false}) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(label, style: TextStyle(color: appMuted)),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             formatBalanceMoneyCents(units, currency),
             style: TextStyle(
-              fontSize: prominent ? 30 : 22,
+              fontSize: prominent ? AppType.amount : AppType.title,
               fontWeight: FontWeight.w700,
               color: balanceDisplayUnits(units) < 0
                   ? Theme.of(context).colorScheme.error
@@ -207,7 +206,10 @@ class _PlanningPageState extends State<PlanningPage>
     ),
   );
   Widget notice(String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+    padding: const EdgeInsets.symmetric(
+      vertical: AppSpace.sm,
+      horizontal: AppSpace.micro,
+    ),
     child: Text(text, style: TextStyle(color: appMuted, height: 1.4)),
   );
   @override
@@ -215,8 +217,7 @@ class _PlanningPageState extends State<PlanningPage>
     topic: widget.goalsOnly ? 'planning_goals' : 'planning_cash',
     ready: !loading && error == null,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: GuideAnchor(
           id: 'title',
           child: Text(
@@ -245,18 +246,7 @@ class _PlanningPageState extends State<PlanningPage>
                 ],
               ),
       ),
-      bottomNavigationBar:
-          compactLayout(context) && snapshot != null && !loading && !saving
-          ? GuideAnchor(
-              id: 'controls',
-              child: CompactActionBar(
-                label: widget.goalsOnly ? 'Nueva meta' : 'Nueva previsión',
-                onPressed: () => edit(widget.goalsOnly),
-              ),
-            )
-          : null,
-      floatingActionButton:
-          compactLayout(context) || snapshot == null || loading || saving
+      floatingActionButton: snapshot == null || loading || saving
           ? null
           : GuideAnchor(
               id: 'controls',
@@ -275,7 +265,7 @@ class _PlanningPageState extends State<PlanningPage>
             : error != null
             ? Center(
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpace.lg),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -308,7 +298,7 @@ class _PlanningPageState extends State<PlanningPage>
       p = projectCash(snapshot!, selected, currency);
     } catch (e) {
       return ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpace.lg),
         children: [
           Text('No se pudo calcular la previsión: $e'),
           TextButton(
@@ -328,11 +318,13 @@ class _PlanningPageState extends State<PlanningPage>
     final known = shownEvents.where((e) => e['amount'] != null).toList();
     final unknown = shownEvents.where((e) => e['amount'] == null).length;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        AppSpace.md,
+        AppSpace.md,
+        100,
+      ),
       children: [
-        notice(
-          'Gastos fijos y suscripciones se gestionan aparte y no se suman aquí. Se conservan tus previsiones manuales; revisa que no repitan una cuota o pago registrado.',
-        ),
         if (!forecast)
           ExpansionTile(
             title: const Text('Próximo mes: pagos e ingresos previstos'),
@@ -354,7 +346,7 @@ class _PlanningPageState extends State<PlanningPage>
               : 'Lo que puedes usar después de reservar compromisos hasta tu próximo ingreso previsto. No suma ese ingreso hasta que lo registres realmente.',
         ),
         Wrap(
-          spacing: 8,
+          spacing: AppSpace.sm,
           children: [
             for (final cur in ['USD', 'NIO'])
               ChoiceChip(
@@ -371,8 +363,8 @@ class _PlanningPageState extends State<PlanningPage>
           ),
           children: [
             Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.micro,
               children: [
                 for (final a in rows('accounts'))
                   if (a['currency'] == currency)
@@ -441,12 +433,12 @@ class _PlanningPageState extends State<PlanningPage>
             ),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(AppSpace.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text('Evolución del saldo previsto'),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.md),
                   SizedBox(
                     height: 210,
                     child: LineChart(
@@ -484,7 +476,9 @@ class _PlanningPageState extends State<PlanningPage>
                               reservedSize: 30,
                               getTitlesWidget: (v, meta) => Text(
                                 '${DateTime(today.year, today.month, today.day + v.toInt()).day}/${DateTime(today.year, today.month, today.day + v.toInt()).month}',
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(
+                                  fontSize: AppType.caption,
+                                ),
                               ),
                             ),
                           ),
@@ -518,10 +512,13 @@ class _PlanningPageState extends State<PlanningPage>
             ),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         const Text(
           'Compromisos e ingresos considerados',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: AppType.section,
+          ),
         ),
         notice(
           'Los pagos sin cuenta asignada se reservan en las cuentas seleccionadas de su moneda. Se incluyen cortes pendientes, cuotas, deudas sin cuotas activas y servicios. Los servicios vencidos se revisan hasta 30 días atrás. Las deudas sin fecha no se proyectan. En deudas sin cuotas solo se conoce el capital pendiente; los intereses no programados quedan fuera. No se convierten monedas.',
@@ -542,7 +539,7 @@ class _PlanningPageState extends State<PlanningPage>
               ),
             ),
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.md),
         ExpansionTile(
           title: const Text('Gestionar previsiones manuales'),
           subtitle: const Text('Activas y últimas 50 realizadas'),
@@ -569,18 +566,23 @@ class _PlanningPageState extends State<PlanningPage>
   }
 
   Widget goals() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.md,
+      AppSpace.md,
+      AppSpace.md,
+      100,
+    ),
     children: [
       notice(
         'Se muestran las metas activas y las últimas 50 archivadas. Define una cantidad y una fecha. El dinero «ya apartado» se reserva para esta meta dentro de una cuenta; no es un ingreso ni una transferencia. No asignes el mismo dinero a varias metas.',
       ),
       if (rows('goals').isEmpty)
         const Padding(
-          padding: EdgeInsets.all(24),
+          padding: EdgeInsets.all(AppSpace.lg),
           child: Column(
             children: [
               Icon(Icons.savings_outlined, size: 56),
-              SizedBox(height: 12),
+              SizedBox(height: AppSpace.md),
               Text('Tu próxima meta empieza aquí'),
               Text('Crea una meta y calcula cuánto separar cada mes.'),
             ],
@@ -589,7 +591,7 @@ class _PlanningPageState extends State<PlanningPage>
       for (final g in rows('goals'))
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -599,7 +601,7 @@ class _PlanningPageState extends State<PlanningPage>
                       child: Text(
                         '${g['name']}',
                         style: const TextStyle(
-                          fontSize: 20,
+                          fontSize: AppType.section,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -610,14 +612,14 @@ class _PlanningPageState extends State<PlanningPage>
                 Text(
                   '${planDateText(planDate(g['deadline']))} · ${g['currency']}${g['archived'] == true ? ' · Archivada' : ''}',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 LinearProgressIndicator(
                   value:
                       (moneyCents(g['saved_amount']) /
                               moneyCents(g['target_amount']))
                           .clamp(0.0, 1.0),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   '${formatMoneyCents(moneyCents(g['saved_amount']), g['currency'])} de ${formatMoneyCents(moneyCents(g['target_amount']), g['currency'])}',
                 ),
@@ -632,7 +634,7 @@ class _PlanningPageState extends State<PlanningPage>
                       '${planDate(g['deadline']).isBefore(planDate(snapshot!['today'])) ? 'Pendiente ahora' : 'Aporte mensual sugerido'}: ${formatMoneyCents(goalMonthlyUnits(g, planDate(snapshot!['today'])), g['currency'])}',
                       style: TextStyle(
                         color: primaryColor,
-                        fontSize: 18,
+                        fontSize: AppType.section,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

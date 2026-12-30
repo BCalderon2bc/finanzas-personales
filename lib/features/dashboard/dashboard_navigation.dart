@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/supabase_client.dart';
 import '../../data/productivity_repository.dart';
 import '../reliability/money_review_page.dart';
@@ -231,7 +232,7 @@ class _DashboardNavigationState extends State<DashboardNavigation>
         .where((d) => !hiddenModules.contains(d.name))
         .toList();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Material(
         color: Colors.white.withValues(alpha: .035),
         borderRadius: BorderRadius.circular(14),
@@ -251,10 +252,15 @@ class _DashboardNavigationState extends State<DashboardNavigation>
               borderRadius: BorderRadius.circular(14),
             ),
             tilePadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 3,
+              horizontal: AppSpace.md,
+              vertical: AppSpace.micro,
             ),
-            childrenPadding: const EdgeInsets.fromLTRB(20, 0, 6, 10),
+            childrenPadding: const EdgeInsets.fromLTRB(
+              AppSpace.lg,
+              0,
+              AppSpace.sm,
+              AppSpace.sm,
+            ),
             iconColor: appNavigationText,
             collapsedIconColor: appNavigationText,
             leading: Icon(
@@ -272,7 +278,7 @@ class _DashboardNavigationState extends State<DashboardNavigation>
               group.title.toUpperCase(),
               style: TextStyle(
                 color: appNavigationText,
-                fontSize: 14,
+                fontSize: AppType.caption,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.1,
               ),
@@ -281,7 +287,7 @@ class _DashboardNavigationState extends State<DashboardNavigation>
               '${destinations.length} opciones',
               style: TextStyle(
                 color: appNavigationText.withValues(alpha: .65),
-                fontSize: 14,
+                fontSize: AppType.caption,
               ),
             ),
             onExpansionChanged: (expanded) {
@@ -302,19 +308,21 @@ class _DashboardNavigationState extends State<DashboardNavigation>
                     ),
                   ),
                 ),
-                padding: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.only(left: AppSpace.sm),
                 child: Column(
                   children: [
                     for (final destination in destinations)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpace.micro,
+                        ),
                         child: ListTile(
                           minTileHeight: 48,
                           minLeadingWidth: 18,
                           horizontalTitleGap: 12,
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 3,
+                            horizontal: AppSpace.md,
+                            vertical: AppSpace.micro,
                           ),
                           leading: Icon(
                             icon(destination),
@@ -324,7 +332,7 @@ class _DashboardNavigationState extends State<DashboardNavigation>
                           title: Text(
                             menuLabels[destination]!,
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: AppType.caption,
                               fontWeight: FontWeight.w400,
                               height: 1.3,
                               color: appNavigationText.withValues(
@@ -365,7 +373,10 @@ class _DashboardNavigationState extends State<DashboardNavigation>
     final theme = Theme.of(context);
     final profile = ListTile(
       dense: false,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.micro,
+      ),
       leading: const Icon(Icons.account_circle_outlined),
       title: Text(
         widget.activeName?.trim().isNotEmpty == true
@@ -382,14 +393,14 @@ class _DashboardNavigationState extends State<DashboardNavigation>
     );
     final list = ListView(
       primary: false,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
       children: [
         profile,
         const Divider(),
         for (final g in mainMenuGroups)
           if (g.id == 'settings')
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpace.sm),
               child: ListTile(
                 tileColor: Colors.white.withValues(alpha: .035),
                 shape: RoundedRectangleBorder(
@@ -413,7 +424,7 @@ class _DashboardNavigationState extends State<DashboardNavigation>
           else if (g.destinations.length == 1 &&
               !hiddenModules.contains(g.destinations.single.name))
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: AppSpace.sm),
               child: ListTile(
                 tileColor: Colors.white.withValues(alpha: .035),
                 shape: RoundedRectangleBorder(

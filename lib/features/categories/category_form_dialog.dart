@@ -1,4 +1,4 @@
-import '../../data/category_form_logic.dart';
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted, appSurfaceMuted;
 import 'package:flutter/material.dart';
 import '../../widgets/category_style.dart';
@@ -19,7 +19,6 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
   final formKey = GlobalKey<FormState>();
   late final TextEditingController nameController;
   late String type, iconKey, colorHex;
-  bool submitted = false;
   bool get editing => widget.category != null;
 
   @override
@@ -29,7 +28,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
     nameController = TextEditingController(
       text: category?['name']?.toString() ?? '',
     );
-    type = category?['category_type'] == 'income' ? 'income' : 'expense';
+    type = category?['category_type']?.toString() ?? 'expense';
     iconKey = category?['icon']?.toString() ?? 'category';
     final hex = category?['color']?.toString().replaceAll('#', '').trim() ?? '';
     colorHex = RegExp(r'^[a-fA-F0-9]{6}$').hasMatch(hex)
@@ -46,8 +45,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
   }
 
   void save() {
-    if (submitted || !formKey.currentState!.validate()) return;
-    submitted = true;
+    if (!formKey.currentState!.validate()) return;
     Navigator.pop(context, <String, dynamic>{
       'name': nameController.text.trim(),
       'category_type': type,
@@ -71,7 +69,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   decoration: BoxDecoration(
                     color: color.withAlpha(12),
                     borderRadius: BorderRadius.circular(18),
@@ -80,7 +78,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.all(AppSpace.md),
                         decoration: BoxDecoration(
                           color: color,
                           borderRadius: BorderRadius.circular(15),
@@ -91,7 +89,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                           size: 28,
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: AppSpace.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,14 +99,17 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                                   ? 'Tu categoría'
                                   : nameController.text.trim(),
                               style: const TextStyle(
-                                fontSize: 17,
+                                fontSize: AppType.body,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpace.micro),
                             Text(
                               type == 'income' ? 'Ingreso' : 'Gasto',
-                              style: TextStyle(color: color, fontSize: 14),
+                              style: TextStyle(
+                                color: color,
+                                fontSize: AppType.caption,
+                              ),
                             ),
                           ],
                         ),
@@ -116,11 +117,9 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.lg),
                 TextFormField(
                   controller: nameController,
-                  autofocus: !editing,
-                  maxLength: 100,
                   onChanged: (_) => setState(() {}),
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
@@ -129,14 +128,24 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                   ),
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => save(),
-                  validator: (value) => categoryNameError(
-                    value,
-                    type,
-                    widget.categories,
-                    editingId: widget.category?['id'],
-                  ),
+                  validator: (value) {
+                    final name = (value ?? '').trim();
+                    if (name.isEmpty)
+                      return 'Escribe el nombre de la categoría';
+                    final editingId = widget.category?['id'];
+                    final duplicate = widget.categories.any(
+                      (c) =>
+                          c['id'] != editingId &&
+                          c['category_type'] == type &&
+                          c['name'].toString().trim().toLowerCase() ==
+                              name.toLowerCase(),
+                    );
+                    return duplicate
+                        ? 'Ya existe una categoría de este tipo con ese nombre'
+                        : null;
+                  },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: type,
                   decoration: const InputDecoration(labelText: 'Tipo'),
@@ -152,21 +161,24 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                 ),
                 if (editing)
                   Padding(
-                    padding: EdgeInsets.only(top: 8),
+                    padding: EdgeInsets.only(top: AppSpace.sm),
                     child: Text(
                       'El tipo se conserva para mantener la clasificación del historial.',
-                      style: TextStyle(color: appMuted, fontSize: 14),
+                      style: TextStyle(
+                        color: appMuted,
+                        fontSize: AppType.caption,
+                      ),
                     ),
                   ),
-                const SizedBox(height: 22),
+                const SizedBox(height: AppSpace.lg),
                 const Text(
                   'Icono',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.sm,
                   children: [
                     ...categoryIconOptions.entries.map((entry) {
                       final selected = iconKey == entry.key;
@@ -189,15 +201,15 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                     }),
                   ],
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: AppSpace.lg),
                 const Text(
                   'Color',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.sm,
                   children: [
                     ...categoryColorOptions.map((hex) {
                       final selected = colorHex == hex;

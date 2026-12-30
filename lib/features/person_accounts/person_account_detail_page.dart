@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../widgets/app_motion.dart';
 import 'person_note_reader.dart';
 import '../../widgets/collapsible_filters.dart';
@@ -351,20 +351,20 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                       '${preview['name']}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       '${personBalanceLabel(balance)} · ${formatMoneyCents(balance.abs(), 'NIO')}',
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       'Se borrarán la cuenta, sus ${preview['entry_count']} movimientos (incluidos los anulados) '
                       'y sus ${preview['closure_count']} cierres acordados.',
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     const Text(
                       'Esta acción es permanente. Eliminar este registro no equivale a pagar ni a cobrar el saldo pendiente.',
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.md),
                     TextField(
                       autocorrect: false,
                       enableSuggestions: false,
@@ -635,22 +635,22 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
   }
 
   Widget sharedNotesSection() => Card(
-    margin: const EdgeInsets.only(top: 12),
+    margin: const EdgeInsets.only(top: AppSpace.md),
     child: Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               const Icon(Icons.sticky_note_2_outlined, size: 20),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   'Notas (${notes.length})',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 16,
+                    fontSize: AppType.body,
                   ),
                 ),
               ),
@@ -662,13 +662,13 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           if (notes.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
+              padding: EdgeInsets.symmetric(vertical: AppSpace.sm),
               child: Text(
                 'Sin notas compartidas aún.',
-                style: TextStyle(fontSize: 14),
+                style: TextStyle(fontSize: AppType.caption),
               ),
             )
           else
@@ -703,9 +703,9 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         : const Color(0xFF397455);
     return Card(
       key: ValueKey(row['id']),
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -719,7 +719,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                       : Icons.shopping_bag_outlined,
                   color: color,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
                     personEntryLabel(visibleRow),
@@ -760,17 +760,17 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
             ),
             AdaptiveColumns(
               minColumnWidth: 245,
-              spacing: 18,
+              spacing: AppSpace.md,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if ('${row['description'] ?? ''}'.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                        padding: const EdgeInsets.only(top: AppSpace.sm),
                         child: Text('${row['description']}'),
                       ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       '${dateText(row['entry_date'])}${voided ? ' · ANULADO' : ''}${isClosed(row) ? ' · CERRADO' : ''}',
                     ),
@@ -812,7 +812,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                   ],
                 ),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(12),
@@ -823,7 +823,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                       Text(
                         '${plus ? '+' : '−'}${formatRecordMoneyCents(moneyCents(row['amount']), '${row['currency']}')}',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: AppType.section,
                           fontWeight: FontWeight.w700,
                           color: color,
                           decoration: voided
@@ -837,10 +837,10 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                         ),
                       if (!voided)
                         Padding(
-                          padding: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.only(top: AppSpace.sm),
                           child: Text(
                             'Saldo tras el movimiento: ${personBalanceLabel(running)} ${formatMoneyCents(running.abs(), 'NIO')}',
-                            style: const TextStyle(fontSize: 14),
+                            style: const TextStyle(fontSize: AppType.caption),
                           ),
                         ),
                     ],
@@ -876,7 +876,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
       GuideAnchor(
         id: 'balance',
         child: Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpace.lg),
           decoration: BoxDecoration(
             color: color.withAlpha(16),
             borderRadius: BorderRadius.circular(20),
@@ -886,18 +886,18 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
             children: [
               Text(
                 personBalanceLabel(balance),
-                style: TextStyle(fontSize: 18, color: color),
+                style: TextStyle(fontSize: AppType.section, color: color),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 formatMoneyCents(balance.abs(), 'NIO'),
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: AppType.amount,
                   fontWeight: FontWeight.w800,
                   color: color,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               const Text('Saldo actual en córdobas'),
               if (!isOwner)
                 Text(
@@ -910,14 +910,14 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
           ),
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       OutlinedButton.icon(
         onPressed: saving ? null : () => openChanges(),
         icon: const Icon(Icons.history_rounded),
         label: const Text('Historial de cambios'),
       ),
       if (isOwner) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         GuideAnchor(
           id: 'closures',
           child: Card(
@@ -948,7 +948,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
       ],
       if ('${account['notes'] ?? ''}'.isNotEmpty)
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
           child: Text('${account['notes']}'),
         ),
       GuideAnchor(id: 'notes', child: sharedNotesSection()),
@@ -965,12 +965,12 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         'Historial de movimientos',
         style: Theme.of(context).textTheme.titleLarge,
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: AppSpace.micro),
       Text(
         'Últimos movimientos ingresados primero',
         style: Theme.of(context).textTheme.bodySmall,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpace.sm),
       CollapsibleFilters(
         children: [
           AdaptiveColumns(
@@ -991,10 +991,10 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
           ),
         ],
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpace.sm),
       if (entries.isEmpty)
         const Padding(
-          padding: EdgeInsets.all(24),
+          padding: EdgeInsets.all(AppSpace.lg),
           child: Text(
             'Registra la primera compra o el saldo anterior para comenzar.',
             textAlign: TextAlign.center,
@@ -1002,7 +1002,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
         ),
       if (entries.isNotEmpty && visibleHistory.isEmpty)
         const Padding(
-          padding: EdgeInsets.all(20),
+          padding: EdgeInsets.all(AppSpace.lg),
           child: Text('No hay movimientos que coincidan con los filtros.'),
         ),
       for (final row in visibleHistory)
@@ -1055,8 +1055,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
       ready: !loading && error == null,
       excludedTargets: {if (!canAdd) 'add', if (!isOwner) 'closures'},
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: Text(
@@ -1160,7 +1159,7 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                   ? const Center(child: CircularProgressIndicator())
                   : error != null
                   ? ListView(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(AppSpace.lg),
                       children: [
                         SelectableText(error!),
                         TextButton(
@@ -1175,9 +1174,9 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(
                           gutter,
-                          16,
+                          AppSpace.md,
                           gutter,
-                          compact ? 24 : 110,
+                          compact ? AppSpace.lg : 110,
                         ),
                         children: [
                           LayoutBuilder(
@@ -1190,8 +1189,8 @@ class _PersonAccountDetailPageState extends State<PersonAccountDetailPage> {
                                     )
                                   : constraints.maxWidth;
                               return Wrap(
-                                spacing: 24,
-                                runSpacing: 18,
+                                spacing: AppSpace.lg,
+                                runSpacing: AppSpace.md,
                                 children: [
                                   SizedBox(
                                     width: summaryWidth,

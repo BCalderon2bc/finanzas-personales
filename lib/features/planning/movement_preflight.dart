@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/productivity_repository.dart'
@@ -79,7 +80,7 @@ Future<bool> approveMovement(
                     const Text(
                       'Este movimiento no tiene categoría. Puedes asignarla para que tus reportes queden mejor organizados.',
                     ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   const Text(
                     'Tú decides. No se elimina ni corrige nada automáticamente.',
                   ),

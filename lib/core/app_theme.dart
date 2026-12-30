@@ -1,3 +1,4 @@
+import 'design_tokens.dart';
 import '../widgets/app_motion.dart' show AppPageTransitionsBuilder;
 import 'appearance.dart';
 import 'package:flutter/material.dart';
@@ -63,10 +64,10 @@ ThemeData createAppTheme() {
         : VisualDensity.standard,
   );
   final controlShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(16),
   );
   final surfaceShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(20),
+    borderRadius: BorderRadius.circular(24),
     side: BorderSide(color: appBorder),
   );
   final inputBorder = OutlineInputBorder(
@@ -74,37 +75,86 @@ ThemeData createAppTheme() {
     borderSide: BorderSide(color: appBorder),
   );
   final type = base.textTheme.copyWith(
-    headlineMedium: base.textTheme.headlineMedium?.copyWith(
+    displayLarge: base.textTheme.displayLarge?.copyWith(
+      fontSize: AppType.displayLarge,
       fontWeight: FontWeight.w700,
-      letterSpacing: -0.35,
+      height: 1.1,
+    ),
+    displayMedium: base.textTheme.displayMedium?.copyWith(
+      fontSize: AppType.displayMedium,
+      fontWeight: FontWeight.w700,
+      height: 1.1,
+    ),
+    displaySmall: base.textTheme.displaySmall?.copyWith(
+      fontSize: AppType.display,
+      fontWeight: FontWeight.w700,
+      height: 1.15,
+    ),
+    headlineLarge: base.textTheme.headlineLarge?.copyWith(
+      fontSize: AppType.hero,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+    ),
+    headlineMedium: base.textTheme.headlineMedium?.copyWith(
+      fontSize: AppType.amount,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
     ),
     headlineSmall: base.textTheme.headlineSmall?.copyWith(
+      fontSize: AppType.heading,
       fontWeight: FontWeight.w700,
-      letterSpacing: -0.35,
+      height: 1.25,
     ),
     titleLarge: base.textTheme.titleLarge?.copyWith(
-      fontSize: 22,
+      fontSize: AppType.title,
       fontWeight: FontWeight.w700,
-      letterSpacing: -0.25,
+      height: 1.25,
+      letterSpacing: -.25,
     ),
     titleMedium: base.textTheme.titleMedium?.copyWith(
-      fontSize: 19,
+      fontSize: AppType.section,
       fontWeight: FontWeight.w700,
+      height: 1.3,
       letterSpacing: 0,
     ),
-    titleSmall: base.textTheme.titleSmall?.copyWith(fontSize: 17, height: 1.35),
-    bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.4),
-    bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 16, height: 1.42),
-    bodySmall: base.textTheme.bodySmall?.copyWith(
-      fontSize: 14,
-      color: appMuted,
-      height: 1.4,
-    ),
-    labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 16),
-    labelMedium: base.textTheme.labelMedium?.copyWith(fontSize: 16),
-    labelLarge: base.textTheme.labelLarge?.copyWith(
-      fontSize: 16,
+    titleSmall: base.textTheme.titleSmall?.copyWith(
+      fontSize: AppType.body,
       fontWeight: FontWeight.w600,
+      height: 1.4,
+      letterSpacing: 0,
+    ),
+    bodyLarge: base.textTheme.bodyLarge?.copyWith(
+      fontSize: AppType.body,
+      height: 1.45,
+      letterSpacing: 0,
+    ),
+    bodyMedium: base.textTheme.bodyMedium?.copyWith(
+      fontSize: AppType.body,
+      height: 1.45,
+      letterSpacing: 0,
+    ),
+    bodySmall: base.textTheme.bodySmall?.copyWith(
+      fontSize: AppType.caption,
+      color: appMuted,
+      height: 1.45,
+      letterSpacing: 0,
+    ),
+    labelLarge: base.textTheme.labelLarge?.copyWith(
+      fontSize: AppType.body,
+      fontWeight: FontWeight.w600,
+      height: 1.25,
+      letterSpacing: 0,
+    ),
+    labelMedium: base.textTheme.labelMedium?.copyWith(
+      fontSize: AppType.caption,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+      letterSpacing: 0,
+    ),
+    labelSmall: base.textTheme.labelSmall?.copyWith(
+      fontSize: AppType.caption,
+      fontWeight: FontWeight.w500,
+      height: 1.3,
       letterSpacing: 0,
     ),
   );
@@ -128,7 +178,7 @@ ThemeData createAppTheme() {
       foregroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      scrolledUnderElevation: 1,
+      scrolledUnderElevation: 0,
       shadowColor: appText.withValues(alpha: .14),
       centerTitle: false,
       titleTextStyle: type.titleLarge?.copyWith(color: Colors.white),
@@ -145,14 +195,17 @@ ThemeData createAppTheme() {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shadowColor: appNavy.withValues(alpha: .08),
-      margin: const EdgeInsets.symmetric(vertical: 5),
+      margin: const EdgeInsets.symmetric(vertical: AppSpace.sm),
       clipBehavior: Clip.antiAlias,
       shape: surfaceShape,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: scheme.surfaceContainerLow,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.md,
+      ),
       border: inputBorder,
       enabledBorder: inputBorder,
       disabledBorder: inputBorder,
@@ -167,8 +220,8 @@ ThemeData createAppTheme() {
       ),
       labelStyle: TextStyle(color: appMuted),
       hintStyle: TextStyle(color: appMuted),
-      helperStyle: TextStyle(fontSize: 16, color: appMuted),
-      errorStyle: const TextStyle(fontSize: 16),
+      helperStyle: TextStyle(fontSize: AppType.body, color: appMuted),
+      errorStyle: const TextStyle(fontSize: AppType.body),
       helperMaxLines: 3,
       errorMaxLines: 3,
       prefixIconColor: appMuted,
@@ -177,7 +230,10 @@ ThemeData createAppTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.md,
+        ),
         shape: controlShape,
         animationDuration: Duration(
           milliseconds: AppearanceController.instance.motion ? 120 : 0,
@@ -189,7 +245,10 @@ ThemeData createAppTheme() {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 48),
         side: BorderSide(color: appBorder),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.md,
+        ),
         shape: controlShape,
         animationDuration: Duration(
           milliseconds: AppearanceController.instance.motion ? 120 : 0,
@@ -199,8 +258,11 @@ ThemeData createAppTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
         shape: controlShape,
         animationDuration: Duration(
           milliseconds: AppearanceController.instance.motion ? 120 : 0,
@@ -217,10 +279,19 @@ ThemeData createAppTheme() {
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.md,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       titleTextStyle: type.titleLarge,
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      contentTextStyle: type.bodyMedium,
+      actionsPadding: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        0,
+        AppSpace.md,
+        AppSpace.md,
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: scheme.surface,
@@ -278,16 +349,26 @@ ThemeData createAppTheme() {
       iconColor: primaryColor,
       collapsedIconColor: appMuted,
     ),
+    dataTableTheme: DataTableThemeData(
+      headingTextStyle: type.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+      dataTextStyle: type.bodyMedium,
+      horizontalMargin: AppSpace.md,
+      columnSpacing: AppSpace.lg,
+      dataRowMinHeight: 56,
+    ),
     dividerTheme: DividerThemeData(
       color: appBorder.withAlpha(180),
       thickness: 1,
     ),
     listTileTheme: ListTileThemeData(
-      titleTextStyle: type.bodyLarge,
-      subtitleTextStyle: type.bodyMedium?.copyWith(color: appMuted),
+      titleTextStyle: type.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+      subtitleTextStyle: type.bodySmall?.copyWith(color: appMuted),
       iconColor: primaryColor,
       textColor: appText,
-      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.micro,
+      ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: primaryColor,

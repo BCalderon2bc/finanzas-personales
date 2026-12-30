@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import '../../widgets/app_motion.dart';
@@ -115,18 +116,21 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
         ? cardCostRows(data!['reserved'])
         : cardCostRows(periodData(key)['rows']);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             label,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: AppType.body,
+            ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: AppSpace.sm),
           Wrap(
-            spacing: 8,
-            runSpacing: 6,
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.sm,
             children: [
               for (final cur in currencies)
                 OutlinedButton(
@@ -138,10 +142,10 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
                         formatMoneyCents(total(rows, kind, cur), cur),
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 17,
+                          fontSize: AppType.body,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.micro),
                       const Icon(Icons.chevron_right, size: 18),
                     ],
                   ),
@@ -155,7 +159,7 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(AppSpace.md),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.primary.withValues(alpha: .035),
       border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
@@ -167,11 +171,14 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
         Row(
           children: [
             const Icon(Icons.price_change_outlined),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             const Expanded(
               child: Text(
                 'Intereses y cargos',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppType.section,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             IconButton(
@@ -184,7 +191,7 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
         const Text(
           'Cargos registrados, no aplicación de pagos a intereses. Toca un importe para ver sus movimientos.',
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         DropdownButtonFormField<String>(
           initialValue: currency,
           decoration: const InputDecoration(labelText: 'Moneda original'),
@@ -202,7 +209,7 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
         ),
         if (busy)
           const Padding(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.all(AppSpace.md),
             child: LinearProgressIndicator(),
           ),
         if (failed)
@@ -211,7 +218,7 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
             child: const Text('No se pudo cargar el resumen. Reintentar'),
           ),
         if (data != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           amountLine('Intereses · este mes', 'interest', 'month'),
           amountLine('Intereses · este año', 'interest', 'year'),
           amountLine(
@@ -224,10 +231,10 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
             'Desglose del período',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.sm,
             children: [
               for (final entry in const {
                 'month': 'Este mes',
@@ -266,7 +273,7 @@ class _CardCostsPanelState extends State<CardCostsPanel> {
           ),
           const Text(
             'Los pendientes pueden bonificarse: se muestran aparte y no se suman a intereses cobrados. Incluye reservas de cortes archivados que siguen pendientes. Los pagos y devoluciones no integran estos cargos; una devolución no se atribuye automáticamente a intereses. Solo se incluyen registros hasta hoy, sin convertir ni sumar monedas.',
-            style: TextStyle(fontSize: 14, height: 1.5),
+            style: TextStyle(fontSize: AppType.caption, height: 1.5),
           ),
         ],
       ],
@@ -338,7 +345,10 @@ class _CardCostDetailState extends State<_CardCostDetail> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+    insetPadding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.md,
+      vertical: AppSpace.lg,
+    ),
     title: Text(cardCostLabels[widget.kind]!),
     content: SizedBox(
       width: 620,
@@ -377,7 +387,7 @@ class _CardCostDetailState extends State<_CardCostDetail> {
                 final row = rows[i];
                 final day = DateTime.parse('${row['date']}').toLocal();
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -392,7 +402,7 @@ class _CardCostDetailState extends State<_CardCostDetail> {
                           '${row['currency']}',
                         ),
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: AppType.section,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

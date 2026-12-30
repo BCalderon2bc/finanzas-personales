@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'card_costs_panel.dart';
 import '../../widgets/app_motion.dart';
 import 'package:flutter/material.dart';
@@ -43,11 +44,14 @@ class CreditCardSummaryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+    insetPadding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.md,
+      vertical: AppSpace.lg,
+    ),
     title: Row(
       children: [
         Icon(Icons.credit_card_outlined, color: primaryColor),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.sm),
         const Expanded(child: Text('Resumen de la tarjeta')),
       ],
     ),
@@ -68,14 +72,14 @@ class CreditCardSummaryDialog extends StatelessWidget {
   );
 
   Widget line(String label, String amount, {bool strong = false}) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Text(label, style: TextStyle(color: strong ? null : appMuted)),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Flexible(
           child: Text(
             amount,
@@ -99,7 +103,7 @@ class CreditCardSummaryDialog extends StatelessWidget {
     Widget currencyPanel(CardCurrencySummary s) {
       final credit = balanceDisplayUnits(s.registered) < 0;
       return Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           border: Border.all(color: appBorder),
           borderRadius: BorderRadius.circular(18),
@@ -111,25 +115,25 @@ class CreditCardSummaryDialog extends StatelessWidget {
               s.currency == 'USD' ? 'DÓLARES · USD' : 'CÓRDOBAS · NIO',
               style: TextStyle(
                 color: primaryColor,
-                fontSize: 14,
+                fontSize: AppType.caption,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               credit ? 'Saldo a favor' : 'Deuda registrada',
               style: TextStyle(color: appMuted),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.micro),
             Text(
               money(s.registered.abs(), s.currency),
               style: TextStyle(
-                fontSize: 26,
+                fontSize: AppType.heading,
                 fontWeight: FontWeight.w800,
                 color: credit ? const Color(0xFF397455) : primaryColor,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             line('Saldo inicial', money(s.opening, s.currency)),
             line('Cargos procesados', money(s.charges, s.currency)),
             line('Pagos', money(s.payments, s.currency)),
@@ -149,7 +153,7 @@ class CreditCardSummaryDialog extends StatelessWidget {
             if (s.registered != 0 && balanceDisplayUnits(s.registered) == 0)
               Text(
                 'Saldo inferior a un centavo; se muestra como cero.',
-                style: TextStyle(color: appMuted, fontSize: 14),
+                style: TextStyle(color: appMuted, fontSize: AppType.caption),
               ),
           ],
         ),
@@ -162,16 +166,19 @@ class CreditCardSummaryDialog extends StatelessWidget {
       children: [
         Text(
           agendaCardLabel(card, includeName: false),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: AppType.section,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.micro),
         Text(
           'Situación actual · Todo el historial registrado',
           style: TextStyle(color: appMuted),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.md),
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(AppSpace.md),
           decoration: BoxDecoration(
             color: accent.withAlpha(12),
             borderRadius: BorderRadius.circular(20),
@@ -183,22 +190,22 @@ class CreditCardSummaryDialog extends StatelessWidget {
                 over ? 'Límite excedido' : 'Disponible estimado',
                 style: TextStyle(color: accent),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 available == null
                     ? 'Pendiente de tasa'
                     : money(over ? available.abs() : available, base),
                 style: TextStyle(
-                  fontSize: 29,
+                  fontSize: AppType.heading,
                   fontWeight: FontWeight.w800,
                   color: accent,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.sm),
               line('Límite compartido', money(summary.limit, base)),
               line('Uso estimado', money(summary.used, base)),
               if (summary.used != null && summary.limit > 0) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
@@ -212,9 +219,9 @@ class CreditCardSummaryDialog extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         CardCostsPanel(cardId: '${card['id']}'),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.md),
         LayoutBuilder(
           builder: (context, box) {
             final columns =
@@ -224,8 +231,8 @@ class CreditCardSummaryDialog extends StatelessWidget {
                 : 1;
             final width = (box.maxWidth - (columns - 1) * 12) / columns;
             return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: AppSpace.md,
+              runSpacing: AppSpace.md,
               children: [
                 for (final s in summary.currencies)
                   SizedBox(width: width, child: currencyPanel(s)),
@@ -233,37 +240,49 @@ class CreditCardSummaryDialog extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         Text(
           'Saldo inicial + cargos − pagos − devoluciones = saldo procesado. Los cargos incluyen compras, retiros de efectivo, intereses, seguros y comisiones.',
-          style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+          style: TextStyle(
+            color: appMuted,
+            fontSize: AppType.caption,
+            height: 1.4,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Text(
           'La deuda registrada suma los intereses bonificables pendientes al saldo procesado. Los flotantes se muestran por separado; no son cargos procesados.',
-          style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+          style: TextStyle(
+            color: appMuted,
+            fontSize: AppType.caption,
+            height: 1.4,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Text(
           'El disponible usa el límite compartido, los flotantes, las reservas y las exclusiones de cargos configuradas. Los saldos a favor también cuentan. '
           '${summary.used == null ? 'Configura una tasa válida en la tarjeta para estimar el disponible entre monedas.' : 'La conversión usa la tasa de la tarjeta: C\$${card['limit_exchange_rate'] ?? 'sin definir'} por USD 1; solo se necesita si hay saldo en la otra moneda.'}',
-          style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+          style: TextStyle(
+            color: appMuted,
+            fontSize: AppType.caption,
+            height: 1.4,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
           title: const Text(
             'Ver importes exactos',
-            style: TextStyle(fontSize: 14),
+            style: TextStyle(fontSize: AppType.caption),
           ),
           subtitle: Text(
             'Sin redondeo de presentación · 6 decimales',
-            style: TextStyle(color: appMuted, fontSize: 14),
+            style: TextStyle(color: appMuted, fontSize: AppType.caption),
           ),
           children: [
             for (final s in summary.currencies) ...[
               Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(top: AppSpace.md),
                 child: Text(
                   s.currency,
                   style: const TextStyle(fontWeight: FontWeight.w700),
@@ -295,7 +314,7 @@ class CreditCardSummaryDialog extends StatelessWidget {
               ),
             Text(
               'Los valores convertidos del límite son estimaciones a la tasa configurada.',
-              style: TextStyle(color: appMuted, fontSize: 14),
+              style: TextStyle(color: appMuted, fontSize: AppType.caption),
             ),
           ],
         ),

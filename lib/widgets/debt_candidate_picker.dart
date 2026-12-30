@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../data/financial_payment_repository.dart' show paymentRpc;
 import '../data/productivity_repository.dart'
@@ -117,7 +118,7 @@ class _DebtCandidatePickerState extends State<_DebtCandidatePicker> {
             ),
             onSubmitted: busy ? null : (_) => load(),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Expanded(
             child: ListView(
               children: [
@@ -137,7 +138,7 @@ class _DebtCandidatePickerState extends State<_DebtCandidatePicker> {
                 ),
                 if (busy)
                   const Padding(
-                    padding: EdgeInsets.all(16),
+                    padding: EdgeInsets.all(AppSpace.md),
                     child: Center(child: CircularProgressIndicator()),
                   ),
                 if (error != null)
@@ -150,7 +151,7 @@ class _DebtCandidatePickerState extends State<_DebtCandidatePicker> {
                   ),
                 if (!busy && error == null && rows.isEmpty)
                   const Padding(
-                    padding: EdgeInsets.all(16),
+                    padding: EdgeInsets.all(AppSpace.md),
                     child: Text(
                       'No hay registros disponibles con este filtro.',
                     ),

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -159,25 +160,25 @@ class _PersonEntryChangesDialogState extends State<PersonEntryChangesDialog> {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Icon(icon, color: theme.colorScheme.primary, size: 20),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(action, style: theme.textTheme.titleSmall),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.micro),
             Text(
               '${actorLabel(row)} · ${dateLabel(row['changed_at'], withTime: true)}',
               style: theme.textTheme.bodySmall,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               '${movementLabel(after)} · ${formatRecordMoneyCents(moneyCents(after['amount']), currency)}',
             ),
@@ -195,7 +196,7 @@ class _PersonEntryChangesDialogState extends State<PersonEntryChangesDialog> {
             ],
             for (final (title, value) in changes)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: AppSpace.sm),
                 child: Text('$title · $value'),
               ),
           ],
@@ -220,14 +221,14 @@ class _PersonEntryChangesDialogState extends State<PersonEntryChangesDialog> {
             'Se muestran los cambios registrados desde que se habilitó el historial.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           ...rows.map(eventCard),
           if (rows.isEmpty && !loading && error == null)
             const Text('Aún no hay cambios registrados.'),
           if (error case final message?) Text(message),
           if (loading)
             const Padding(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.all(AppSpace.md),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (error != null && hasMore)

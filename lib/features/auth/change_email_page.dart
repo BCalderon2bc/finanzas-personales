@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -112,20 +112,17 @@ class _ChangeEmailPageState extends State<ChangeEmailPage> {
     return PopScope(
       canPop: !busy,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
-          title: const Text('Correo electrónico'),
-        ),
+        appBar: AppBar(title: const Text('Correo electrónico')),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(AppSpace.lg),
                 child: Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpace.lg),
                     child: Form(
                       key: formKey,
                       child: Column(
@@ -135,12 +132,12 @@ class _ChangeEmailPageState extends State<ChangeEmailPage> {
                           SelectableText(
                             user?.email ?? 'Sin correo registrado',
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           const Text(
                             'Este es el correo que usas para iniciar sesión. Tu nombre de perfil se edita por separado.',
                           ),
                           if (pending != null) ...[
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.md),
                             Text('Correo pendiente de confirmación: $pending'),
                             const Text(
                               'Sigue usando el correo actual hasta que se confirme el cambio.',
@@ -150,7 +147,7 @@ class _ChangeEmailPageState extends State<ChangeEmailPage> {
                               child: const Text('Verificar confirmación'),
                             ),
                           ],
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.md),
                           TextFormField(
                             controller: email,
                             enabled: !busy,
@@ -175,11 +172,11 @@ class _ChangeEmailPageState extends State<ChangeEmailPage> {
                             },
                           ),
                           if (message != null) ...[
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             Text(message!),
                           ],
                           if (error != null) ...[
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             Text(
                               error!,
                               style: TextStyle(
@@ -187,7 +184,7 @@ class _ChangeEmailPageState extends State<ChangeEmailPage> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.md),
                           FilledButton(
                             onPressed: busy ? null : save,
                             child: Text(

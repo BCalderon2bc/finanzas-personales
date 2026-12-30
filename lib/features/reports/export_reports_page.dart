@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../data/export_report_order.dart';
 import 'dart:typed_data';
 
@@ -475,7 +475,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -486,7 +486,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                       ? Icons.picture_as_pdf_outlined
                       : Icons.table_chart_outlined,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
                     label,
@@ -495,7 +495,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             LayoutBuilder(
               builder: (context, constraints) {
                 final stacked = constraints.maxWidth < 340;
@@ -524,9 +524,9 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       previewBtn,
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       downloadBtn,
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       shareBtn,
                     ],
                   );
@@ -538,11 +538,11 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                     Row(
                       children: [
                         Expanded(child: previewBtn),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpace.sm),
                         Expanded(child: downloadBtn),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.sm),
                     shareBtn,
                   ],
                 );
@@ -550,7 +550,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
             ),
             if (!available)
               const Padding(
-                padding: EdgeInsets.only(top: 8),
+                padding: EdgeInsets.only(top: AppSpace.sm),
                 child: Text(
                   'Este formato no está disponible. Revisa el aviso o vuelve a preparar el reporte.',
                 ),
@@ -580,8 +580,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
         if (report == null) 'files',
       },
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: const Text('Exportar reportes'),
@@ -594,7 +593,12 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 920),
               child: ListView(
-                padding: EdgeInsets.fromLTRB(gutter, gutter, gutter, 48),
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  gutter,
+                  gutter,
+                  AppSpace.section,
+                ),
                 children: [
                   GuideAnchor(
                     id: 'kind',
@@ -681,7 +685,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                     child: CollapsibleFilters(
                       summary: exportOrderLabel(dateOrder),
                       children: [
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.md),
                         GuideAnchor(
                           id: 'date_order',
                           child: DropdownButtonFormField<ExportDateOrder>(
@@ -709,7 +713,10 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                           ),
                         ),
                         const Padding(
-                          padding: EdgeInsets.only(top: 6, bottom: 14),
+                          padding: EdgeInsets.only(
+                            top: AppSpace.sm,
+                            bottom: AppSpace.md,
+                          ),
                           child: Text(
                             'Aplica al detalle con fechas. Las tablas de resumen conservan su agrupación.',
                           ),
@@ -745,7 +752,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                                     });
                                   },
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: AppSpace.md),
                         ],
                         if (kind != 'person')
                           GuideAnchor(
@@ -782,7 +789,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                                     },
                             ),
                           ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.md),
                         if (kind == 'credit_cards' ||
                             kind == 'credit_card_expenses' ||
                             kind == 'debit_cards') ...[
@@ -832,11 +839,11 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                                     clear();
                                   }),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           if (kind == 'credit_card_expenses' &&
                               cardId != null) ...[
                             additionalCardSelector(),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                           ],
                           if (kind == 'debit_cards')
                             const Text(
@@ -873,7 +880,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                                     clear();
                                   }),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                         ],
                         if (kind == 'person') ...[
                           GuideAnchor(
@@ -894,7 +901,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                               onChanged: (_) => setState(clear),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: AppSpace.md),
                           TextField(
                             controller: reportOwner,
                             enabled: !busy,
@@ -908,7 +915,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                             ),
                             onChanged: (_) => setState(clear),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.sm),
                           if (loadingPeople)
                             const LinearProgressIndicator()
                           else if (peopleError != null) ...[
@@ -966,7 +973,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                           const Text(
                             'Incluye ambas monedas con su tasa registrada. El saldo se presenta en córdobas; los anulados se excluyen.',
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.sm),
                         ],
                         if (kind == 'consolidated_expenses' ||
                             kind == 'movements' ||
@@ -1036,7 +1043,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppSpace.md),
                   GuideAnchor(
                     id: 'prepare',
                     child: FilledButton.icon(
@@ -1054,16 +1061,18 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                   ),
                   if (busy)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
+                      padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                       child: LinearProgressIndicator(),
                     ),
                   if (error != null)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpace.md,
+                      ),
                       child: SelectableText(error!),
                     ),
                   if (report != null) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: AppSpace.md),
                     if (report
                         case final PersonAccountExportReport personReport) ...[
                       Card(
@@ -1071,7 +1080,7 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                             ? appPrimaryTint
                             : appSurfaceSubtle,
                         child: Padding(
-                          padding: const EdgeInsets.all(18),
+                          padding: const EdgeInsets.all(AppSpace.md),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -1079,30 +1088,30 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                                 'QUIÉN LE DEBE A QUIÉN',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 14,
+                                  fontSize: AppType.caption,
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpace.sm),
                               Text(
                                 personReport.direction,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 20,
+                                  fontSize: AppType.section,
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpace.sm),
                               Text(
                                 personReport.paymentNioLabel,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 22,
+                                  fontSize: AppType.title,
                                 ),
                               ),
                               Text(
                                 personReport.paymentUsdLabel,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 22,
+                                  fontSize: AppType.title,
                                 ),
                               ),
                               Text(personReport.paymentRateLabel),
@@ -1116,12 +1125,12 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                     ],
                     Card(
                       margin: EdgeInsets.zero,
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(AppSpace.md),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -1129,25 +1138,33 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                               '${report!.title} · ${report!.rowCount} ${report!.rowCount == 1 ? 'registro' : 'registros'}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 16,
+                                fontSize: AppType.body,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpace.micro),
                             Text(
                               report!.period,
-                              style: TextStyle(color: appMuted, fontSize: 14),
+                              style: TextStyle(
+                                color: appMuted,
+                                fontSize: AppType.caption,
+                              ),
                             ),
                             if (report!.scopeLabel case final scope?) ...[
-                              const SizedBox(height: 2),
+                              const SizedBox(height: AppSpace.micro),
                               Text(
                                 scope,
-                                style: TextStyle(color: appMuted, fontSize: 14),
+                                style: TextStyle(
+                                  color: appMuted,
+                                  fontSize: AppType.caption,
+                                ),
                               ),
                             ],
                             const Divider(height: 24),
                             ..._visibleReportTotals(report!).map(
                               (t) => Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpace.sm,
+                                ),
                                 child: Row(
                                   children: [
                                     Expanded(
@@ -1172,34 +1189,40 @@ class _ExportReportsPageState extends State<ExportReportsPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     GuideAnchor(
                       id: 'files',
                       child: AdaptiveColumns(
                         minColumnWidth: 370,
-                        spacing: 12,
+                        spacing: AppSpace.md,
                         children: [fileActions(false), fileActions(true)],
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsets.only(top: AppSpace.md),
                       child: Text(
                         'En la web, el navegador gestiona la descarga. Compartir muestra los destinos disponibles en tu dispositivo.',
-                        style: TextStyle(fontSize: 14, color: appMuted),
+                        style: TextStyle(
+                          fontSize: AppType.caption,
+                          color: appMuted,
+                        ),
                       ),
                     ),
                     if (pdfNotice != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.only(top: AppSpace.md),
                         child: Text(pdfNotice!),
                       ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     ...report!.notes.map(
                       (n) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: AppSpace.sm),
                         child: Text(
                           n,
-                          style: TextStyle(fontSize: 14, color: appMuted),
+                          style: TextStyle(
+                            fontSize: AppType.caption,
+                            color: appMuted,
+                          ),
                         ),
                       ),
                     ),

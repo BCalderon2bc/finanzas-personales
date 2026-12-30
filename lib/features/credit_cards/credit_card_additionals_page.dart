@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import '../../data/payment_agenda_labels.dart' show additionalCardLabel;
 import 'package:flutter/material.dart';
@@ -92,10 +92,7 @@ class _CreditCardAdditionalsPageState extends State<CreditCardAdditionalsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: responsiveAppBar(
-      context,
-      title: const Text('Tarjetas compartidas'),
-    ),
+    appBar: AppBar(title: const Text('Tarjetas compartidas')),
     body: FutureBuilder<List<Map<String, dynamic>>>(
       future: cards,
       builder: (context, snapshot) {
@@ -118,18 +115,18 @@ class _CreditCardAdditionalsPageState extends State<CreditCardAdditionalsPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               children: [
                 Text(
                   '${widget.card['name']} · Tarjeta titular',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 Text('Límite titular: ${formatMoneyCents(maxLimit, currency)}'),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 const Text(
                   'Las adicionales usan el crédito de la titular. Los permisos y límites aquí registran la configuración de tu banco.',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: FilledButton.icon(
@@ -138,7 +135,7 @@ class _CreditCardAdditionalsPageState extends State<CreditCardAdditionalsPage> {
                     label: const Text('Nueva adicional'),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 if (rows.isEmpty)
                   const Text('Todavía no hay tarjetas adicionales.'),
                 for (final card in rows)
@@ -302,7 +299,7 @@ class _AdditionalCardFormState extends State<_AdditionalCardForm> {
               ),
               const Divider(),
               const Text('Restricciones'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               TextFormField(
                 controller: limit,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -329,7 +326,7 @@ class _AdditionalCardFormState extends State<_AdditionalCardForm> {
                       : null;
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: merchants,
                 maxLengthEnforcement: MaxLengthEnforcement.enforced,

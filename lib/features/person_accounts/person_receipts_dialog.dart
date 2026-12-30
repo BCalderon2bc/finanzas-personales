@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'office_receipt_preview.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -118,7 +119,7 @@ Future<bool?> showFilePreview(
       ];
       if (!expanded) {
         return AlertDialog(
-          insetPadding: const EdgeInsets.all(16),
+          insetPadding: const EdgeInsets.all(AppSpace.md),
           title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
           content: SizedBox(
             width: 760,
@@ -159,7 +160,9 @@ Future<bool?> showFilePreview(
       );
       final compact = size.width < 600 || size.height < 480;
       return Dialog(
-        insetPadding: compact ? EdgeInsets.zero : const EdgeInsets.all(20),
+        insetPadding: compact
+            ? EdgeInsets.zero
+            : const EdgeInsets.all(AppSpace.lg),
         constraints: const BoxConstraints(),
         shape: compact ? const RoundedRectangleBorder() : null,
         clipBehavior: Clip.antiAlias,
@@ -541,8 +544,8 @@ class _PersonReceiptsDialogState extends State<PersonReceiptsDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     insetPadding: EdgeInsets.symmetric(
-      horizontal: compactLayout(context) ? 12 : 40,
-      vertical: 20,
+      horizontal: compactLayout(context) ? AppSpace.md : AppSpace.xxl,
+      vertical: AppSpace.lg,
     ),
     title: Text(_isStatement ? 'Documento del banco' : 'Comprobantes'),
     content: SizedBox(
@@ -589,7 +592,7 @@ class _PersonReceiptsDialogState extends State<PersonReceiptsDialog> {
               ),
             if (_canAdd)
               const Padding(
-                padding: EdgeInsets.only(top: 12),
+                padding: EdgeInsets.only(top: AppSpace.md),
                 child: Text(
                   'Imágenes, PDF, Word, Excel o TXT. Hasta 10 MB por archivo.',
                 ),

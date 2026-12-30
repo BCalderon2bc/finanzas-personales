@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'cash_count_overview.dart';
 import '../../core/app_theme.dart'
     show appBorder, appMuted, appSurfaceMuted, appSurfaceSubtle;
@@ -63,7 +64,7 @@ class AccountDetails extends StatelessWidget {
     };
 
     Widget detail(String label, String value, IconData icon) => Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(AppSpace.sm),
       decoration: BoxDecoration(
         color: appSurfaceSubtle,
         borderRadius: BorderRadius.circular(14),
@@ -73,13 +74,16 @@ class AccountDetails extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: muted, size: 21),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(color: muted, fontSize: 14)),
-                const SizedBox(height: 5),
+                Text(
+                  label,
+                  style: TextStyle(color: muted, fontSize: AppType.caption),
+                ),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   value,
                   style: const TextStyle(fontWeight: FontWeight.w600),
@@ -96,21 +100,31 @@ class AccountDetails extends StatelessWidget {
       children: [
         Text(
           'CUENTA SELECCIONADA',
-          style: TextStyle(color: muted, fontSize: 14, letterSpacing: 1.2),
+          style: TextStyle(
+            color: muted,
+            fontSize: AppType.caption,
+            letterSpacing: 1.2,
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         Wrap(
-          spacing: 10,
-          runSpacing: 6,
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.sm,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               account['name']?.toString() ?? 'Mi cuenta',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: AppType.title,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             if (type == 'cash')
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.sm,
+                  vertical: AppSpace.micro,
+                ),
                 decoration: BoxDecoration(
                   color: active ? const Color(0xFFECFDF5) : appSurfaceMuted,
                   borderRadius: BorderRadius.circular(8),
@@ -119,7 +133,7 @@ class AccountDetails extends StatelessWidget {
                   active ? 'Activa' : 'Inactiva',
                   style: TextStyle(
                     color: active ? const Color(0xFF397455) : muted,
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                   ),
                 ),
               ),
@@ -128,8 +142,8 @@ class AccountDetails extends StatelessWidget {
       ],
     );
     final actions = Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.sm,
       children: [
         if (onMovements != null)
           OutlinedButton.icon(
@@ -154,7 +168,7 @@ class AccountDetails extends StatelessWidget {
         side: BorderSide(color: border),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -167,32 +181,39 @@ class AccountDetails extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(child: identity),
-                      const SizedBox(width: 20),
+                      const SizedBox(width: AppSpace.lg),
                       actions,
                     ],
                   );
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [identity, const SizedBox(height: 12), actions],
+                  children: [
+                    identity,
+                    const SizedBox(height: AppSpace.md),
+                    actions,
+                  ],
                 );
               },
             ),
             if (type != 'cash') ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Wrap(
-                spacing: 12,
-                runSpacing: 10,
+                spacing: AppSpace.md,
+                runSpacing: AppSpace.sm,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (bank.isNotEmpty)
                     BankLogo(name: bank, width: 105, height: 30),
                   if (bank.isNotEmpty)
-                    Text(bank, style: TextStyle(color: muted, fontSize: 14)),
+                    Text(
+                      bank,
+                      style: TextStyle(color: muted, fontSize: AppType.caption),
+                    ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: AppSpace.sm,
+                      vertical: AppSpace.sm,
                     ),
                     decoration: BoxDecoration(
                       color: active ? const Color(0xFFECFDF5) : appSurfaceMuted,
@@ -202,7 +223,7 @@ class AccountDetails extends StatelessWidget {
                       active ? 'Activa' : 'Inactiva',
                       style: TextStyle(
                         color: active ? const Color(0xFF397455) : muted,
-                        fontSize: 14,
+                        fontSize: AppType.caption,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -210,7 +231,7 @@ class AccountDetails extends StatelessWidget {
                 ],
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             LayoutBuilder(
               builder: (context, box) {
                 if (type == 'cash')
@@ -226,7 +247,7 @@ class AccountDetails extends StatelessWidget {
                         balanceDisplayUnits(balanceCents) == 0,
                   );
                 final balance = Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   decoration: BoxDecoration(
                     color: color.withAlpha(12),
                     borderRadius: BorderRadius.circular(18),
@@ -238,25 +259,24 @@ class AccountDetails extends StatelessWidget {
                         'Saldo registrado',
                         style: TextStyle(
                           color: color,
-                          fontSize: 14,
+                          fontSize: AppType.caption,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
+                      const SizedBox(height: AppSpace.sm),
+                      Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
                           money(balanceCents),
                           style: TextStyle(
                             color: color,
-                            fontSize: 34,
+                            fontSize: AppType.amount,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.8,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       Text(
                         balanceCents != 0 &&
                                 balanceDisplayUnits(balanceCents) == 0
@@ -264,7 +284,7 @@ class AccountDetails extends StatelessWidget {
                             : 'Incluye los movimientos y pagos vinculados a esta cuenta.',
                         style: TextStyle(
                           color: muted,
-                          fontSize: 14,
+                          fontSize: AppType.caption,
                           height: 1.5,
                         ),
                       ),
@@ -275,7 +295,7 @@ class AccountDetails extends StatelessWidget {
               },
             ),
             if (type != 'cash') ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               LayoutBuilder(
                 builder: (context, box) {
                   final largeText =
@@ -327,8 +347,8 @@ class AccountDetails extends StatelessWidget {
                     ],
                   ];
                   return Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
+                    spacing: AppSpace.md,
+                    runSpacing: AppSpace.md,
                     children: items
                         .map((item) => SizedBox(width: width, child: item))
                         .toList(),
@@ -337,46 +357,56 @@ class AccountDetails extends StatelessWidget {
               ),
             ],
             if (type == 'cash') ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.md),
               CashCountOverview(
                 account: account,
                 balanceUnits: balanceCents,
                 revision: revision,
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             if (type != 'cash') AccountShareSection(account: account),
             if (type == 'cash' &&
                 '${account['account_holder'] ?? ''}'.trim().isNotEmpty)
               Text(
                 'Titular: ${account['account_holder']}',
-                style: TextStyle(color: muted, fontSize: 14),
+                style: TextStyle(color: muted, fontSize: AppType.caption),
               ),
             if (reference.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('Referencia', style: TextStyle(color: muted, fontSize: 14)),
-              const SizedBox(height: 5),
+              const SizedBox(height: AppSpace.md),
+              Text(
+                'Referencia',
+                style: TextStyle(color: muted, fontSize: AppType.caption),
+              ),
+              const SizedBox(height: AppSpace.sm),
               SelectableText(reference),
             ],
             if (notes.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('Notas', style: TextStyle(color: muted, fontSize: 14)),
-              const SizedBox(height: 5),
+              const SizedBox(height: AppSpace.md),
+              Text(
+                'Notas',
+                style: TextStyle(color: muted, fontSize: AppType.caption),
+              ),
+              const SizedBox(height: AppSpace.sm),
               Text(notes),
             ],
             if (!active)
               Padding(
-                padding: EdgeInsets.only(top: 16),
+                padding: EdgeInsets.only(top: AppSpace.md),
                 child: Text(
                   'Esta cuenta conserva su historial y no se ofrece para nuevos movimientos.',
-                  style: TextStyle(color: muted, fontSize: 14, height: 1.5),
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: AppType.caption,
+                    height: 1.5,
+                  ),
                 ),
               ),
             Divider(height: 22, color: border),
             Wrap(
               alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 10,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
                 OutlinedButton.icon(
                   onPressed: () async {
@@ -435,11 +465,17 @@ class _CashBalanceHeader extends StatelessWidget {
     Widget metric(String label, String value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: appMuted, fontSize: 14)),
-        const SizedBox(height: 4),
+        Text(
+          label,
+          style: TextStyle(color: appMuted, fontSize: AppType.caption),
+        ),
+        const SizedBox(height: AppSpace.micro),
         Text(
           value,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: AppType.body,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
@@ -450,25 +486,25 @@ class _CashBalanceHeader extends StatelessWidget {
           'Saldo registrado',
           style: TextStyle(
             color: color,
-            fontSize: 14,
+            fontSize: AppType.caption,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         Text(
           balance,
           style: TextStyle(
             color: color,
-            fontSize: 34,
+            fontSize: AppType.amount,
             fontWeight: FontWeight.w800,
           ),
         ),
         if (fractional)
           Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: AppSpace.sm),
             child: Text(
               'Inferior a un centavo; se conserva el importe exacto.',
-              style: TextStyle(color: appMuted, fontSize: 14),
+              style: TextStyle(color: appMuted, fontSize: AppType.caption),
             ),
           ),
       ],
@@ -484,8 +520,8 @@ class _CashBalanceHeader extends StatelessWidget {
             : 1;
         final width = (box.maxWidth - (columns - 1) * 16) / columns;
         return Wrap(
-          spacing: 16,
-          runSpacing: 14,
+          spacing: AppSpace.md,
+          runSpacing: AppSpace.md,
           children: [
             metric(
               'Dinero en efectivo',
@@ -498,7 +534,7 @@ class _CashBalanceHeader extends StatelessWidget {
       },
     );
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: color.withAlpha(12),
         borderRadius: BorderRadius.circular(18),
@@ -511,14 +547,18 @@ class _CashBalanceHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(child: amount),
-                const SizedBox(width: 24),
+                const SizedBox(width: AppSpace.lg),
                 Expanded(flex: 2, child: metrics),
               ],
             );
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [amount, const SizedBox(height: 16), metrics],
+            children: [
+              amount,
+              const SizedBox(height: AppSpace.md),
+              metrics,
+            ],
           );
         },
       ),

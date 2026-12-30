@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/money.dart';
@@ -55,28 +55,25 @@ class _MovementPracticePageState extends State<MovementPracticePage> {
             : 'Gasto',
     };
     return Scaffold(
-      appBar: responsiveAppBar(
-        context,
-        title: const Text('Practicar con un movimiento'),
-      ),
+      appBar: AppBar(title: const Text('Practicar con un movimiento')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               children: [
                 Text(
                   'Modo práctica',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 const Text(
                   '1. Crea un ingreso, gasto o transferencia con las cuentas de ejemplo. '
                   '2. Edítalo y comprueba el cambio. 3. Sal para descartar la simulación. '
                   'La simulación se descarta al salir de esta pantalla.',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 if (row == null)
                   FilledButton.icon(
                     onPressed: () => openForm(),
@@ -102,7 +99,7 @@ class _MovementPracticePageState extends State<MovementPracticePage> {
                       isThreeLine: true,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     edited
                         ? 'Simulación actualizada · ningún saldo real cambió'
@@ -116,7 +113,7 @@ class _MovementPracticePageState extends State<MovementPracticePage> {
                     icon: const Icon(Icons.restart_alt),
                     label: const Text('Practicar otro movimiento'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   FilledButton.icon(
                     onPressed: () => openForm(editing: true),
                     icon: const Icon(Icons.edit_outlined),

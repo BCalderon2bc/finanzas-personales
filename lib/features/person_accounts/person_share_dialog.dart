@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
@@ -87,14 +88,14 @@ class _PersonShareDialogState extends State<PersonShareDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     insetPadding: EdgeInsets.symmetric(
-      horizontal: compactLayout(context) ? 12 : 40,
-      vertical: compactLayout(context) ? 12 : 24,
+      horizontal: compactLayout(context) ? AppSpace.md : AppSpace.xxl,
+      vertical: compactLayout(context) ? AppSpace.md : AppSpace.lg,
     ),
     contentPadding: EdgeInsets.fromLTRB(
-      compactLayout(context) ? 16 : 24,
-      12,
-      compactLayout(context) ? 16 : 24,
-      16,
+      compactLayout(context) ? AppSpace.md : AppSpace.lg,
+      AppSpace.md,
+      compactLayout(context) ? AppSpace.md : AppSpace.lg,
+      AppSpace.md,
     ),
     title: const Text('Compartir cuenta'),
     content: SizedBox(
@@ -123,7 +124,7 @@ class _PersonShareDialogState extends State<PersonShareDialog> {
                   labelText: 'Correo en Mi Billete',
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               if (share != null)
                 Text(
                   share!['member_id'] == null

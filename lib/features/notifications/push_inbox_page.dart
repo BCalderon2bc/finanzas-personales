@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
@@ -158,8 +158,7 @@ class _PushInboxPageState extends State<PushInboxPage> {
       topic: 'reminders',
       ready: !busy && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: const GuideAnchor(id: 'title', child: Text('Mis pendientes')),
           actions: [
             const AppHelpButton(topic: 'reminders'),
@@ -178,7 +177,7 @@ class _PushInboxPageState extends State<PushInboxPage> {
               child: busy
                   ? const Center(child: CircularProgressIndicator())
                   : ListView(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppSpace.md),
                       children: [
                         if (opening) const LinearProgressIndicator(),
                         if (error != null) ...[
@@ -195,10 +194,10 @@ class _PushInboxPageState extends State<PushInboxPage> {
                           const Text(
                             'Los pagos y cobros se muestran por separado. No se suman deudas y cuotas en un total que podría duplicarlas.',
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
+                            spacing: AppSpace.sm,
+                            runSpacing: AppSpace.sm,
                             children: [
                               for (final entry in const {
                                 'all': 'Todos',
@@ -214,7 +213,7 @@ class _PushInboxPageState extends State<PushInboxPage> {
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           DropdownButtonFormField<String>(
                             initialValue: kind,
                             isExpanded: true,
@@ -236,10 +235,10 @@ class _PushInboxPageState extends State<PushInboxPage> {
                             ],
                             onChanged: (v) => setState(() => kind = v ?? 'all'),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.md),
                           if (selected.isEmpty)
                             const Padding(
-                              padding: EdgeInsets.all(24),
+                              padding: EdgeInsets.all(AppSpace.lg),
                               child: Text(
                                 'No hay pendientes para esta selección. Revisa los tipos y la anticipación en Inicio y recordatorios si esperabas ver otro compromiso.',
                               ),
@@ -248,7 +247,7 @@ class _PushInboxPageState extends State<PushInboxPage> {
                             if (group.value.isNotEmpty) ...[
                               Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
+                                  vertical: AppSpace.md,
                                 ),
                                 child: Text(
                                   '${group.key} · ${group.value.length}',

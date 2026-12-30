@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../settings/cash_denominations_page.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -24,7 +24,7 @@ Future<void> showCashCountDialog(
     return size.width < 680
         ? Dialog.fullscreen(child: page)
         : Dialog(
-            insetPadding: const EdgeInsets.all(20),
+            insetPadding: const EdgeInsets.all(AppSpace.lg),
             clipBehavior: Clip.antiAlias,
             child: SizedBox(width: 1100, height: size.height * .9, child: page),
           );
@@ -443,11 +443,11 @@ class _CashCountPageState extends State<CashCountPage> {
   }
 
   Widget amountRow(String label, String amount) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.micro),
     child: Row(
       children: [
         Expanded(child: Text(label)),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Flexible(
           child: Text(
             amount,
@@ -466,7 +466,7 @@ class _CashCountPageState extends State<CashCountPage> {
         ? const Color(0xFF397455)
         : Theme.of(context).colorScheme.error;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: tone.withValues(alpha: .08),
         borderRadius: BorderRadius.circular(20),
@@ -479,9 +479,8 @@ class _CashCountPageState extends State<CashCountPage> {
             savedId != null && !dirty ? 'Conteo guardado' : 'Total contado',
             style: TextStyle(color: tone, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.sm),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               !hasCount
@@ -490,7 +489,7 @@ class _CashCountPageState extends State<CashCountPage> {
                   ? 'Revisa las cantidades'
                   : money(total.total),
               style: TextStyle(
-                fontSize: 34,
+                fontSize: AppType.amount,
                 fontWeight: FontWeight.w800,
                 color: tone,
               ),
@@ -498,10 +497,10 @@ class _CashCountPageState extends State<CashCountPage> {
           ),
           if (total == null && hasCount) Text(calculationProblem),
           if (total != null && hasCount) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.sm),
             Wrap(
-              spacing: 18,
-              runSpacing: 8,
+              spacing: AppSpace.md,
+              runSpacing: AppSpace.sm,
               children: [
                 Text('${total.notePieces} billetes · ${money(total.notes)}'),
                 Text('${total.coinPieces} monedas · ${money(total.coins)}'),
@@ -549,7 +548,7 @@ class _CashCountPageState extends State<CashCountPage> {
 
     return AnimatedContainer(
       duration: appMotionDuration(context, milliseconds: 160),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: selected
             ? tone.withValues(alpha: .06)
@@ -582,19 +581,22 @@ class _CashCountPageState extends State<CashCountPage> {
                   color: tone,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       d.kind == CashKind.note ? 'Billete de' : 'Moneda de',
-                      style: TextStyle(color: appMuted, fontSize: 14),
+                      style: TextStyle(
+                        color: appMuted,
+                        fontSize: AppType.caption,
+                      ),
                     ),
                     Text(
                       money(d.units),
                       style: const TextStyle(
-                        fontSize: 21,
+                        fontSize: AppType.section,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -605,10 +607,10 @@ class _CashCountPageState extends State<CashCountPage> {
           ),
           if (!d.active)
             const Padding(
-              padding: EdgeInsets.only(top: 8),
+              padding: EdgeInsets.only(top: AppSpace.sm),
               child: Text('Archivada · conservada del borrador o historial'),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -620,7 +622,7 @@ class _CashCountPageState extends State<CashCountPage> {
                     : () => step(-1),
                 icon: const Icon(Icons.remove),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: TextField(
                   controller: c,
@@ -640,7 +642,7 @@ class _CashCountPageState extends State<CashCountPage> {
                   onChanged: (_) => changed(),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               IconButton.filledTonal(
                 tooltip: 'Agregar una unidad de ${money(d.units)}',
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -651,7 +653,7 @@ class _CashCountPageState extends State<CashCountPage> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Text(
             q == null
                 ? 'Corrige la cantidad'
@@ -674,12 +676,12 @@ class _CashCountPageState extends State<CashCountPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.lg),
         Text(
           kind == CashKind.note ? 'Billetes' : 'Monedas',
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.sm),
         LayoutBuilder(
           builder: (ctx, box) {
             final scale = MediaQuery.textScalerOf(ctx).scale(16) / 16;
@@ -690,8 +692,8 @@ class _CashCountPageState extends State<CashCountPage> {
             );
             final cardWidth = (box.maxWidth - 12 * (columns - 1)) / columns;
             return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: AppSpace.md,
+              runSpacing: AppSpace.md,
               children: [
                 for (final d in items)
                   SizedBox(
@@ -736,7 +738,7 @@ class _CashCountPageState extends State<CashCountPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text('${widget.account['name']} · $currency'),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   for (final d in snapshotCatalog)
                     if (input.containsKey(d.id))
                       amountRow(
@@ -752,10 +754,10 @@ class _CashCountPageState extends State<CashCountPage> {
                   Text(differenceLabel(moneyCents(row['difference']))),
                   if ('${row['notes'] ?? ''}'.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsets.only(top: AppSpace.md),
                       child: Text('${row['notes']}'),
                     ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   const Text(
                     'Es una fotografía de esa fecha. Los movimientos posteriores no cambian este desglose.',
                   ),
@@ -796,8 +798,7 @@ class _CashCountPageState extends State<CashCountPage> {
         topic: 'cash_count',
         ready: !busy && !saving && preview != null,
         child: Scaffold(
-          appBar: responsiveAppBar(
-            context,
+          appBar: AppBar(
             leading: IconButton(
               tooltip: 'Cerrar conteo',
               onPressed: saving ? null : () => Navigator.maybePop(context),
@@ -810,7 +811,7 @@ class _CashCountPageState extends State<CashCountPage> {
             actions: const [AppHelpButton(topic: 'cash_count')],
           ),
           body: ListView(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(AppSpace.md),
             children: [
               Text(
                 '${widget.account['name']} · $currency',
@@ -819,12 +820,12 @@ class _CashCountPageState extends State<CashCountPage> {
               const Text(
                 'Indica cuántas unidades tienes de cada denominación. Puedes escribir la cantidad o usar + y −.',
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(
                 id: 'date',
                 child: Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.sm,
                   children: [
                     OutlinedButton.icon(
                       onPressed: saving || busy ? null : chooseDay,
@@ -859,14 +860,14 @@ class _CashCountPageState extends State<CashCountPage> {
               if (busy) const LinearProgressIndicator(),
               if (!busy && denominations.isEmpty && preview != null)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
+                  padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                   child: Text(
                     'No hay denominaciones activas. Abre Denominaciones para agregarlas o restaurarlas.',
                   ),
                 ),
               if (error != null)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                   child: Text(
                     error!,
                     style: TextStyle(
@@ -874,10 +875,10 @@ class _CashCountPageState extends State<CashCountPage> {
                     ),
                   ),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(id: 'summary', child: summary(t)),
               if (history.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.history),
@@ -892,15 +893,15 @@ class _CashCountPageState extends State<CashCountPage> {
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(
                 id: 'denominations',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      spacing: AppSpace.sm,
+                      runSpacing: AppSpace.sm,
                       children: [
                         for (final choice in [
                           ('all', 'Todo'),
@@ -921,7 +922,7 @@ class _CashCountPageState extends State<CashCountPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.lg),
               TextField(
                 controller: notes,
                 enabled: !saving,
@@ -934,8 +935,8 @@ class _CashCountPageState extends State<CashCountPage> {
                 onChanged: (_) => changed(quantity: false),
               ),
               Wrap(
-                spacing: 12,
-                runSpacing: 8,
+                spacing: AppSpace.md,
+                runSpacing: AppSpace.sm,
                 children: [
                   TextButton.icon(
                     onPressed: saving ? null : reset,
@@ -951,7 +952,7 @@ class _CashCountPageState extends State<CashCountPage> {
               const Text(
                 'Guardar conserva el desglose y una verificación del saldo. No crea movimientos ni corrige diferencias automáticamente.',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(
                 id: 'history',
                 child: ExpansionTile(
@@ -962,7 +963,7 @@ class _CashCountPageState extends State<CashCountPage> {
                   children: [
                     if (history.isEmpty)
                       const Padding(
-                        padding: EdgeInsets.all(16),
+                        padding: EdgeInsets.all(AppSpace.md),
                         child: Text('Todavía no hay conteos guardados.'),
                       ),
                     for (final row in history)
@@ -987,16 +988,16 @@ class _CashCountPageState extends State<CashCountPage> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
+                  horizontal: AppSpace.md,
+                  vertical: AppSpace.md,
                 ),
                 child: GuideAnchor(
                   id: 'save',
                   child: Wrap(
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
-                    runSpacing: 10,
+                    spacing: AppSpace.md,
+                    runSpacing: AppSpace.sm,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

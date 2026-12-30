@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../data/recurring_share_logic.dart';
 import '../../core/status_colors.dart';
 import '../../widgets/collapsible_filters.dart';
@@ -446,7 +446,12 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 12),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.md,
+          AppSpace.sm,
+          AppSpace.sm,
+          AppSpace.md,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -590,7 +595,12 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.micro,
+              AppSpace.sm,
+              AppSpace.micro,
+              AppSpace.md,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -606,7 +616,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                 ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.only(top: AppSpace.sm),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -631,14 +641,14 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.sm),
                         Text(
                           amount,
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.sm),
                         Text(
                           inMonth
                               ? '${checked ? 'Pagado · vence' : 'Vence'} el día ${recurringDue(expense, month).day}'
@@ -660,8 +670,13 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
           ),
           ExpansionTile(
             key: PageStorageKey('recurring-details-${expense['id']}'),
-            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            tilePadding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+            childrenPadding: const EdgeInsets.fromLTRB(
+              AppSpace.md,
+              0,
+              AppSpace.md,
+              AppSpace.md,
+            ),
             title: const Text('Ver desglose'),
             shape: const Border(),
             collapsedShape: const Border(),
@@ -688,7 +703,10 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 4, bottom: 8),
+                    padding: const EdgeInsets.only(
+                      top: AppSpace.micro,
+                      bottom: AppSpace.sm,
+                    ),
                     child: Text(reason),
                   ),
                 ),
@@ -703,7 +721,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.only(top: AppSpace.sm),
                     child: Text(notes),
                   ),
                 ),
@@ -720,11 +738,11 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
     String currency, {
     bool total = false,
   }) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.micro),
     child: Row(
       children: [
         Expanded(child: Text(label)),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Text(
           formatMoneyCents(cents, currency),
           style: total
@@ -751,11 +769,11 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: AdaptiveColumns(
           minColumnWidth: 300,
           maxColumns: 3,
-          spacing: 24,
+          spacing: AppSpace.lg,
           children: [
             for (final currency in ['USD', 'NIO'])
               Column(
@@ -765,7 +783,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                     currency == 'USD' ? 'Dólares' : 'Córdobas',
                     style: theme.textTheme.titleMedium,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   summaryLine('Fijos previstos', fixed[currency]!, currency),
                   summaryLine(
                     'Variables registrados',
@@ -787,7 +805,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                 ],
               ),
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
                 color: theme.colorScheme.primaryContainer.withValues(alpha: .4),
                 borderRadius: BorderRadius.circular(12),
@@ -800,7 +818,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                     style: theme.textTheme.titleSmall,
                   ),
                   if (settings != null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     for (final currency in ['USD', 'NIO'])
                       summaryLine(
                         currency == 'USD' ? 'En dólares' : 'En córdobas',
@@ -813,7 +831,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                         currency,
                         total: true,
                       ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       'Tasa: C\$ ${settings.rate.decimal} por \$1',
                       style: theme.textTheme.bodySmall,
@@ -838,7 +856,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
     List<Map<String, dynamic>> items, {
     bool inMonth = true,
   }) => Padding(
-    padding: const EdgeInsets.only(top: 22),
+    padding: const EdgeInsets.only(top: AppSpace.lg),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -846,7 +864,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
           '$title · ${items.length}',
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.sm),
         AdaptiveColumns(
           minColumnWidth: 340,
           maxColumns: 3,
@@ -933,8 +951,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
       topic: 'recurring',
       ready: !loading && !saving,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: const Text('Gastos fijos y suscripciones'),
@@ -976,9 +993,9 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.fromLTRB(
                             pageGutter(context),
-                            12,
+                            AppSpace.md,
                             pageGutter(context),
-                            compact ? 24 : 100,
+                            compact ? AppSpace.lg : 100,
                           ),
                           children: [
                             if (error case final problem?) ...[
@@ -993,7 +1010,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                                 margin: EdgeInsets.zero,
                                 color: theme.colorScheme.primaryContainer,
                                 child: Padding(
-                                  padding: const EdgeInsets.all(16),
+                                  padding: const EdgeInsets.all(AppSpace.md),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
@@ -1040,7 +1057,7 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                               if (count > 0 ||
                                   variables.isNotEmpty ||
                                   hasVariableTotals) ...[
-                                const SizedBox(height: 14),
+                                const SizedBox(height: AppSpace.md),
                                 monthlySummary(
                                   plannedAmounts,
                                   variableAmounts,
@@ -1056,13 +1073,15 @@ class _RecurringExpensesPageState extends State<RecurringExpensesPage> {
                                   variables.isEmpty &&
                                   !hasVariableTotals)
                                 const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 24),
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: AppSpace.lg,
+                                  ),
                                   child: Text(
                                     'No hay servicios activos para este mes. Puedes agregar agua, luz, internet u otra suscripción.',
                                   ),
                                 ),
                               if (inactive.isNotEmpty) ...[
-                                const SizedBox(height: 16),
+                                const SizedBox(height: AppSpace.md),
                                 CollapsibleFilters(
                                   children: [
                                     SwitchListTile(

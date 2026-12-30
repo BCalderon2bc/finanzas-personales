@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import '../../utils/money.dart';
 import '../../core/app_theme.dart' show appMuted;
@@ -194,14 +195,14 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
     ready: true,
     child: AlertDialog(
       insetPadding: EdgeInsets.symmetric(
-        horizontal: compactLayout(context) ? 12 : 40,
-        vertical: compactLayout(context) ? 12 : 24,
+        horizontal: compactLayout(context) ? AppSpace.md : AppSpace.xxl,
+        vertical: compactLayout(context) ? AppSpace.md : AppSpace.lg,
       ),
       contentPadding: EdgeInsets.fromLTRB(
-        compactLayout(context) ? 16 : 24,
-        12,
-        compactLayout(context) ? 16 : 24,
-        16,
+        compactLayout(context) ? AppSpace.md : AppSpace.lg,
+        AppSpace.md,
+        compactLayout(context) ? AppSpace.md : AppSpace.lg,
+        AppSpace.md,
       ),
       title: Row(
         children: [
@@ -223,7 +224,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                   balanceCents: previewBalance,
                   balanceLabel: 'Saldo inicial',
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.lg),
                 GuideAnchor(
                   id: 'name',
                   child: TextFormField(
@@ -237,7 +238,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                         : null,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: accountType,
                   isExpanded: true,
@@ -266,7 +267,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                         },
                 ),
                 if (requiresInstitution || institutionId != null) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   if (loadingInstitutions)
                     const LinearProgressIndicator()
                   else if (institutionError != null) ...[
@@ -308,7 +309,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                       }),
                     ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 if (supportsDebit)
                   AccountDesignFields(
                     value: cardDesign,
@@ -339,7 +340,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                       }
                     },
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 GuideAnchor(
                   id: 'currency',
                   child: DropdownButtonFormField<String>(
@@ -362,7 +363,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                           },
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 GuideAnchor(
                   id: 'opening',
                   child: TextFormField(
@@ -393,13 +394,16 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                 ),
                 if (editing)
                   Padding(
-                    padding: EdgeInsets.only(top: 8),
+                    padding: EdgeInsets.only(top: AppSpace.sm),
                     child: Text(
                       'El tipo y la moneda se conservan al editar.',
-                      style: TextStyle(color: appMuted, fontSize: 14),
+                      style: TextStyle(
+                        color: appMuted,
+                        fontSize: AppType.caption,
+                      ),
                     ),
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: holderController,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
@@ -419,7 +423,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                         : null;
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 GuideAnchor(
                   id: 'number',
                   child: TextFormField(
@@ -445,7 +449,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                     },
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: ibanController,
                   autocorrect: false,
@@ -469,7 +473,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                     );
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: referenceController,
                   decoration: const InputDecoration(
@@ -478,7 +482,7 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                     helperMaxLines: 2,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: notesController,
                   maxLines: 2,

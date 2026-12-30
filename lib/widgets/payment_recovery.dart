@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../data/financial_payment_repository.dart';
 import '../data/productivity_repository.dart' show checkProductivityUser;
@@ -34,17 +35,17 @@ Future<bool> recoverFinancialPayment(BuildContext context, String uid) async {
               '${row['label'] ?? 'Pago'}',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Importe: ${formatAmountCents(amount)} · ${card ? 'pago de tarjeta' : 'abono de préstamo'}',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             const Text(
               'La respuesta anterior no quedó confirmada en este dispositivo. Reintentar recupera el mismo pago; no crea otro. Cancelar comprueba primero si ya se registró.',
             ),
             if (row['has_receipt'] == true)
               const Padding(
-                padding: EdgeInsets.only(top: 10),
+                padding: EdgeInsets.only(top: AppSpace.sm),
                 child: Text(
                   'Si el pago se confirma, revisa sus comprobantes y adjunta el archivo desde el historial si falta.',
                 ),

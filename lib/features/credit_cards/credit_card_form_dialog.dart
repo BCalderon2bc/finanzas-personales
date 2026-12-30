@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 
@@ -302,19 +303,26 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
 
   Widget sectionTitle(String title, {String? description}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontSize: AppType.body,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (description != null) ...[
-            const SizedBox(height: 5),
+            const SizedBox(height: AppSpace.sm),
             Text(
               description,
-              style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+              style: TextStyle(
+                color: appMuted,
+                fontSize: AppType.caption,
+                height: 1.4,
+              ),
             ),
           ],
         ],
@@ -324,7 +332,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
 
   Widget sectionDivider() {
     return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 20),
+      padding: EdgeInsets.symmetric(vertical: AppSpace.lg),
       child: Divider(height: 1),
     );
   }
@@ -385,26 +393,26 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
       ready: true,
       child: AlertDialog(
         insetPadding: EdgeInsets.symmetric(
-          horizontal: mobile ? 12 : 32,
-          vertical: mobile ? 8 : 24,
+          horizontal: mobile ? AppSpace.md : AppSpace.xl,
+          vertical: mobile ? AppSpace.sm : AppSpace.lg,
         ),
         titlePadding: EdgeInsets.fromLTRB(
-          mobile ? 18 : 28,
-          mobile ? 18 : 24,
-          mobile ? 18 : 28,
-          8,
+          mobile ? AppSpace.md : AppSpace.xl,
+          mobile ? AppSpace.md : AppSpace.lg,
+          mobile ? AppSpace.md : AppSpace.xl,
+          AppSpace.sm,
         ),
         contentPadding: EdgeInsets.fromLTRB(
-          mobile ? 16 : 28,
-          8,
-          mobile ? 16 : 28,
-          12,
+          mobile ? AppSpace.md : AppSpace.xl,
+          AppSpace.sm,
+          mobile ? AppSpace.md : AppSpace.xl,
+          AppSpace.md,
         ),
         actionsPadding: EdgeInsets.fromLTRB(
-          mobile ? 16 : 24,
-          8,
-          mobile ? 16 : 24,
-          mobile ? 16 : 20,
+          mobile ? AppSpace.md : AppSpace.lg,
+          AppSpace.sm,
+          mobile ? AppSpace.md : AppSpace.lg,
+          mobile ? AppSpace.md : AppSpace.lg,
         ),
         actionsAlignment: MainAxisAlignment.end,
         actionsOverflowAlignment: OverflowBarAlignment.end,
@@ -425,7 +433,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
               child: Text(
                 editing ? 'Editar tarjeta' : 'Nueva tarjeta',
                 style: TextStyle(
-                  fontSize: mobile ? 19 : 21,
+                  fontSize: AppType.section,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -453,7 +461,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       ),
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpace.lg),
 
                     // Identidad
                     sectionTitle(
@@ -493,7 +501,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       },
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
 
                     CreditCardProductField(
                       bank: selectedBank,
@@ -501,7 +509,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       onChanged: selectProduct,
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
 
                     AdaptiveColumns(
                       minColumnWidth: 210,
@@ -553,7 +561,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       ],
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
 
                     AdaptiveColumns(
                       minColumnWidth: 210,
@@ -628,7 +636,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       ),
                     ),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.md),
 
                     AdaptiveColumns(
                       minColumnWidth: 210,
@@ -718,7 +726,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       'Membresía anual configurada ($currency)',
                       annualFee,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     const Text(
                       'Es una condición de referencia; no registra un cargo. Cuando el banco la cobre, registra el movimiento correspondiente. Los cambios de límite y condiciones se guardan en Revisar y organizar → Historial.',
                     ),
@@ -766,7 +774,7 @@ class _CreditCardFormDialogState extends State<CreditCardFormDialog> {
                       ],
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                   ],
                 ),
               ),

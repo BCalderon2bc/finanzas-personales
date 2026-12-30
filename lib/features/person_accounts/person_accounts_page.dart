@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/adaptive_layout.dart';
 import '../help/app_help.dart';
@@ -177,8 +177,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
       topic: 'people',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: const Text('Cuentas con personas'),
@@ -221,7 +220,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                   ? const Center(child: CircularProgressIndicator())
                   : error != null || invalid != null
                   ? ListView(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(AppSpace.lg),
                       children: [
                         const Text('No se pudieron cargar las cuentas.'),
                         SelectableText(error ?? invalid!),
@@ -237,9 +236,9 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(
                           gutter,
-                          16,
+                          AppSpace.md,
                           gutter,
-                          compact ? 24 : 110,
+                          compact ? AppSpace.lg : 110,
                         ),
                         children: [
                           for (final invite in shares.where(
@@ -253,7 +252,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                           ))
                             Card(
                               child: Padding(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(AppSpace.md),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -261,7 +260,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                                       'Invitación de ${invite['owner_email']}',
                                     ),
                                     Wrap(
-                                      spacing: 8,
+                                      spacing: AppSpace.sm,
                                       children: [
                                         FilledButton(
                                           onPressed: saving
@@ -281,7 +280,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                                 ),
                               ),
                             ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.md),
                           AdaptiveColumns(
                             minColumnWidth: 135,
                             children: [
@@ -299,17 +298,17 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpace.sm),
                           const Text(
                             'Totales de cuentas activas. No se suman a las deudas bancarias del dashboard.',
-                            style: TextStyle(fontSize: 14),
+                            style: TextStyle(fontSize: AppType.caption),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.md),
                           Text(
                             'Personas',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.sm),
                           CollapsibleFilters(
                             children: [
                               SwitchListTile(
@@ -340,7 +339,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                           ),
                           if (visible.isEmpty)
                             Padding(
-                              padding: const EdgeInsets.all(24),
+                              padding: const EdgeInsets.all(AppSpace.lg),
                               child: Text(
                                 search.text.trim().isNotEmpty
                                     ? 'No encontramos personas con ese nombre.'
@@ -381,7 +380,9 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                                             if (mounted) await load();
                                           },
                                     child: Padding(
-                                      padding: const EdgeInsets.all(16),
+                                      padding: const EdgeInsets.all(
+                                        AppSpace.md,
+                                      ),
                                       child: Row(
                                         children: [
                                           CircleAvatar(
@@ -392,7 +393,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                                                         .toUpperCase(),
                                             ),
                                           ),
-                                          const SizedBox(width: 12),
+                                          const SizedBox(width: AppSpace.md),
                                           Expanded(
                                             child: Column(
                                               crossAxisAlignment:
@@ -402,7 +403,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
                                                   accountName(a),
                                                   style: const TextStyle(
                                                     fontWeight: FontWeight.w700,
-                                                    fontSize: 17,
+                                                    fontSize: AppType.body,
                                                   ),
                                                 ),
                                                 if (a['is_active'] != true)
@@ -437,7 +438,7 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
 
   Widget _summary(String title, int cents, IconData icon, Color color) =>
       Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: color.withAlpha(20),
           borderRadius: BorderRadius.circular(16),
@@ -446,14 +447,14 @@ class _PersonAccountsPageState extends State<PersonAccountsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, color: color),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(title),
             Text(
               formatMoneyCents(cents, 'NIO'),
               style: TextStyle(
                 color: color,
                 fontWeight: FontWeight.w700,
-                fontSize: 21,
+                fontSize: AppType.section,
               ),
             ),
           ],

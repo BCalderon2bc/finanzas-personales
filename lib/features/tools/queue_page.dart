@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import '../help/app_help.dart';
@@ -135,8 +135,7 @@ class _PendingQueuePageState extends State<PendingQueuePage>
     topic: widget.startNew ? 'tools_split' : 'tools_offline',
     ready: !busy,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: Text(
           widget.startNew ? 'Compras divididas' : 'Pendientes de sincronizar',
         ),
@@ -154,7 +153,7 @@ class _PendingQueuePageState extends State<PendingQueuePage>
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 850),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             children: [
               const GuideAnchor(
                 id: 'intro',
@@ -164,7 +163,7 @@ class _PendingQueuePageState extends State<PendingQueuePage>
               ),
               if (cached)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
+                  padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                   child: Text(
                     'Usando las cuentas y categorías guardadas en la última visita. El servidor volverá a validarlas al sincronizar.',
                   ),
@@ -176,14 +175,14 @@ class _PendingQueuePageState extends State<PendingQueuePage>
               if (busy || refreshing) const LinearProgressIndicator(),
               if (notice != null)
                 Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: SelectableText(notice!),
                 ),
               GuideAnchor(
                 id: 'controls',
                 child: Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
+                  spacing: AppSpace.md,
+                  runSpacing: AppSpace.sm,
                   children: [
                     FilledButton.icon(
                       onPressed: busy || catalog == null ? null : add,
@@ -198,14 +197,14 @@ class _PendingQueuePageState extends State<PendingQueuePage>
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(
                 id: 'results',
                 child: Column(
                   children: [
                     if (rows.isEmpty)
                       const Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: EdgeInsets.all(AppSpace.lg),
                         child: Text(
                           'No hay registros pendientes en este dispositivo.',
                         ),
@@ -478,7 +477,7 @@ class _QueuedMovementDialogState extends State<QueuedMovementDialog> {
               if (split) ...[
                 for (var i = 0; i < parts.length; i++)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.only(top: AppSpace.md),
                     child: Row(
                       children: [
                         Expanded(
@@ -501,7 +500,7 @@ class _QueuedMovementDialogState extends State<QueuedMovementDialog> {
                             onChanged: (s) => parts[i]['category_id'] = s,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.sm),
                         SizedBox(
                           width: 125,
                           child: TextFormField(

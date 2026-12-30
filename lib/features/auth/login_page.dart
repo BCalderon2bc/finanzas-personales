@@ -1,4 +1,4 @@
-import '../../data/username_login_repository.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase_client.dart';
@@ -28,7 +28,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> submit() async {
-    if (loading || !formKey.currentState!.validate()) return;
+    if (!formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
 
@@ -54,24 +54,11 @@ class _LoginPageState extends State<LoginPage> {
           showMessage('¡Cuenta creada correctamente!');
         }
       } else {
-        if (email.contains('@')) {
-          await supabase.auth.signInWithPassword(
-            email: email,
-            password: password,
-          );
-        } else {
-          await signInWithUsername(email, password);
-        }
-      }
-    } on FunctionException catch (e) {
-      if (mounted)
-        showMessage(
-          e.status == 429
-              ? 'Demasiados intentos. Espera 15 minutos o entra con tu correo.'
-              : e.status == 401 || e.status == 400
-              ? 'Usuario o contraseña incorrectos, o acceso por usuario desactivado.'
-              : 'No se pudo acceder por usuario. Prueba con tu correo o verifica que username-login esté desplegada.',
+        await supabase.auth.signInWithPassword(
+          email: email,
+          password: password,
         );
+      }
     } on AuthException catch (e) {
       if (mounted) showMessage(e.message);
     } catch (e) {
@@ -90,7 +77,7 @@ class _LoginPageState extends State<LoginPage> {
     final colors = Theme.of(context).colorScheme;
     final loginForm = Card(
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(AppSpace.xl),
         child: Form(
           key: formKey,
           child: Column(
@@ -109,52 +96,40 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               const Text(
                 'Mi Billete',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 29, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppType.heading,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 isRegister
                     ? 'Crea tu cuenta personal'
-                    : 'Ingresa con tu correo o usuario habilitado',
+                    : 'Ingresa con el correo de tu cuenta',
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSpace.xl),
               TextFormField(
                 controller: emailController,
-                keyboardType: isRegister
-                    ? TextInputType.emailAddress
-                    : TextInputType.text,
-                autocorrect: false,
-                enableSuggestions: false,
-                enabled: !loading,
-                autofillHints: isRegister
-                    ? const [AutofillHints.email]
-                    : const [AutofillHints.username],
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: isRegister
-                      ? 'Correo electrónico'
-                      : 'Correo o nombre de usuario',
-                  hintText: isRegister
-                      ? 'nombre@ejemplo.com'
-                      : 'correo@ejemplo.com o tu_usuario',
-                  prefixIcon: const Icon(Icons.person_outline),
+                decoration: const InputDecoration(
+                  labelText: 'Correo electrónico',
+                  hintText: 'nombre@ejemplo.com',
+                  prefixIcon: Icon(Icons.email_outlined),
                 ),
                 validator: (value) {
                   final email = (value ?? '').trim();
 
                   if (email.isEmpty) {
-                    return isRegister
-                        ? 'Escribe tu correo electrónico'
-                        : 'Escribe tu correo o nombre de usuario';
+                    return 'Escribe tu correo electrónico';
                   }
 
-                  if (!isRegister && !email.contains('@'))
-                    return usernameError(email);
                   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
                     return 'Usa el correo de tu cuenta, como nombre@ejemplo.com';
                   }
@@ -162,10 +137,9 @@ class _LoginPageState extends State<LoginPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: passwordController,
-                enabled: !loading,
                 obscureText: obscurePassword,
                 autofillHints: [
                   isRegister
@@ -194,11 +168,11 @@ class _LoginPageState extends State<LoginPage> {
                 validator: (value) =>
                     (value ?? '').isEmpty ? 'Ingresa tu contraseña' : null,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.lg),
               FilledButton(
                 onPressed: loading ? null : submit,
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: Text(
                     loading
                         ? 'Procesando...'
@@ -233,7 +207,7 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppSpace.lg),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 if (constraints.maxWidth < 820) {
@@ -248,7 +222,7 @@ class _LoginPageState extends State<LoginPage> {
                     children: [
                       Expanded(
                         child: Container(
-                          padding: const EdgeInsets.all(32),
+                          padding: const EdgeInsets.all(AppSpace.xl),
                           decoration: BoxDecoration(
                             color: colors.primary,
                             borderRadius: BorderRadius.circular(22),
@@ -263,7 +237,7 @@ class _LoginPageState extends State<LoginPage> {
                                   size: 36,
                                   color: colors.onPrimary,
                                 ),
-                                const SizedBox(height: 18),
+                                const SizedBox(height: AppSpace.md),
                                 Text(
                                   'Tu dinero en un solo lugar',
                                   style: Theme.of(context)
@@ -271,7 +245,7 @@ class _LoginPageState extends State<LoginPage> {
                                       .headlineMedium
                                       ?.copyWith(color: colors.onPrimary),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpace.md),
                                 const Text(
                                   'Consulta tus saldos, organiza tus movimientos y ten a mano tus próximos pagos.',
                                 ),
@@ -280,7 +254,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 24),
+                      const SizedBox(width: AppSpace.lg),
                       Expanded(child: loginForm),
                     ],
                   ),

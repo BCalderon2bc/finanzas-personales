@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../data/productivity_repository.dart';
 import '../dashboard/menu_structure.dart';
@@ -68,8 +68,7 @@ class _MenuPreferencesPageState extends State<MenuPreferencesPage> {
       topic: 'menu_preferences',
       ready: !busy && !saving && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: const GuideAnchor(
             id: 'title',
             child: Text('Personalizar menú'),
@@ -80,7 +79,7 @@ class _MenuPreferencesPageState extends State<MenuPreferencesPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 750),
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpace.lg),
               children: [
                 const Text(
                   'Muestra solo las opciones que usas. Ocultarlas no elimina datos, no cambia cálculos ni permisos y no bloquea otros accesos. Configuración siempre permanece disponible para restaurarlas.',
@@ -106,7 +105,7 @@ class _MenuPreferencesPageState extends State<MenuPreferencesPage> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Padding(
-                                  padding: const EdgeInsets.all(16),
+                                  padding: const EdgeInsets.all(AppSpace.md),
                                   child: Text(
                                     g.title,
                                     style: Theme.of(

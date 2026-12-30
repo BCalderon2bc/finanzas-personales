@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted;
 import 'package:flutter/material.dart';
 import '../../data/card_statement_logic.dart';
@@ -120,7 +121,7 @@ class _DebtInstallmentPlanDialogState extends State<DebtInstallmentPlanDialog> {
                 const Text(
                   'Usa el monto y las fechas acordados con el banco o acreedor. El calendario no agrega deuda ni calcula intereses.',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: amount,
                   autofocus: editing,
@@ -133,7 +134,7 @@ class _DebtInstallmentPlanDialogState extends State<DebtInstallmentPlanDialog> {
                   ),
                   validator: (v) => valid(v),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_month),
                   label: Text(
@@ -172,7 +173,7 @@ class _DebtInstallmentPlanDialogState extends State<DebtInstallmentPlanDialog> {
                           : null;
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: day,
                     keyboardType: TextInputType.number,
@@ -189,7 +190,7 @@ class _DebtInstallmentPlanDialogState extends State<DebtInstallmentPlanDialog> {
                           : null;
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: last,
                     keyboardType: const TextInputType.numberWithOptions(
@@ -200,14 +201,17 @@ class _DebtInstallmentPlanDialogState extends State<DebtInstallmentPlanDialog> {
                     ),
                     validator: (v) => valid(v, optional: true),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     'El nuevo calendario reemplaza al vigente y conserva el anterior con sus pagos en el historial. '
                     'La primera fecha se respeta exactamente; el día habitual se usa desde la segunda cuota.',
-                    style: TextStyle(fontSize: 14, color: appMuted),
+                    style: TextStyle(
+                      fontSize: AppType.caption,
+                      color: appMuted,
+                    ),
                   ),
                 ] else ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: notes,
                     enabled: !saving,
@@ -216,7 +220,7 @@ class _DebtInstallmentPlanDialogState extends State<DebtInstallmentPlanDialog> {
                   ),
                 ],
                 if (saveError != null) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     saveError!,
                     style: TextStyle(

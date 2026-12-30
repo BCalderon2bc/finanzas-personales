@@ -1,3 +1,4 @@
+import '../../../core/design_tokens.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -145,7 +146,7 @@ class _InsightPanelState extends State<InsightPanel> {
       formatMoneyCents(amount, cur ?? currency);
   String change(int amount) => '${amount > 0 ? '+' : ''}${money(amount)}';
   Widget metric(String label, String value, {Color? color}) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(AppSpace.md),
     decoration: BoxDecoration(
       color: (color ?? primaryColor).withValues(alpha: .06),
       borderRadius: BorderRadius.circular(16),
@@ -154,11 +155,11 @@ class _InsightPanelState extends State<InsightPanel> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: TextStyle(color: appMuted)),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         Text(
           value,
           style: TextStyle(
-            fontSize: 26,
+            fontSize: AppType.heading,
             fontWeight: FontWeight.w700,
             color: color ?? primaryColor,
           ),
@@ -179,13 +180,17 @@ class _InsightPanelState extends State<InsightPanel> {
     title: Text(label),
     subtitle: Text(
       value,
-      style: TextStyle(fontSize: 20, color: color, fontWeight: FontWeight.w700),
+      style: TextStyle(
+        fontSize: AppType.section,
+        color: color,
+        fontWeight: FontWeight.w700,
+      ),
     ),
     trailing: onTap == null ? null : const Icon(Icons.chevron_right),
     onTap: onTap,
   );
   Widget note(String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
     child: Text(text, style: TextStyle(color: appMuted)),
   );
   Widget bars(List<(String, int, Color)> rows) {
@@ -194,13 +199,13 @@ class _InsightPanelState extends State<InsightPanel> {
       children: [
         for (final (label, amount, color) in rows)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
-                  spacing: 12,
+                  spacing: AppSpace.md,
                   children: [
                     Text(label),
                     Text(
@@ -209,7 +214,7 @@ class _InsightPanelState extends State<InsightPanel> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: AppSpace.sm),
                 LinearProgressIndicator(
                   value: amount.abs() / max,
                   minHeight: 9,
@@ -228,7 +233,9 @@ class _InsightPanelState extends State<InsightPanel> {
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     child: Padding(
-      padding: EdgeInsets.all(compactLayout(context) ? 16 : 22),
+      padding: EdgeInsets.all(
+        compactLayout(context) ? AppSpace.md : AppSpace.lg,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -249,11 +256,11 @@ class _InsightPanelState extends State<InsightPanel> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.sm),
           if (widget.kind != 'card')
             Wrap(
-              spacing: 12,
-              runSpacing: 8,
+              spacing: AppSpace.md,
+              runSpacing: AppSpace.sm,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 OutlinedButton.icon(
@@ -284,7 +291,7 @@ class _InsightPanelState extends State<InsightPanel> {
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done)
                 return const Padding(
-                  padding: EdgeInsets.all(20),
+                  padding: EdgeInsets.all(AppSpace.lg),
                   child: LinearProgressIndicator(),
                 );
               if (snapshot.hasError)
@@ -402,7 +409,7 @@ class _InsightPanelState extends State<InsightPanel> {
         ]),
         if (c.skipped > 0)
           note('${c.skipped} aportes sin tasa. Los totales están incompletos.'),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.md),
         Row(
           children: [
             for (final day in ['L', 'M', 'X', 'J', 'V', 'S', 'D'])
@@ -416,13 +423,13 @@ class _InsightPanelState extends State<InsightPanel> {
               ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         LayoutBuilder(
           builder: (context, constraints) {
             final width = (constraints.maxWidth - 6 * 4) / 7;
             return Wrap(
-              spacing: 4,
-              runSpacing: 4,
+              spacing: AppSpace.micro,
+              runSpacing: AppSpace.micro,
               children: [
                 for (var i = 0; i < ((count + offset + 6) ~/ 7) * 7; i++)
                   SizedBox(
@@ -473,7 +480,7 @@ class _InsightPanelState extends State<InsightPanel> {
                                       color: enabled ? null : appMuted,
                                     ),
                                   ),
-                                  const SizedBox(height: 5),
+                                  const SizedBox(height: AppSpace.sm),
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
@@ -484,7 +491,7 @@ class _InsightPanelState extends State<InsightPanel> {
                                           color: _green,
                                         ),
                                       if (income != 0 && expense != 0)
-                                        const SizedBox(width: 4),
+                                        const SizedBox(width: AppSpace.micro),
                                       if (expense != 0)
                                         const Icon(
                                           Icons.circle,
@@ -528,7 +535,7 @@ class _InsightPanelState extends State<InsightPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.sm),
         DropdownButtonFormField<String>(
           key: ValueKey('account-$id'),
           initialValue: id,
@@ -548,7 +555,7 @@ class _InsightPanelState extends State<InsightPanel> {
           ],
           onChanged: (v) => setState(() => entity = v),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.md),
         metrics([
           metric('Saldo al iniciar el mes', money(start, cur)),
           metric(
@@ -562,7 +569,7 @@ class _InsightPanelState extends State<InsightPanel> {
           note(
             'Hay movimientos con tipo o moneda inválidos. Revisa la cuenta antes de interpretar el saldo.',
           ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         _Waterfall(
           values: [start, incoming, -outgoing, end],
           labels: const ['Inicio', 'Entradas', 'Salidas', 'Final'],
@@ -614,7 +621,7 @@ class _InsightPanelState extends State<InsightPanel> {
           ],
           onChanged: (v) => setState(() => entity = v),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.md),
         metrics([
           metric('Límite', money(s.limit, cur)),
           metric(
@@ -629,7 +636,7 @@ class _InsightPanelState extends State<InsightPanel> {
         ]),
         if (s.used != null && s.limit > 0)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
             child: LinearProgressIndicator(
               value: (s.used! / s.limit).clamp(0.0, 1.0),
               minHeight: 12,
@@ -664,8 +671,8 @@ class _InsightPanelState extends State<InsightPanel> {
           'La base del límite considera cargos excluidos y saldos a favor. No conviertas solo la deuda procesada para comparar con el banco. Este disponible es estimado.',
         ),
         Wrap(
-          spacing: 10,
-          runSpacing: 8,
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.sm,
           children: [
             OutlinedButton(
               onPressed: () =>
@@ -700,7 +707,7 @@ class _InsightPanelState extends State<InsightPanel> {
             'Todavía no hay capturas en este rango. Guarda tu situación actual para empezar la evolución; no se inventan saldos anteriores.',
           )
         else ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           _HistoryLine(
             values: points,
             labels: [for (final r in history) '${r['day']}'],
@@ -778,7 +785,7 @@ class _InsightPanelState extends State<InsightPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         metrics([
           metric('Total pagado', money(total)),
           metric('Capital reducido', money(principal), color: _green),
@@ -870,8 +877,8 @@ class _InsightPanelState extends State<InsightPanel> {
           'Guarda una fotografía y revisa las conciliaciones en Revisar y cerrar mes. Las modificaciones posteriores no alteran una fotografía guardada.',
         ),
         Wrap(
-          spacing: 10,
-          runSpacing: 8,
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.sm,
           children: [
             OutlinedButton(
               onPressed: () => open(MoneyReviewPage(initialMonth: month)),
@@ -926,7 +933,7 @@ class _HistoryLine extends StatelessWidget {
                   reservedSize: 94 * scale,
                   getTitlesWidget: (v, m) => Text(
                     formatMoneyCents((v * moneyScale).round(), currency),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: AppType.caption),
                   ),
                 ),
               ),
@@ -942,7 +949,7 @@ class _HistoryLine extends StatelessWidget {
                     return i >= 0 && i < labels.length
                         ? Text(
                             labels[i].substring(5),
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: AppType.caption),
                           )
                         : const SizedBox.shrink();
                   },
@@ -1043,8 +1050,8 @@ class _Waterfall extends StatelessWidget {
           ),
         ),
         Wrap(
-          spacing: 16,
-          runSpacing: 8,
+          spacing: AppSpace.md,
+          runSpacing: AppSpace.sm,
           alignment: WrapAlignment.center,
           children: [
             for (var i = 0; i < 4; i++)

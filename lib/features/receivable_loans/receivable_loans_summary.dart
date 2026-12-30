@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/total_details.dart';
 import '../../utils/total_parts.dart';
 import '../../widgets/adaptive_layout.dart';
@@ -58,7 +59,7 @@ class ReceivableLoansSummary extends StatelessWidget {
       }
     }
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(color: colors.outlineVariant),
@@ -71,9 +72,8 @@ class ReceivableLoansSummary extends StatelessWidget {
             currency == 'USD' ? 'Dólares' : 'Córdobas',
             style: theme.textTheme.titleSmall,
           ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.micro),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               receivableMoney(pending, currency),
@@ -82,13 +82,13 @@ class ReceivableLoansSummary extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.micro),
           Text(
             count == 1 ? '1 préstamo pendiente' : '$count préstamos pendientes',
             style: theme.textTheme.bodySmall,
           ),
           if (overdue > 0) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.micro),
             Text(
               'Vencido: ${receivableMoney(overdue, currency)}',
               style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
@@ -108,7 +108,7 @@ class ReceivableLoansSummary extends StatelessWidget {
             label: const Text('Ver cálculo'),
           ),
           if (interests != 0) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.micro),
             Text(
               'Intereses cobrados: ${receivableMoney(interests, currency)}',
               style: theme.textTheme.bodySmall,
@@ -127,10 +127,10 @@ class ReceivableLoansSummary extends StatelessWidget {
         'Capital por cobrar',
         style: Theme.of(context).textTheme.titleMedium,
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       AdaptiveColumns(
         minColumnWidth: 145,
-        spacing: 8,
+        spacing: AppSpace.sm,
         children: [
           if (consolidated)
             currencyCard(context, displayCurrency!)
@@ -142,14 +142,14 @@ class ReceivableLoansSummary extends StatelessWidget {
       ),
       if (consolidated)
         Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.only(top: AppSpace.sm),
           child: Text(
             'Total equivalente con la tasa de Configuraciones.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
       Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: AppSpace.sm),
         child: Text(
           'Disponible como efectivo al recibir el pago.',
           style: Theme.of(context).textTheme.bodySmall,

@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart';
 import '../../core/appearance.dart';
 import 'package:flutter/material.dart';
@@ -142,7 +142,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
                   ),
                   for (final w in warnings)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: AppSpace.sm),
                       child: Text('• $w'),
                     ),
                   TextField(
@@ -354,11 +354,11 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
   }
 
   Widget line(String title, int value, String c) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
     child: Row(
       children: [
         Expanded(child: Text(title)),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.sm),
         Flexible(
           child: Text(
             formatMoneyCents(value, c),
@@ -389,7 +389,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
         ),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -413,7 +413,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
                   title: Text('¿Qué se incluye?'),
                   children: [
                     Padding(
-                      padding: EdgeInsets.all(12),
+                      padding: EdgeInsets.all(AppSpace.md),
                       child: Text(financialRulesExplanation),
                     ),
                   ],
@@ -422,7 +422,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         ExpansionTile(
           title: const Text('Tasas utilizadas'),
           children: [
@@ -451,7 +451,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
               ),
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -484,7 +484,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
                         ),
                       if (!historical)
                         Wrap(
-                          spacing: 8,
+                          spacing: AppSpace.sm,
                           children: [
                             TextButton(
                               onPressed: saving
@@ -529,7 +529,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
             ),
           ),
         if (historical) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           for (final w in reviewWarnings(s, 0)) Text('• $w'),
         ],
       ],
@@ -543,8 +543,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
       topic: 'money_review',
       ready: !busy && !saving && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: const GuideAnchor(
             id: 'title',
             child: Text('Revisar cifras y cierre mensual'),
@@ -561,13 +560,13 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 900),
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpace.lg),
               children: [
                 GuideAnchor(
                   id: 'period',
                   child: Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
+                    spacing: AppSpace.md,
+                    runSpacing: AppSpace.md,
                     children: [
                       OutlinedButton.icon(
                         onPressed: busy || saving ? null : chooseMonth,
@@ -593,10 +592,10 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
                   GuideAnchor(id: 'figures', child: reviewBody(review!)),
                   for (final w in reviewWarnings(review!, pending))
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: AppSpace.sm),
                       child: Text('• $w'),
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.md),
                   GuideAnchor(
                     id: 'verify',
                     child: OutlinedButton.icon(
@@ -649,7 +648,7 @@ class _MoneyReviewPageState extends State<MoneyReviewPage> {
                     'El cierre guarda una fotografía; no impide corregir movimientos. Solo se cierra un mes terminado. Las advertencias se conservan.',
                   ),
                 ],
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.lg),
                 GuideAnchor(
                   id: 'history',
                   child: Column(

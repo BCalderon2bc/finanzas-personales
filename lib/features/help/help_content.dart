@@ -131,6 +131,14 @@ const helpArticles = <String, HelpArticle>{
     'Elige cómo se ve y se mueve Mi Billete en este dispositivo.',
     [
       HelpSection(
+        'Diseño coherente en PC y móvil',
+        'Los títulos, importes y detalles usan una escala común. Los márgenes siguen espacios de 8, 16, 24 y 32 píxeles, con 4 píxeles para detalles relacionados. Se conservan la fuente y el tamaño de letra que elegiste, además de la accesibilidad del dispositivo. Las filas de resúmenes distribuyen sus importes debajo del texto cuando falta espacio.',
+      ),
+      HelpSection(
+        'Imágenes completas',
+        'Las tarjetas conservan su proporción y se muestran completas y centradas. En celular la imagen tiene más espacio; el nombre impreso y la terminación se mantienen en el diseño, sin repetir el titular arriba. El producto aparece centrado. Los adjuntos se previsualizan sin recortes y pueden ampliarse desde su visor.',
+      ),
+      HelpSection(
         'Colores y lectura',
         'Escoge un tema, fuente y tamaño. Se conservan los colores de estado: verde para completado, rojo para revisar y tonos neutros para histórico. Los colores personales se aplican a los elementos de la app.',
       ),

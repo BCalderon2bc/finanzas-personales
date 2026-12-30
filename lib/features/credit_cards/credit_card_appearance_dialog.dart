@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted;
 import 'package:flutter/material.dart';
 import 'credit_card_face.dart';
@@ -84,7 +85,7 @@ class _CreditCardAppearanceDialogState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CreditCardFace(card: preview),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.lg),
             DropdownButtonFormField<String>(
               initialValue: bankId,
               isExpanded: true,
@@ -109,13 +110,13 @@ class _CreditCardAppearanceDialogState
                   });
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             CreditCardProductField(
               bank: selectedBank,
               value: product,
               onChanged: selectProduct,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             DropdownButtonFormField<String>(
               key: ValueKey('network-$network'),
               initialValue: network,
@@ -134,7 +135,7 @@ class _CreditCardAppearanceDialogState
                       }
                     },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             DropdownButtonFormField<String>(
               key: ValueKey('tier-$tier'),
               initialValue: tier,
@@ -153,10 +154,10 @@ class _CreditCardAppearanceDialogState
                       }
                     },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(
               'Selecciona los datos de tu tarjeta. La imagen es una referencia visual.',
-              style: TextStyle(color: appMuted, fontSize: 14),
+              style: TextStyle(color: appMuted, fontSize: AppType.caption),
             ),
           ],
         ),

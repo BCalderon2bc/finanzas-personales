@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted, appPrimaryDeep, primaryColor;
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
@@ -18,7 +19,7 @@ class TransactionBalances extends StatelessWidget {
         ? const [Color(0xFF3E6D66), Color(0xFF4B7B72)]
         : [appPrimaryDeep, primaryColor];
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: colors,
@@ -37,7 +38,7 @@ class TransactionBalances extends StatelessWidget {
                 color: Colors.white,
                 size: 22,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   usd ? 'Dólares' : 'Córdobas',
@@ -51,20 +52,19 @@ class TransactionBalances extends StatelessWidget {
                 currency,
                 style: TextStyle(
                   color: Colors.white.withAlpha(200),
-                  fontSize: 14,
+                  fontSize: AppType.caption,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.md),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               formatMoneyCents(cents, currency),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 29,
+                fontSize: AppType.heading,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.6,
               ),
@@ -79,10 +79,13 @@ class TransactionBalances extends StatelessWidget {
                 child: const Text('Ver desglose'),
               ),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Saldo registrado · cuentas activas',
-            style: TextStyle(color: Colors.white.withAlpha(210), fontSize: 14),
+            style: TextStyle(
+              color: Colors.white.withAlpha(210),
+              fontSize: AppType.caption,
+            ),
           ),
         ],
       ),
@@ -100,22 +103,26 @@ class TransactionBalances extends StatelessWidget {
           if (box.maxWidth < 600) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [nio, const SizedBox(height: 12), usd],
+              children: [
+                nio,
+                const SizedBox(height: AppSpace.md),
+                usd,
+              ],
             );
           }
           return Row(
             children: [
               Expanded(child: nio),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpace.md),
               Expanded(child: usd),
             ],
           );
         },
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpace.sm),
       Text(
         'Los saldos incluyen todos los registros y no cambian con los filtros.',
-        style: TextStyle(color: appMuted, fontSize: 14),
+        style: TextStyle(color: appMuted, fontSize: AppType.caption),
       ),
     ],
   );

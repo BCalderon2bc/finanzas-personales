@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -115,7 +116,7 @@ class _OfficeReceiptPreviewState extends State<OfficeReceiptPreview> {
           const Text(
             'Vista rápida del texto. El original conserva el diseño y las imágenes.',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Expanded(
             child: SingleChildScrollView(
               child: SelectableText(
@@ -155,7 +156,7 @@ class _OfficeReceiptPreviewState extends State<OfficeReceiptPreview> {
           Text(
             'Se muestran hasta $_maxRows filas y $_maxColumns columnas por hoja.',
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Expanded(
           child: rowCount == 0 || columns == 0
               ? const Center(child: Text('La hoja está vacía.'))
@@ -181,7 +182,7 @@ class _OfficeReceiptPreviewState extends State<OfficeReceiptPreview> {
                           for (var column = 0; column < columns; column++)
                             Container(
                               width: 130,
-                              padding: const EdgeInsets.all(6),
+                              padding: const EdgeInsets.all(AppSpace.sm),
                               decoration: BoxDecoration(
                                 border: Border.all(
                                   color: Theme.of(context).dividerColor,

@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'insights/insights_browser.dart';
 import 'insights/insight_repository.dart';
 import 'line_evolution_charts.dart';
@@ -250,14 +250,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Widget panel(String title, Widget child, {String? detail}) => Card(
     margin: EdgeInsets.zero,
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: Theme.of(context).textTheme.titleMedium),
           if (detail != null)
             Text(detail, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           child,
         ],
       ),
@@ -270,8 +270,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       topic: 'statistics',
       ready: !loading,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(id: 'title', child: const Text('Estadísticas')),
           actions: [
             const AppHelpButton(topic: 'statistics'),
@@ -292,10 +291,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 if (view != _StatisticsView.evolution &&
                     view != _StatisticsView.insights)
                   CollapsibleFilters(children: [filters()]),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.micro,
                   children: [
                     for (final (option, label) in const [
                       (_StatisticsView.evolution, 'Evolución'),
@@ -322,7 +321,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 if (_evolutionVisited)
                   Visibility(
                     visible: view == _StatisticsView.evolution,
@@ -358,11 +357,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     )
                   else ...[
                     Text('Tasa configurada: \$ 1 = C\$ ${rate!.decimal}'),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     if (view == _StatisticsView.debts) ...[
                       obligationPanels(rate!),
                       if (obligations case final data?) ...[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         DebtAndCardPaymentsBarChart(
                           debts: data.debts,
                           debtPayments: data.debtPayments,
@@ -386,7 +385,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     start: range.start,
                     end: range.end,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   if (obligations case final data?) ...[
                     CreditCardSpendingChart(
                       movements: data.cardMovements,
@@ -401,14 +400,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       currency: currency,
                       exchangeRate: rate,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                   ],
                   AccountCashflowBarChart(
                     accounts: accounts,
                     transactions: accountTransactions,
                     generalExchangeRate: rate,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   if (obligations case final data?) ...[
                     CreditCardExpensesBarChart(
                       cards: data.cards,
@@ -416,7 +415,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       generalExchangeRate: rate,
                       initialCurrency: 'BOTH',
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                   ],
                 ],
               ],
@@ -471,14 +470,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Widget metric(String label, String value, IconData icon, Color color) => Card(
     margin: EdgeInsets.zero,
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: color),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(label, style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.micro),
           Text(
             value,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -529,7 +528,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
               detail: 'Hasta ocho categorías por gasto antes de devoluciones.',
             ),
           ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
       ];
     }
     final first = DateTime.utc(
@@ -550,14 +549,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
     String money(int cents) => formatMoneyCents(cents, currency);
     String change(int cents) => '${cents > 0 ? '+' : ''}${money(cents)}';
     Widget comparison(String label, int current, int prior) => Padding(
-      padding: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(label, style: Theme.of(context).textTheme.labelLarge),
           Wrap(
-            spacing: 10,
-            runSpacing: 4,
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.micro,
             children: [
               Text('Actual ${money(current)}'),
               Text('Anterior ${money(prior)}'),
@@ -610,7 +609,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
             );
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.md),
         overviewPanels([
           panel(
             'Comparación del período',
@@ -671,7 +670,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
             ),
         ]),
       ],
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.md),
     ];
   }
 
@@ -702,13 +701,13 @@ class _StatisticsPageState extends State<StatisticsPage> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       for (var index = 0; index < columns.length; index++) ...[
-        if (index > 0) const SizedBox(width: 12),
+        if (index > 0) const SizedBox(width: AppSpace.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (position, panel) in columns[index].indexed) ...[
-                if (position > 0) const SizedBox(height: 12),
+                if (position > 0) const SizedBox(height: AppSpace.md),
                 panel,
               ],
             ],
@@ -790,15 +789,15 @@ class _StatisticsPageState extends State<StatisticsPage> {
           for (final row in section.snapshot)
             Text('${row.key}: ${formatMoneyCents(row.value, currency)}'),
           if (section.activity.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(
               'Movimientos del período',
               style: Theme.of(context).textTheme.titleSmall,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             if (section.activity.every((row) => row.value == 0))
               const Padding(
-                padding: EdgeInsets.only(bottom: 12),
+                padding: EdgeInsets.only(bottom: AppSpace.md),
                 child: Text('Sin movimientos en el período'),
               )
             else
@@ -821,7 +820,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   : 'Mayores saldos actuales',
               style: Theme.of(context).textTheme.titleSmall,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             StatisticsBars(
               currency: currency,
               rows: [

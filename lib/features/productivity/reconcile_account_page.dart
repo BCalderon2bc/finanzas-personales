@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../accounts/cash_count_page.dart';
 import '../../widgets/app_motion.dart';
 import '../help/app_help.dart';
@@ -140,8 +140,7 @@ class _ReconcileAccountPageState extends State<ReconcileAccountPage> {
         topic: 'reconciliation',
         ready: !busy && !saving,
         child: Scaffold(
-          appBar: responsiveAppBar(
-            context,
+          appBar: AppBar(
             title: GuideAnchor(
               id: 'title',
               child: const Text('Conciliar saldo'),
@@ -155,7 +154,7 @@ class _ReconcileAccountPageState extends State<ReconcileAccountPage> {
                 horizontal: ((MediaQuery.sizeOf(context).width - 800) / 2)
                     .clamp(20, 1000)
                     .toDouble(),
-                vertical: 20,
+                vertical: AppSpace.lg,
               ),
               children: [
                 Text(
@@ -226,7 +225,7 @@ class _ReconcileAccountPageState extends State<ReconcileAccountPage> {
                 ),
                 if (difference != null)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                     child: Text(
                       difference == 0
                           ? 'Los saldos coinciden.'
@@ -272,7 +271,7 @@ class _ReconcileAccountPageState extends State<ReconcileAccountPage> {
                     child: Text(saving ? 'Guardando…' : 'Guardar verificación'),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.lg),
                 const Text(
                   'Últimas 25 verificaciones',
                   style: TextStyle(fontWeight: FontWeight.bold),

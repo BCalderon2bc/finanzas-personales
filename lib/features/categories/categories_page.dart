@@ -1,4 +1,5 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
+import 'dart:developer';
 
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import '../../widgets/collapsible_filters.dart';
@@ -21,11 +22,10 @@ class CategoriesPage extends StatefulWidget {
 
 class _CategoriesPageState extends State<CategoriesPage> {
   List<Map<String, dynamic>> categories = [];
-  bool loading = true, saving = false, opening = false;
-  int readRevision = 0;
+  bool loading = true, saving = false;
   String? error;
   String filter = 'all';
-  _CategoryStatus statusFilter = _CategoryStatus.active;
+  _CategoryStatus statusFilter = _CategoryStatus.all;
   @override
   void initState() {
     super.initState();
@@ -35,8 +35,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
   void message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   Future<void> loadCategories() async {
-    if (!mounted) return;
-    final token = ++readRevision;
     setState(() {
       loading = true;
       error = null;
@@ -49,7 +47,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
         final result = await supabase
             .from('categories')
             .select('id, name, category_type, is_active, icon, color')
-            .eq('user_id', user.id)
             .order('name')
             .order('id')
             .range(offset, offset + 499);
@@ -57,15 +54,13 @@ class _CategoriesPageState extends State<CategoriesPage> {
         rows.addAll(page);
         if (page.length < 500) break;
       }
-      if (!mounted || token != readRevision) return;
-      if (supabase.auth.currentUser?.id != user.id)
-        throw StateError('La sesión cambió. Vuelve a abrir Categorías.');
+      if (!mounted) return;
       setState(() {
         categories = rows;
         loading = false;
       });
     } catch (e) {
-      if (mounted && token == readRevision)
+      if (mounted)
         setState(() {
           error = e.toString();
           loading = false;
@@ -74,37 +69,24 @@ class _CategoriesPageState extends State<CategoriesPage> {
   }
 
   Future<void> editCategory([Map<String, dynamic>? category]) async {
-    if (saving || loading || opening) return;
-    final owner = supabase.auth.currentUser?.id;
-    if (owner == null) {
-      message('Debes iniciar sesión nuevamente.');
-      return;
-    }
-    setState(() => opening = true);
-    Map<String, dynamic>? data;
-    try {
-      data = await showDialog<Map<String, dynamic>>(
-        context: context,
-        builder: (_) =>
-            CategoryFormDialog(category: category, categories: categories),
-      );
-    } finally {
-      if (mounted) setState(() => opening = false);
-    }
+    debugger();
+
+    if (saving || loading) return;
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) =>
+          CategoryFormDialog(category: category, categories: categories),
+    );
     if (data == null || !mounted) return;
     final user = supabase.auth.currentUser;
-    if (user == null || user.id != owner) {
-      message('La sesión cambió. Abre el formulario nuevamente.');
+    if (user == null) {
+      message('Debes iniciar sesión nuevamente.');
       return;
     }
     setState(() => saving = true);
     try {
       if (category == null) {
-        await supabase
-            .from('categories')
-            .insert({...data, 'user_id': user.id})
-            .select('id')
-            .single();
+        await supabase.from('categories').insert({...data, 'user_id': user.id});
       } else {
         await supabase
             .from('categories')
@@ -119,8 +101,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
             .single();
       }
       if (!mounted) return;
-      if (supabase.auth.currentUser?.id != user.id)
-        throw StateError('La sesión cambió. Abre Categorías nuevamente.');
       message(
         category == null ? 'Categoría creada.' : 'Categoría actualizada.',
       );
@@ -140,7 +120,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
   }
 
   Future<void> toggleCategory(Map<String, dynamic> category) async {
-    if (saving || loading || opening) return;
+    if (saving || loading) return;
     final user = supabase.auth.currentUser;
     if (user == null) {
       message('Debes iniciar sesión nuevamente.');
@@ -157,8 +137,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
           .select('id')
           .single();
       if (!mounted) return;
-      if (supabase.auth.currentUser?.id != user.id)
-        throw StateError('La sesión cambió. Abre Categorías nuevamente.');
       message(
         active
             ? 'Categoría activada.'
@@ -191,8 +169,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       topic: 'categories',
       ready: !loading && !saving,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(id: 'title', child: const Text('Categorías')),
           actions: [
             const AppHelpButton(topic: 'categories'),
@@ -217,12 +194,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 : error != null
                 ? Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(AppSpace.lg),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text('No se pudieron cargar las categorías.'),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                           SelectableText(error!),
                           TextButton(
                             onPressed: loadCategories,
@@ -236,7 +213,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                     onRefresh: loadCategories,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.md,
+                        AppSpace.md,
+                        AppSpace.md,
+                        100,
+                      ),
                       children: [
                         const PageIntro(
                           icon: Icons.category_outlined,
@@ -303,10 +285,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         if (visible.isEmpty)
                           Padding(
-                            padding: const EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(AppSpace.lg),
                             child: Text(
                               categories.isEmpty
                                   ? 'No hay categorías. Crea una como Salario, Alimentación o Transporte.'
@@ -320,7 +302,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                             (c) => c['category_type'] == type,
                           )) ...[
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(2, 16, 2, 12),
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpace.micro,
+                                AppSpace.md,
+                                AppSpace.micro,
+                                AppSpace.md,
+                              ),
                               child: Row(
                                 children: [
                                   Icon(
@@ -332,12 +319,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                         ? const Color(0xFF047857)
                                         : primaryColor,
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpace.sm),
                                   Expanded(
                                     child: Text(
                                       type == 'income' ? 'Ingresos' : 'Gastos',
                                       style: const TextStyle(
-                                        fontSize: 17,
+                                        fontSize: AppType.body,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -346,7 +333,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                     '${visible.where((c) => c['category_type'] == type).length}',
                                     style: TextStyle(
                                       color: appMuted,
-                                      fontSize: 14,
+                                      fontSize: AppType.caption,
                                     ),
                                   ),
                                 ],

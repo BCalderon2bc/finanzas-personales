@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/responsive_app_bar.dart';
 import '../../data/username_login_repository.dart';
@@ -96,19 +97,22 @@ class _UsernameLoginPageState extends State<UsernameLoginPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(AppSpace.lg),
                 children: [
                   const Text(
                     'Elige cómo entrar a tu cuenta',
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      fontSize: AppType.title,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   const Text(
                     'Puedes activar un usuario único como alternativa al correo; es distinto del nombre de tu perfil. Usarás la misma contraseña. El correo sigue disponible para entrar, confirmar la cuenta y recuperarla.',
                   ),
                   if (loading) const LinearProgressIndicator(),
                   if (error != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     SelectableText(
                       error!,
                       style: TextStyle(
@@ -126,7 +130,7 @@ class _UsernameLoginPageState extends State<UsernameLoginPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpace.lg),
                           GuideAnchor(
                             id: 'username',
                             child: TextFormField(
@@ -165,7 +169,7 @@ class _UsernameLoginPageState extends State<UsernameLoginPage> {
                           const Text(
                             'Si cambias el nombre, el anterior deja de servir para tu cuenta. Desactivar conserva tu nombre reservado y no cierra las sesiones abiertas.',
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpace.lg),
                           GuideAnchor(
                             id: 'save',
                             child: FilledButton.icon(

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/card_statement_logic.dart' show shortStatementDate;
@@ -146,7 +147,7 @@ class _StatementChargesPanelState extends State<StatementChargesPanel> {
     final currency = '${widget.statement['currency']}';
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 12),
+      childrenPadding: const EdgeInsets.only(bottom: AppSpace.md),
       initiallyExpanded: widget.initiallyExpanded,
       maintainState: true,
       title: const Text('Intereses y cargos cobrados'),
@@ -164,7 +165,7 @@ class _StatementChargesPanelState extends State<StatementChargesPanel> {
             '${shortStatementDate(period!.from.toIso8601String())} – ${shortStatementDate(period!.through.toIso8601String())}',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             custom
                 ? 'Período ajustado solo para esta consulta.'
@@ -172,11 +173,11 @@ class _StatementChargesPanelState extends State<StatementChargesPanel> {
                 ? 'Período estimado: falta el corte anterior en esta moneda. Ajusta las fechas según el documento del banco.'
                 : 'Desde el día siguiente al corte anterior hasta este corte, inclusive.',
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           const Text(
             'Los cobros se seleccionan por su fecha registrada; verifica el período con el banco. No se suman otra vez al saldo ni indican qué parte de los pagos se destinó a intereses. Los bonificables pendientes del documento se muestran aparte.',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           DropdownButtonFormField<String>(
             initialValue: kind,
             isExpanded: true,
@@ -194,7 +195,7 @@ class _StatementChargesPanelState extends State<StatementChargesPanel> {
                   },
           ),
           Wrap(
-            spacing: 8,
+            spacing: AppSpace.sm,
             children: [
               TextButton.icon(
                 onPressed: busy ? null : chooseRange,
@@ -210,7 +211,7 @@ class _StatementChargesPanelState extends State<StatementChargesPanel> {
           ),
           if (error != null)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
               child: Text(
                 error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -235,7 +236,7 @@ class _StatementChargesPanelState extends State<StatementChargesPanel> {
             ),
             if (rows.isEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
+                padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                 child: Text(
                   'No hay cobros registrados para este período y tipo. Revisa las fechas o el documento del banco.',
                 ),
@@ -243,7 +244,7 @@ class _StatementChargesPanelState extends State<StatementChargesPanel> {
           ],
           for (final row in rows)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -273,7 +274,7 @@ class _StatementChargesPanelState extends State<StatementChargesPanel> {
             ),
           if (busy)
             const Padding(
-              padding: EdgeInsets.all(12),
+              padding: EdgeInsets.all(AppSpace.md),
               child: Center(child: CircularProgressIndicator()),
             ),
           if (hasMore && !busy)

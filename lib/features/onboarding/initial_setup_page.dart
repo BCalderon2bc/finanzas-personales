@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -158,8 +159,11 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
   String get date =>
       '${progress.date.day.toString().padLeft(2, '0')}/${progress.date.month.toString().padLeft(2, '0')}/${progress.date.year}';
   Widget paragraph(String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Text(text, style: const TextStyle(fontSize: 16, height: 1.5)),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: AppType.body, height: 1.5),
+    ),
   );
   Widget module(String table, String label, Widget page) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -321,30 +325,30 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
             child: loading
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppSpace.md),
                     children: [
                       GuideAnchor(
                         id: 'progress',
                         child: Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(AppSpace.md),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
                                   'Paso ${progress.step + 1} de 5 · ${setupSteps[progress.step]}',
                                   style: const TextStyle(
-                                    fontSize: 21,
+                                    fontSize: AppType.section,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpace.md),
                                 LinearProgressIndicator(
                                   value: progress.completed
                                       ? 1
                                       : progress.reviewed.length / 5,
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpace.sm),
                                 const Text(
                                   'El avance se guarda por usuario en este dispositivo. Puedes salir y continuar después.',
                                 ),
@@ -355,14 +359,14 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                       ),
                       if (error != null)
                         Padding(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(AppSpace.md),
                           child: Text(error!),
                         ),
                       GuideAnchor(
                         id: 'instructions',
                         child: Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.all(AppSpace.lg),
                             child: contents(),
                           ),
                         ),
@@ -390,10 +394,10 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                             ),
                           ),
                         ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.md),
                       Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
+                        spacing: AppSpace.md,
+                        runSpacing: AppSpace.sm,
                         children: [
                           if (progress.step > 0)
                             OutlinedButton(
@@ -415,7 +419,7 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                         ],
                       ),
                       if (saving) const LinearProgressIndicator(),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpace.lg),
                     ],
                   ),
           ),

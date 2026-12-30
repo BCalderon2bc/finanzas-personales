@@ -1,3 +1,4 @@
+import '../../../core/design_tokens.dart';
 import '../briefs/financial_brief.dart';
 import 'package:flutter/material.dart';
 import 'insight_logic.dart';
@@ -35,11 +36,11 @@ class _InsightsBrowserState extends State<InsightsBrowser> {
         'Entiende tus números',
         style: Theme.of(context).textTheme.headlineSmall,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: AppSpace.sm),
       const Text(
         'Elige un resumen. Cada uno conserva su filtro; solo se consulta el que abres. Comparación mensual, patrimonio y calendario también están en Inicio.',
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.md),
       DropdownButtonFormField<String>(
         initialValue: selected,
         isExpanded: true,
@@ -55,7 +56,7 @@ class _InsightsBrowserState extends State<InsightsBrowser> {
           if (v != null) setState(() => selected = v);
         },
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.md),
       if ({'income_use', 'growth'}.contains(selected))
         FinancialBrief(
           key: ValueKey(selected),

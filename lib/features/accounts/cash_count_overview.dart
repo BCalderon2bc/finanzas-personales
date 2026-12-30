@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart' show appBorder, appMuted, appSurfaceSubtle;
 import '../../core/supabase_client.dart';
@@ -109,14 +110,17 @@ class _CashCountOverviewState extends State<CashCountOverview> {
       children: [
         const Text(
           'Desglose de efectivo',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            fontSize: AppType.section,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.micro),
         Text(
           saved == null
               ? 'Billetes y monedas de esta cuenta'
               : 'Último conteo · ${saved.day.day.toString().padLeft(2, '0')}/${saved.day.month.toString().padLeft(2, '0')}/${saved.day.year}',
-          style: TextStyle(color: appMuted, fontSize: 14),
+          style: TextStyle(color: appMuted, fontSize: AppType.caption),
         ),
       ],
     );
@@ -124,17 +128,20 @@ class _CashCountOverviewState extends State<CashCountOverview> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 20, color: accent),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.sm),
         Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(color: appMuted, fontSize: 14)),
+              Text(
+                label,
+                style: TextStyle(color: appMuted, fontSize: AppType.caption),
+              ),
               Text(
                 value,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 17,
+                  fontSize: AppType.body,
                 ),
               ),
             ],
@@ -146,7 +153,7 @@ class _CashCountOverviewState extends State<CashCountOverview> {
       final note = row['kind'] == 'note', quantity = row['quantity'] as int;
       final units = (row['minor'] as int) * (moneyScale ~/ 100);
       return Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: accent.withAlpha(7),
           borderRadius: BorderRadius.circular(14),
@@ -159,7 +166,7 @@ class _CashCountOverviewState extends State<CashCountOverview> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(AppSpace.sm),
                   decoration: BoxDecoration(
                     color: accent.withAlpha(18),
                     borderRadius: BorderRadius.circular(note ? 8 : 24),
@@ -170,7 +177,7 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                     color: accent,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,23 +185,29 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                       Text(
                         money(units),
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: AppType.section,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
                         '$quantity ${note ? (quantity == 1 ? 'billete' : 'billetes') : (quantity == 1 ? 'moneda' : 'monedas')}',
-                        style: TextStyle(color: appMuted, fontSize: 14),
+                        style: TextStyle(
+                          color: appMuted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Subtotal ${money(units * quantity)}',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: AppType.caption,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -202,7 +215,7 @@ class _CashCountOverviewState extends State<CashCountOverview> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         border: Border.all(color: appBorder),
         borderRadius: BorderRadius.circular(18),
@@ -217,21 +230,25 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                 return Row(
                   children: [
                     Expanded(child: heading),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppSpace.md),
                     action,
                   ],
                 );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [heading, const SizedBox(height: 10), action],
+                children: [
+                  heading,
+                  const SizedBox(height: AppSpace.sm),
+                  action,
+                ],
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.md),
           if (loading)
             const Padding(
-              padding: EdgeInsets.all(12),
+              padding: EdgeInsets.all(AppSpace.md),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (error != null) ...[
@@ -246,7 +263,7 @@ class _CashCountOverviewState extends State<CashCountOverview> {
             ),
           ] else if (saved == null) ...[
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
                 color: appSurfaceSubtle,
                 borderRadius: BorderRadius.circular(12),
@@ -268,8 +285,8 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                     : 1;
                 final width = (box.maxWidth - (columns - 1) * 16) / columns;
                 return Wrap(
-                  spacing: 16,
-                  runSpacing: 14,
+                  spacing: AppSpace.md,
+                  runSpacing: AppSpace.md,
                   children: [
                     summary(
                       Icons.account_balance_wallet_outlined,
@@ -290,7 +307,7 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             if (total!.pieces == 0)
               Text(
                 'Conteo guardado sin billetes ni monedas.',
@@ -306,8 +323,8 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                       ? box.maxWidth
                       : 210.0;
                   return Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
+                    spacing: AppSpace.sm,
+                    runSpacing: AppSpace.sm,
                     children: total.counts
                         .take(showAll ? 80 : 6)
                         .map(
@@ -333,7 +350,7 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                   ),
                 ),
               ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.md),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -346,14 +363,14 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                       ? const Color(0xFF397455)
                       : Theme.of(context).colorScheme.error,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
                     matchesAtCents
                         ? 'Coincide con el saldo registrado a centavos.'
                         : 'Diferencia con el saldo actual: ${money(total.total - widget.balanceUnits)} (conteo − saldo).',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppType.caption,
                       color: matchesAtCents
                           ? const Color(0xFF397455)
                           : Theme.of(context).colorScheme.error,
@@ -362,10 +379,14 @@ class _CashCountOverviewState extends State<CashCountOverview> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Es un conteo guardado. Si cambiaste billetes o monedas, actualízalo; los movimientos no cambian este desglose.',
-              style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+              style: TextStyle(
+                color: appMuted,
+                fontSize: AppType.caption,
+                height: 1.4,
+              ),
             ),
           ],
         ],

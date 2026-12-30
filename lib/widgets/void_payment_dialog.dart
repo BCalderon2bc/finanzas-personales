@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 class VoidPaymentDialog extends StatefulWidget {
@@ -37,7 +38,7 @@ class _VoidPaymentDialogState extends State<VoidPaymentDialog> {
                     ? 'Se quitará el pago de los movimientos vigentes y se recalcularán los saldos relacionados. El registro quedará en Anulados. Esta acción solo afecta a Mi Billete.'
                     : 'Se anulará el registro y se recalcularán los saldos relacionados. Esto no realiza una devolución bancaria.',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: reason,
                 autofocus: true,

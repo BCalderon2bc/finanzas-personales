@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
@@ -17,7 +18,7 @@ AppBar responsiveAppBar(
       compact &&
       ((actions?.length ?? 0) >= 3 ||
           (scale >= 1.5 && (actions?.length ?? 0) >= 2));
-  final actionHeight = 52.0 * math.max(1.0, scale);
+  final actionHeight = (56 * math.max(1.0, scale) / 8).ceil() * 8.0;
   final theme = Theme.of(context);
   final foreground =
       theme.appBarTheme.foregroundColor ?? theme.colorScheme.onSurface;
@@ -36,11 +37,12 @@ AppBar responsiveAppBar(
         );
   return AppBar(
     leading: leading,
-    toolbarHeight: compact ? math.max(64, 52 * scale) : null,
+    toolbarHeight: (math.max(compact ? 64 : 56, 56 * scale) / 8).ceil() * 8.0,
+    titleSpacing: AppSpace.md,
     title: compact && title != null
         ? DefaultTextStyle.merge(
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontSize: 19,
+              fontSize: AppType.section,
               height: 1.2,
               color: foreground,
             ),
@@ -65,7 +67,9 @@ AppBar responsiveAppBar(
                   child: LayoutBuilder(
                     builder: (context, box) => SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.sm,
+                      ),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           minWidth: math.max(0, box.maxWidth - 16),

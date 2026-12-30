@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/app_motion.dart';
 import '../person_accounts/receipt_draft_field.dart';
 import '../person_accounts/person_receipts_dialog.dart'
@@ -418,15 +419,15 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
                 Text(
                   'Flotantes · ${rows.length}',
@@ -439,7 +440,7 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             const Text(
               'Reducen el disponible. Se suman al gasto cuando pasan a procesados.',
             ),
@@ -450,7 +451,7 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
             ],
             if (!loading && error == null && rows.isEmpty)
               const Padding(
-                padding: EdgeInsets.all(16),
+                padding: EdgeInsets.all(AppSpace.md),
                 child: Text('No hay flotantes registrados.'),
               ),
             for (final row in rows)
@@ -466,9 +467,13 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                       return AnimatedContainer(
                         key: _keyForHold(holdId),
                         duration: appMotionDuration(context, milliseconds: 180),
-                        margin: const EdgeInsets.symmetric(vertical: 2),
+                        margin: const EdgeInsets.symmetric(
+                          vertical: AppSpace.micro,
+                        ),
                         padding: isHighlighted
-                            ? const EdgeInsets.symmetric(horizontal: 8)
+                            ? const EdgeInsets.symmetric(
+                                horizontal: AppSpace.sm,
+                              )
                             : EdgeInsets.zero,
                         decoration: BoxDecoration(
                           color: isHighlighted
@@ -498,14 +503,16 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                               ),
                               if (constraints.maxWidth < 550)
                                 Padding(
-                                  padding: const EdgeInsets.only(top: 6),
+                                  padding: const EdgeInsets.only(
+                                    top: AppSpace.sm,
+                                  ),
                                   child: Text(
                                     formatRecordMoneyCents(
                                       moneyCents(row['amount']),
                                       '${row['currency']}',
                                     ),
                                     style: const TextStyle(
-                                      fontSize: 18,
+                                      fontSize: AppType.section,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -529,14 +536,14 @@ class _CreditCardPendingPanelState extends State<CreditCardPendingPanel> {
                                     '${row['currency']}',
                                   ),
                                   style: const TextStyle(
-                                    fontSize: 18,
+                                    fontSize: AppType.section,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                           children: [
                             Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
+                              spacing: AppSpace.sm,
+                              runSpacing: AppSpace.micro,
                               children: [
                                 TextButton.icon(
                                   onPressed: busy

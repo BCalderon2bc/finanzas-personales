@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../help/app_help.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -255,7 +255,7 @@ class _NotesPageState extends State<NotesPage> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: TextField(
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
@@ -265,7 +265,12 @@ class _NotesPageState extends State<NotesPage> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.md,
+              0,
+              AppSpace.md,
+              AppSpace.md,
+            ),
             child: Row(
               children: [
                 Expanded(
@@ -288,14 +293,14 @@ class _NotesPageState extends State<NotesPage> {
           if (loading) const LinearProgressIndicator(),
           if (error != null)
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               child: Text(error!, style: TextStyle(color: colors.error)),
             ),
           Expanded(
             child: filtered.isEmpty && !loading
                 ? const Center(
                     child: Padding(
-                      padding: EdgeInsets.all(24),
+                      padding: EdgeInsets.all(AppSpace.lg),
                       child: Text('Crea una nota para empezar.'),
                     ),
                   )
@@ -309,8 +314,8 @@ class _NotesPageState extends State<NotesPage> {
                           editorOpen && '${note['id']}' == selectedId;
                       return ListTile(
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 8,
+                          horizontal: AppSpace.lg,
+                          vertical: AppSpace.sm,
                         ),
                         selected: selected,
                         selectedTileColor: colors.primaryContainer,
@@ -321,7 +326,7 @@ class _NotesPageState extends State<NotesPage> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.only(top: AppSpace.sm),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -330,7 +335,7 @@ class _NotesPageState extends State<NotesPage> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: AppSpace.sm),
                               Text(
                                 dateLabel(note['updated_at']),
                                 style: TextStyle(
@@ -372,11 +377,14 @@ class _NotesPageState extends State<NotesPage> {
       'Naranja': 0xffb45f06,
     };
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.sm,
+      ),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 4,
+        spacing: AppSpace.sm,
+        runSpacing: AppSpace.micro,
         children: [
           IconButton(
             tooltip: 'Negrita en el texto seleccionado o al escribir',
@@ -417,7 +425,7 @@ class _NotesPageState extends State<NotesPage> {
                             : Color(e.value!),
                         size: 18,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpace.md),
                       Text(e.key),
                     ],
                   ),
@@ -440,7 +448,7 @@ class _NotesPageState extends State<NotesPage> {
                 ),
             ],
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpace.md),
               child: Text('${current.size.toInt()} pt ▾'),
             ),
           ),
@@ -462,9 +470,9 @@ class _NotesPageState extends State<NotesPage> {
               size: 56,
               color: colors.onSurfaceVariant,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             const Text('Selecciona una nota o crea una nueva'),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             FilledButton.icon(
               onPressed: saving ? null : () => open(),
               icon: const Icon(Icons.add),
@@ -479,11 +487,16 @@ class _NotesPageState extends State<NotesPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.md,
+              AppSpace.sm,
+              AppSpace.md,
+              0,
+            ),
             child: Wrap(
               alignment: WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
+              spacing: AppSpace.sm,
               children: [
                 if (compact)
                   TextButton.icon(
@@ -532,8 +545,8 @@ class _NotesPageState extends State<NotesPage> {
           Expanded(
             child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: compact ? 20 : 36,
-                vertical: 24,
+                horizontal: compact ? AppSpace.lg : AppSpace.xxl,
+                vertical: AppSpace.lg,
               ),
               child: Column(
                 children: [
@@ -553,7 +566,7 @@ class _NotesPageState extends State<NotesPage> {
                       counterText: '',
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextField(
                     controller: body,
                     focusNode: bodyFocus,
@@ -564,7 +577,7 @@ class _NotesPageState extends State<NotesPage> {
                     maxLengthEnforcement: MaxLengthEnforcement.enforced,
                     textCapitalization: TextCapitalization.sentences,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppType.body,
                       height: 1.6,
                       color: colors.onSurface,
                     ),
@@ -602,8 +615,7 @@ class _NotesPageState extends State<NotesPage> {
       topic: 'notes',
       ready: !loading && !saving,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(id: 'title', child: const Text('Notas')),
           actions: [
             const AppHelpButton(topic: 'notes'),

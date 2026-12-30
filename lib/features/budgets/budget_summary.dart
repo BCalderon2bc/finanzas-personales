@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted, appPrimaryDeep, primaryColor;
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
@@ -32,17 +33,19 @@ class BudgetSummary extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(color: Colors.white.withAlpha(200), fontSize: 14),
+            style: TextStyle(
+              color: Colors.white.withAlpha(200),
+              fontSize: AppType.caption,
+            ),
           ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.sm),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               money(amount, currency),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 17,
+                fontSize: AppType.body,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -52,7 +55,7 @@ class BudgetSummary extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: colors,
@@ -67,19 +70,22 @@ class BudgetSummary extends StatelessWidget {
           Row(
             children: [
               const Icon(Icons.savings_outlined, color: Colors.white, size: 23),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   currency == 'USD' ? 'Dólares' : 'Córdobas',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.sm,
+                  vertical: AppSpace.sm,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withAlpha(24),
                   borderRadius: BorderRadius.circular(9),
@@ -88,52 +94,54 @@ class BudgetSummary extends StatelessWidget {
                   currency,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpace.lg),
           Text(
             remaining < 0 ? 'EXCESO NETO' : 'DISPONIBLE NETO',
             style: TextStyle(
               color: Colors.white.withAlpha(200),
-              fontSize: 14,
+              fontSize: AppType.caption,
               letterSpacing: 1.3,
             ),
           ),
-          const SizedBox(height: 7),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.sm),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               money(remaining.abs(), currency),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 32,
+                fontSize: AppType.amount,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.8,
               ),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpace.lg),
           Row(
             children: [
               detail('Presupuestado', limit),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpace.md),
               detail('Gasto neto', used),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.md),
           Divider(color: Colors.white.withAlpha(40), height: 1),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.md),
           Text(
             selected.isEmpty
                 ? 'Sin presupuestos en esta moneda'
                 : '${selected.length} presupuestos · $exceeded excedidos',
-            style: TextStyle(color: Colors.white.withAlpha(220), fontSize: 14),
+            style: TextStyle(
+              color: Colors.white.withAlpha(220),
+              fontSize: AppType.caption,
+            ),
           ),
         ],
       ),
@@ -153,25 +161,33 @@ class BudgetSummary extends StatelessWidget {
             if (box.maxWidth < 700) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [nio, const SizedBox(height: 14), usd],
+                children: [
+                  nio,
+                  const SizedBox(height: AppSpace.md),
+                  usd,
+                ],
               );
             }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: nio),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpace.md),
                 Expanded(child: usd),
               ],
             );
           },
         ),
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 14),
+          padding: EdgeInsets.symmetric(vertical: AppSpace.md),
           child: Text(
             'Incluye los presupuestos visibles y el gasto de cada uno en su período. '
             'El disponible neto puede coexistir con categorías excedidas.',
-            style: TextStyle(color: appMuted, fontSize: 14, height: 1.5),
+            style: TextStyle(
+              color: appMuted,
+              fontSize: AppType.caption,
+              height: 1.5,
+            ),
           ),
         ),
       ],

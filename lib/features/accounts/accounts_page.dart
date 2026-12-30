@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../widgets/app_empty_state.dart';
 import '../statistics/line_evolution_charts.dart';
 import '../../widgets/app_motion.dart';
@@ -244,8 +244,7 @@ class _AccountsPageState extends State<AccountsPage> {
       if (accounts.isEmpty) ...['wallet', 'details'],
     },
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: GuideAnchor(id: 'title', child: const Text('Mis cuentas')),
         actions: [
           const AppHelpButton(topic: 'accounts'),
@@ -262,7 +261,12 @@ class _AccountsPageState extends State<AccountsPage> {
               children: [
                 SafeArea(
                   top: false,
-                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  minimum: const EdgeInsets.fromLTRB(
+                    AppSpace.md,
+                    AppSpace.sm,
+                    AppSpace.md,
+                    AppSpace.md,
+                  ),
                   child: GuideAnchor(
                     id: 'add',
                     child: FilledButton.icon(
@@ -314,21 +318,21 @@ class _AccountsPageState extends State<AccountsPage> {
     if (error != null) {
       return Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpace.lg),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.error_outline, size: 48),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 const Text(
                   'No se pudieron cargar las cuentas',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 SelectableText(error!),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 FilledButton(
                   onPressed: loadAccounts,
                   child: const Text('Reintentar'),
@@ -342,7 +346,7 @@ class _AccountsPageState extends State<AccountsPage> {
     if (accounts.isEmpty) {
       return Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpace.lg),
           child: AppEmptyState(
             icon: Icons.account_balance_wallet_outlined,
             title: 'Tu dinero empieza aquí',
@@ -367,9 +371,9 @@ class _AccountsPageState extends State<AccountsPage> {
             ),
             padding: EdgeInsets.fromLTRB(
               pageGutter(context),
-              16,
+              AppSpace.md,
               pageGutter(context),
-              compactLayout(context) ? 24 : 110,
+              compactLayout(context) ? AppSpace.lg : 110,
             ),
             children: [
               if (!compactLayout(context))
@@ -390,7 +394,7 @@ class _AccountsPageState extends State<AccountsPage> {
                       : (id) => setState(() => selectedAccountId = id),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.md),
               if (selected != null)
                 GuideAnchor(
                   id: 'details',
@@ -420,7 +424,7 @@ class _AccountsPageState extends State<AccountsPage> {
                   ),
                 ),
               if (selected != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 LineEvolutionChart(
                   source: 'accounts',
                   fixedEntity: '${selected['id']}',

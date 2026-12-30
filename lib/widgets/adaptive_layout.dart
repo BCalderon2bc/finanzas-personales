@@ -1,9 +1,11 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 bool compactLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width < 650;
 
-double pageGutter(BuildContext context) => compactLayout(context) ? 12 : 24;
+double pageGutter(BuildContext context) =>
+    compactLayout(context) ? AppSpace.md : AppSpace.lg;
 
 /// Use the monitor's width while keeping very wide windows readable.
 const double widePageMaxWidth = 1680;
@@ -15,7 +17,7 @@ class AdaptiveColumns extends StatelessWidget {
     required this.children,
     required this.minColumnWidth,
     this.maxColumns = 2,
-    this.spacing = 12,
+    this.spacing = AppSpace.md,
   });
 
   final List<Widget> children;
@@ -29,10 +31,9 @@ class AdaptiveColumns extends StatelessWidget {
       if (children.isEmpty) return const SizedBox.shrink();
       final available = constraints.maxWidth;
       final limit = children.length < maxColumns ? children.length : maxColumns;
-      final textScale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
-        1.0,
-        1.8,
-      );
+      final textScale =
+          (MediaQuery.textScalerOf(context).scale(AppType.body) / AppType.body)
+              .clamp(1.0, double.infinity);
       final columnWidth = minColumnWidth * textScale;
       final columns = ((available + spacing) / (columnWidth + spacing))
           .floor()
@@ -69,7 +70,12 @@ class CompactActionBar extends StatelessWidget {
     color: Theme.of(context).scaffoldBackgroundColor,
     child: SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      minimum: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        AppSpace.sm,
+        AppSpace.md,
+        AppSpace.md,
+      ),
       child: SizedBox(
         width: double.infinity,
         child: FilledButton.icon(

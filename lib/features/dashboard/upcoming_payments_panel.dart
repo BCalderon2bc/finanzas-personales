@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import 'zero_plans_agenda.dart';
 import '../../data/payment_agenda_labels.dart';
@@ -260,7 +261,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
         : _calendarDaysDiff(bonusDate, today);
 
     return Padding(
-      padding: EdgeInsets.only(top: compact ? 8 : 10),
+      padding: EdgeInsets.only(top: AppSpace.sm),
       child: Material(
         color: color.withAlpha(9),
         borderRadius: BorderRadius.circular(14),
@@ -276,7 +277,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
             }
           },
           child: Padding(
-            padding: EdgeInsets.all(compact ? 10 : 14),
+            padding: EdgeInsets.all(compact ? AppSpace.sm : AppSpace.md),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -290,7 +291,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                   size: compact ? 18 : 22,
                 ),
 
-                SizedBox(width: compact ? 8 : 10),
+                SizedBox(width: AppSpace.sm),
 
                 Expanded(
                   child: Column(
@@ -310,13 +311,13 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                                       includeName: false,
                                     ),
                               style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: AppType.body,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
 
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpace.sm),
 
                           Text(
                             when,
@@ -330,7 +331,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                       ),
 
                       if (loan) ...[
-                        const SizedBox(height: 3),
+                        const SizedBox(height: AppSpace.micro),
 
                         Text(
                           agendaDebtCreditor(item.entity),
@@ -338,7 +339,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                         ),
                       ],
 
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.micro),
 
                       Text(
                         '$label'
@@ -349,7 +350,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                       ),
 
                       if (bonusDate != null && bonusDays != null) ...[
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpace.micro),
 
                         Text(
                           bonusDays < 0
@@ -375,7 +376,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                       ],
 
                       if (item.amount != null) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSpace.sm),
 
                         Text(
                           '${item.kind == AgendaKind.loanInstallment
@@ -406,7 +407,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                   ),
                 ),
 
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpace.micro),
 
                 Tooltip(
                   message: 'Ver detalle',
@@ -440,7 +441,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
       result.add(
         Padding(
-          padding: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.only(top: AppSpace.md),
           child: Text(
             titles[group],
             style: Theme.of(context).textTheme.titleSmall,
@@ -452,7 +453,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
         AdaptiveColumns(
           minColumnWidth: 380,
           maxColumns: 2,
-          spacing: 12,
+          spacing: AppSpace.md,
           children: [for (final item in groupItems) agendaRow(item, today)],
         ),
       );
@@ -463,12 +464,10 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final compact = compactLayout(context);
-
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: EdgeInsets.all(compact ? 12 : 16),
+        padding: EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -476,12 +475,15 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
               children: [
                 Icon(Icons.event_available_outlined, color: primaryColor),
 
-                const SizedBox(width: 9),
+                const SizedBox(width: AppSpace.sm),
 
                 const Expanded(
                   child: Text(
                     'Próximos pagos',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      fontSize: AppType.section,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
 
@@ -495,25 +497,28 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
 
             Text(
               'Fechas pasadas, hoy y próximos 7 días. Importes en la moneda del pago.',
-              style: TextStyle(color: appMuted, fontSize: 14),
+              style: TextStyle(color: appMuted, fontSize: AppType.caption),
             ),
 
             if (loading)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
+                padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                 child: LinearProgressIndicator(),
               )
             else if (error != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
 
               const Text('No se pudo cargar la agenda.'),
 
-              SelectableText(error!, style: const TextStyle(fontSize: 14)),
+              SelectableText(
+                error!,
+                style: const TextStyle(fontSize: AppType.caption),
+              ),
 
               TextButton(onPressed: load, child: const Text('Reintentar')),
             ] else if (items.isEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
+                padding: EdgeInsets.symmetric(vertical: AppSpace.lg),
                 child: Text(
                   'No hay otros vencimientos pendientes ni cortes previstos para los próximos 7 días.',
                 ),
@@ -543,11 +548,11 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
               tilePadding: EdgeInsets.zero,
               title: const Text(
                 'Qué incluye esta agenda',
-                style: TextStyle(fontSize: 14),
+                style: TextStyle(fontSize: AppType.caption),
               ),
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: AppSpace.md),
                   child: Text(
                     'Las tarjetas usan el estado de cuenta vigente de cada moneda. Si aún no hay corte, la fecha habitual '
                     'solo aparece como recordatorio sin monto. Los préstamos muestran su fecha registrada de vencimiento y '
@@ -555,7 +560,7 @@ class _UpcomingPaymentsPanelState extends State<UpcomingPaymentsPanel> {
                     'La agenda se calcula al actualizar el inicio y es independiente del mes del reporte.',
                     style: TextStyle(
                       color: appMuted,
-                      fontSize: 14,
+                      fontSize: AppType.caption,
                       height: 1.5,
                     ),
                   ),

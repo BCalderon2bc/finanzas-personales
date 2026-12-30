@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'app_motion.dart';
 
@@ -22,7 +23,7 @@ class AppEmptyState extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
               color: colors.surface,
               border: Border.all(color: colors.outlineVariant),
@@ -32,27 +33,27 @@ class AppEmptyState extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   decoration: BoxDecoration(
                     color: colors.primary.withAlpha(14),
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: Icon(icon, size: 34, color: colors.primary),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   title,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   description,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall,
                 ),
                 if (actionLabel != null) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.lg),
                   FilledButton.icon(
                     onPressed: onAction,
                     icon: const Icon(Icons.add),

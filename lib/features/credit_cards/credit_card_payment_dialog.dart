@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../utils/money.dart';
 import '../../core/app_theme.dart' show appMuted;
 import '../person_accounts/receipt_draft_field.dart';
@@ -120,7 +121,7 @@ class _CreditCardPaymentDialogState extends State<CreditCardPaymentDialog> {
                 validator: (value) =>
                     value == null ? 'Selecciona una cuenta' : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: amount,
                 enabled: currency != null,
@@ -143,7 +144,7 @@ class _CreditCardPaymentDialogState extends State<CreditCardPaymentDialog> {
                   return null;
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               if (statements.isNotEmpty) ...[
                 DropdownButtonFormField<String>(
                   key: ValueKey(currency),
@@ -170,12 +171,12 @@ class _CreditCardPaymentDialogState extends State<CreditCardPaymentDialog> {
                   onChanged: (v) =>
                       setState(() => statementId = v == 'none' ? null : v),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   'Asigna solo pagos que no estén descontados del saldo al corte registrado.',
-                  style: TextStyle(fontSize: 14, color: appMuted),
+                  style: TextStyle(fontSize: AppType.caption, color: appMuted),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
               ],
               TextFormField(
                 controller: reference,

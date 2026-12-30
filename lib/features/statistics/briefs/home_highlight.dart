@@ -1,3 +1,5 @@
+import '../../../widgets/financial_value.dart';
+import '../../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../../data/card_statement_logic.dart';
 import '../../../data/payment_agenda_labels.dart';
@@ -91,7 +93,7 @@ class _HomeHighlightState extends State<HomeHighlight> {
     ),
   );
   Widget note(String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
     child: Text(text, style: Theme.of(context).textTheme.bodySmall),
   );
   Widget row(
@@ -99,18 +101,10 @@ class _HomeHighlightState extends State<HomeHighlight> {
     String subtitle,
     String amount, {
     VoidCallback? onTap,
-  }) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(title),
-    subtitle: Text(subtitle),
-    trailing: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 150),
-      child: Text(
-        amount,
-        textAlign: TextAlign.right,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-    ),
+  }) => FinancialValue(
+    label: title,
+    description: subtitle,
+    value: amount,
     onTap: onTap,
   );
   void preview(InsightRow r) => showDialog<void>(
@@ -123,7 +117,7 @@ class _HomeHighlightState extends State<HomeHighlight> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${r['origin']} · ${shortStatementDate(r['date'])}'),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text('Importe original: ${cash(r['amount'], r['currency'])}'),
             if (r['currency'] != currency)
               Text('Equivalente: ${cash(r['converted'], currency)}'),
@@ -180,7 +174,7 @@ class _HomeHighlightState extends State<HomeHighlight> {
                       (p.minimumRemaining ?? 0) > 0;
                   return Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(AppSpace.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -394,7 +388,7 @@ class _HomeHighlightState extends State<HomeHighlight> {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -433,7 +427,7 @@ class _HomeHighlightState extends State<HomeHighlight> {
             builder: (context, snap) {
               if (snap.connectionState != ConnectionState.done)
                 return const Padding(
-                  padding: EdgeInsets.all(16),
+                  padding: EdgeInsets.all(AppSpace.md),
                   child: LinearProgressIndicator(),
                 );
               if (snap.hasError)

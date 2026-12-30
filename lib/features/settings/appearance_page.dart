@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import '../../core/appearance.dart';
@@ -46,12 +46,12 @@ class _AppearancePageState extends State<AppearancePage> {
         },
         child: Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(title, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 ...children,
               ],
             ),
@@ -64,8 +64,7 @@ class _AppearancePageState extends State<AppearancePage> {
         child: PopScope(
           canPop: !saving,
           child: Scaffold(
-            appBar: responsiveAppBar(
-              context,
+            appBar: AppBar(
               title: const GuideAnchor(id: 'title', child: Text('Apariencia')),
               actions: const [AppHelpButton(topic: 'appearance')],
             ),
@@ -83,12 +82,12 @@ class _AppearancePageState extends State<AppearancePage> {
                       'Se aplica a las pantallas y a los nuevos reportes PDF y Excel. Se guarda en este dispositivo.',
                     ),
                     if (saving) const LinearProgressIndicator(),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     panel('Tema de color', [
                       AdaptiveColumns(
                         minColumnWidth: 220,
                         maxColumns: 3,
-                        spacing: 12,
+                        spacing: AppSpace.md,
                         children: [
                           for (final entry in appearancePalettes.entries)
                             Card(
@@ -110,7 +109,7 @@ class _AppearancePageState extends State<AppearancePage> {
                                             appearance.update(theme: entry.key),
                                       ),
                                 child: Padding(
-                                  padding: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(AppSpace.md),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
@@ -131,7 +130,7 @@ class _AppearancePageState extends State<AppearancePage> {
                                             ),
                                         ],
                                       ),
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: AppSpace.md),
                                       Container(
                                         height: 28,
                                         color: entry.value.navigation,
@@ -141,7 +140,7 @@ class _AppearancePageState extends State<AppearancePage> {
                                         color: entry.value.background,
                                         alignment: Alignment.centerLeft,
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
+                                          horizontal: AppSpace.sm,
                                         ),
                                         child: Container(
                                           height: 12,
@@ -179,7 +178,7 @@ class _AppearancePageState extends State<AppearancePage> {
                                   save(() => appearance.update(font: value));
                               },
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       DropdownButtonFormField<double>(
                         initialValue: appearance.scale,
                         isExpanded: true,
@@ -255,18 +254,18 @@ class _AppearancePageState extends State<AppearancePage> {
                         'Gastos consolidados',
                         style: theme.textTheme.titleLarge,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       AdaptiveColumns(
                         minColumnWidth: 180,
                         maxColumns: 2,
-                        spacing: 12,
+                        spacing: AppSpace.md,
                         children: [
                           for (final label in [
                             'Dólares · \$125.50',
                             'Córdobas · C\$4,596.77',
                           ])
                             Container(
-                              padding: const EdgeInsets.all(14),
+                              padding: const EdgeInsets.all(AppSpace.md),
                               decoration: BoxDecoration(
                                 color: theme.colorScheme.primaryContainer,
                                 borderRadius: BorderRadius.circular(12),
@@ -278,7 +277,7 @@ class _AppearancePageState extends State<AppearancePage> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       TextFormField(
                         initialValue: 'Pago de tarjeta',
                         decoration: const InputDecoration(
@@ -298,10 +297,10 @@ class _AppearancePageState extends State<AppearancePage> {
                       const Text(
                         'Estos colores conservan su significado en los tres temas; el texto y los iconos también indican el estado.',
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: AppSpace.sm,
+                        runSpacing: AppSpace.sm,
                         children: [
                           for (final item in <(String, IconData, Color)>[
                             (
@@ -342,7 +341,7 @@ class _AppearancePageState extends State<AppearancePage> {
                       icon: const Icon(Icons.restore),
                       label: const Text('Restaurar apariencia predeterminada'),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.md),
                   ],
                 ),
               ),

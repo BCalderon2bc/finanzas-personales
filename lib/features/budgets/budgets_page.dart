@@ -1,5 +1,6 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../data/finance_read_repository.dart';
+import 'dart:developer';
 
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/page_intro.dart';
@@ -101,6 +102,8 @@ class _BudgetsPageState extends State<BudgetsPage> {
   }
 
   Future<void> editBudget([Map<String, dynamic>? budget]) async {
+    debugger();
+
     if (loading || saving) return;
     final available = categories
         .where(
@@ -231,7 +234,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
       children: [
         Text(
           'Desde ${isoDay(budgetStart(budget))} hasta ${isoDay(budgetEnd(budget))}',
-          style: const TextStyle(fontSize: 14),
+          style: const TextStyle(fontSize: AppType.caption),
         ),
         BudgetCard(
           name: categoryStyle?['name']?.toString() ?? 'Categoría no disponible',
@@ -251,8 +254,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
     topic: 'budgets',
     ready: !loading && error == null,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: GuideAnchor(id: 'title', child: const Text('Presupuestos')),
         actions: [
           const AppHelpButton(topic: 'budgets'),
@@ -315,7 +317,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                   : error != null
                   ? Center(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(AppSpace.lg),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -336,10 +338,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(
-                          16,
-                          8,
-                          16,
-                          compactLayout(context) ? 24 : 100,
+                          AppSpace.md,
+                          AppSpace.sm,
+                          AppSpace.md,
+                          compactLayout(context) ? AppSpace.lg : 100,
                         ),
                         children: [
                           const PageIntro(
@@ -349,14 +351,14 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                 'Compara el gasto del período con el monto de cada presupuesto.',
                           ),
                           const Padding(
-                            padding: EdgeInsets.only(bottom: 12),
+                            padding: EdgeInsets.only(bottom: AppSpace.md),
                             child: Text(
                               'El gasto neto incluye cuentas y tarjetas de la misma categoría y moneda dentro de las fechas de cada presupuesto, descontando devoluciones.',
                             ),
                           ),
                           if (budgets.isEmpty)
                             const Padding(
-                              padding: EdgeInsets.all(24),
+                              padding: EdgeInsets.all(AppSpace.lg),
                               child: Text(
                                 'No hay presupuestos que coincidan con estas fechas.',
                                 textAlign: TextAlign.center,

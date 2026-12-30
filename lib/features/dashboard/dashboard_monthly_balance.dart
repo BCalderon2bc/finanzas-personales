@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted, appSurfaceMuted, primaryColor;
 import 'package:flutter/material.dart';
 import 'dashboard_overview.dart';
@@ -26,7 +27,7 @@ class DashboardMonthlyBalance extends StatelessWidget {
     final color = positive ? const Color(0xFF397455) : const Color(0xFFB13D32);
 
     Widget bar(String label, int amount, Color color) => Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -41,7 +42,7 @@ class DashboardMonthlyBalance extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
@@ -58,14 +59,14 @@ class DashboardMonthlyBalance extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpace.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Icon(Icons.bar_chart_rounded, color: primaryColor),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
                     'Balance del período',
@@ -74,9 +75,9 @@ class DashboardMonthlyBalance extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.micro),
             Text(data.period.label, style: TextStyle(color: appMuted)),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.lg),
             bar('Ingresos', income, const Color(0xFF397455)),
             bar(
               expense < 0
@@ -86,7 +87,7 @@ class DashboardMonthlyBalance extends StatelessWidget {
               const Color(0xFFA45F48),
             ),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
                 color: positive
                     ? const Color(0xFFECFDF5)
@@ -100,16 +101,16 @@ class DashboardMonthlyBalance extends StatelessWidget {
                     'Resultado: ingresos menos gastos',
                     style: TextStyle(color: color),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     dashboardMoney(net, currency),
                     style: TextStyle(
                       color: color,
-                      fontSize: 25,
+                      fontSize: AppType.title,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     difference == 0
                         ? 'Sin diferencia frente al período anterior.'
@@ -121,10 +122,10 @@ class DashboardMonthlyBalance extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(
               'Las barras comparan magnitudes. El resultado excluye transferencias y pagos de capital.',
-              style: TextStyle(color: appMuted, fontSize: 14),
+              style: TextStyle(color: appMuted, fontSize: AppType.caption),
             ),
           ],
         ),

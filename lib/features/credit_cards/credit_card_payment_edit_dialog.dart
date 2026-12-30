@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
@@ -140,7 +141,7 @@ class _CreditCardPaymentEditDialogState
                 const Text(
                   'Indica lo aplicado a la tarjeta y la cuenta desde donde pagaste. Si las monedas son distintas, introduce la tasa aplicada por el banco.',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: currency,
                   isExpanded: true,
@@ -161,7 +162,7 @@ class _CreditCardPaymentEditDialogState
                     if (v != null) setState(() => currency = v);
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: amount,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -188,7 +189,7 @@ class _CreditCardPaymentEditDialogState
                         : null;
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: accountId,
                   isExpanded: true,
@@ -210,7 +211,7 @@ class _CreditCardPaymentEditDialogState
                   validator: (v) => v == null ? 'Selecciona una cuenta' : null,
                 ),
                 if (cross) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: rate,
                     keyboardType: const TextInputType.numberWithOptions(
@@ -235,12 +236,12 @@ class _CreditCardPaymentEditDialogState
                     },
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   'Débito de cuenta: ${cardMoney(current, bankCurrency)}',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_month),
                   label: Text(
@@ -259,7 +260,7 @@ class _CreditCardPaymentEditDialogState
                     if (d != null && mounted) setState(() => date = d);
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: reference,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart' show appMuted;
 import '../../utils/money.dart';
@@ -68,7 +69,10 @@ class _LineEvolutionDetailState extends State<LineEvolutionDetail> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+    insetPadding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.md,
+      vertical: AppSpace.lg,
+    ),
     title: Text(
       '${widget.title} · ${evolutionLongDay(widget.query.start)}–${evolutionLongDay(widget.query.end)}',
     ),
@@ -83,13 +87,13 @@ class _LineEvolutionDetailState extends State<LineEvolutionDetail> {
               '${data!['count']} movimientos · Total: ${formatMoneyCents(moneyCents(data!['total']), widget.query.currency)}',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             const Text(
               'Cada fila conserva su moneda original. El total usa la moneda de la gráfica.',
             ),
             if (moneyCents(data!['total']) != widget.expected)
               const Padding(
-                padding: EdgeInsets.only(top: 8),
+                padding: EdgeInsets.only(top: AppSpace.sm),
                 child: Text(
                   'Los datos cambiaron desde que se consultó la gráfica. Cierra este detalle y actualízala.',
                 ),
@@ -110,7 +114,7 @@ class _LineEvolutionDetailState extends State<LineEvolutionDetail> {
                 ),
               ],
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Expanded(
             child: ListView.separated(
               itemCount: rows.length + (more ? 1 : 0),
@@ -130,8 +134,8 @@ class _LineEvolutionDetailState extends State<LineEvolutionDetail> {
                   children: [
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
-                      spacing: 12,
-                      runSpacing: 6,
+                      spacing: AppSpace.md,
+                      runSpacing: AppSpace.sm,
                       children: [
                         Text(
                           '${r['title']}',
@@ -146,7 +150,7 @@ class _LineEvolutionDetailState extends State<LineEvolutionDetail> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.micro),
                     Text(
                       '${evolutionDay(DateTime.parse('${r['date']}').toLocal())} · ${r['entity']}',
                       style: TextStyle(color: appMuted),
@@ -154,12 +158,18 @@ class _LineEvolutionDetailState extends State<LineEvolutionDetail> {
                     if (raw != amount)
                       Text(
                         'Importe de la operación: ${formatMoneyCents(raw, original)}. La gráfica usa ${formatMoneyCents(amount, original)} de efecto neto o comisión.',
-                        style: TextStyle(color: appMuted, fontSize: 14),
+                        style: TextStyle(
+                          color: appMuted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                     if (original != widget.query.currency)
                       Text(
                         'Equivalente: ${formatMoneyCents(moneyCents(r['converted']), widget.query.currency)}',
-                        style: TextStyle(color: appMuted, fontSize: 14),
+                        style: TextStyle(
+                          color: appMuted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                   ],
                 );

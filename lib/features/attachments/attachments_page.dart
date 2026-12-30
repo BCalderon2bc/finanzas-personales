@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../help/app_help.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -180,11 +181,11 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
 
   Widget stat(String label, String value, IconData icon) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Row(
         children: [
           Icon(icon, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +194,7 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                 Text(
                   value,
                   style: const TextStyle(
-                    fontSize: 23,
+                    fontSize: AppType.title,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -214,12 +215,12 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
       _ => Icons.description_outlined,
     };
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: acting ? null : () => preview(file),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -227,7 +228,7 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(AppSpace.md),
                     decoration: BoxDecoration(
                       color: Theme.of(
                         context,
@@ -236,7 +237,7 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                     ),
                     child: Icon(icon, size: 28),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,11 +245,11 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                         Text(
                           '${file['filename']}',
                           style: const TextStyle(
-                            fontSize: 17,
+                            fontSize: AppType.body,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpace.micro),
                         Text(attachmentSources[file['source']] ?? 'Adjunto'),
                         Text(
                           '${attachmentSize(file['bytes'])} · Subido ${attachmentDate(file['created_at'])}',
@@ -260,20 +261,20 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
               ),
               if ('${contextData['title'] ?? ''}'.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 10),
+                  padding: const EdgeInsets.only(top: AppSpace.sm),
                   child: Text(
                     '${contextData['title']}',
-                    style: const TextStyle(fontSize: 16),
+                    style: const TextStyle(fontSize: AppType.body),
                   ),
                 ),
               if ('${contextData['related'] ?? ''}'.isNotEmpty)
                 Text('${contextData['related']}'),
               if (contextData['date'] != null)
                 Text('Registro: ${attachmentDate(contextData['date'])}'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Wrap(
-                spacing: 8,
-                runSpacing: 6,
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.sm,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
@@ -326,7 +327,7 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1100),
           child: ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             itemCount: rows.length + 2,
             itemBuilder: (context, index) {
               if (index == 0)
@@ -380,7 +381,7 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                             ),
                     ),
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10),
+                      padding: EdgeInsets.symmetric(vertical: AppSpace.sm),
                       child: Text(
                         'Comprobantes y documentos de tus módulos y cuentas compartidas accesibles. El espacio mostrado no equivale al consumo total del proyecto en Supabase.',
                       ),
@@ -391,7 +392,7 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                       ),
                     Card(
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(AppSpace.md),
                         child: Column(
                           children: [
                             GuideAnchor(
@@ -414,11 +415,11 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                                 },
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             LayoutBuilder(
                               builder: (context, box) => Wrap(
-                                spacing: 12,
-                                runSpacing: 12,
+                                spacing: AppSpace.md,
+                                runSpacing: AppSpace.md,
                                 children: [
                                   SizedBox(
                                     width: box.maxWidth >= 700
@@ -539,19 +540,19 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     if (!busy && error == null)
                       Text(
                         '${filtered['count'] ?? 0} archivos · ${attachmentSize(filtered['bytes'] ?? 0)}${(num.tryParse('${filtered['unknown_size']}') ?? 0) > 0 ? ' · tamaño parcial' : ''}',
                         style: const TextStyle(
-                          fontSize: 17,
+                          fontSize: AppType.body,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     if (busy) const LinearProgressIndicator(),
                     if (acting)
                       const Padding(
-                        padding: EdgeInsets.all(8),
+                        padding: EdgeInsets.all(AppSpace.sm),
                         child: Text('Procesando archivo…'),
                       ),
                     if (error != null) ...[
@@ -563,11 +564,11 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                     ],
                     if (!busy && error == null && rows.isEmpty)
                       const Padding(
-                        padding: EdgeInsets.all(32),
+                        padding: EdgeInsets.all(AppSpace.xl),
                         child: Column(
                           children: [
                             Icon(Icons.folder_open, size: 48),
-                            SizedBox(height: 12),
+                            SizedBox(height: AppSpace.md),
                             Text(
                               'No hay adjuntos para estos filtros. Se mostrarán aquí cuando los agregues desde tus registros.',
                               textAlign: TextAlign.center,
@@ -575,13 +576,16 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                           ],
                         ),
                       ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                   ],
                 );
               if (index == rows.length + 1)
                 return more
                     ? Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 24),
+                        padding: const EdgeInsets.only(
+                          top: AppSpace.sm,
+                          bottom: AppSpace.lg,
+                        ),
                         child: OutlinedButton(
                           onPressed: busy || acting
                               ? null
@@ -589,7 +593,7 @@ class _AttachmentsPageState extends State<AttachmentsPage> {
                           child: const Text('Cargar 25 más'),
                         ),
                       )
-                    : const SizedBox(height: 20);
+                    : const SizedBox(height: AppSpace.lg);
               return index == 1
                   ? GuideAnchor(id: 'files', child: fileCard(rows[index - 1]))
                   : fileCard(rows[index - 1]);

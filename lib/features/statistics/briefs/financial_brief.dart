@@ -1,3 +1,5 @@
+import '../../../widgets/financial_value.dart';
+import '../../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../../core/supabase_client.dart';
 import '../../../data/productivity_repository.dart'
@@ -129,7 +131,7 @@ class _FinancialBriefState extends State<FinancialBrief> {
 
   String money(int n, [String? cur]) => formatMoneyCents(n, cur ?? currency);
   Widget note(String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
     child: Text(
       text,
       style: TextStyle(
@@ -138,20 +140,8 @@ class _FinancialBriefState extends State<FinancialBrief> {
       ),
     ),
   );
-  Widget value(String label, String amount, {VoidCallback? action}) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label),
-    subtitle: Text(
-      amount,
-      style: TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: Theme.of(context).colorScheme.primary,
-      ),
-    ),
-    trailing: action == null ? null : const Icon(Icons.chevron_right),
-    onTap: action,
-  );
+  Widget value(String label, String amount, {VoidCallback? action}) =>
+      FinancialValue(label: label, value: amount, onTap: action);
   Widget button(String label, VoidCallback action) => Align(
     alignment: Alignment.centerLeft,
     child: OutlinedButton(onPressed: action, child: Text(label)),
@@ -172,9 +162,9 @@ class _FinancialBriefState extends State<FinancialBrief> {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.symmetric(vertical: 8),
+    margin: const EdgeInsets.symmetric(vertical: AppSpace.sm),
     child: Padding(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -186,7 +176,7 @@ class _FinancialBriefState extends State<FinancialBrief> {
                       ? 'Cuánto cuesta mantener esta tarjeta'
                       : briefTitles[widget.kind]!,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: AppType.section,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -200,8 +190,8 @@ class _FinancialBriefState extends State<FinancialBrief> {
           ),
           if (!['review', 'collections', 'annual_cards'].contains(widget.kind))
             Wrap(
-              spacing: 10,
-              runSpacing: 8,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
                 SegmentedButton<String>(
                   segments: const [
@@ -223,8 +213,8 @@ class _FinancialBriefState extends State<FinancialBrief> {
             ),
           if (widget.kind == 'annual_cards')
             Wrap(
-              spacing: 10,
-              runSpacing: 8,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SegmentedButton<bool>(
@@ -255,7 +245,7 @@ class _FinancialBriefState extends State<FinancialBrief> {
             builder: (context, s) {
               if (s.connectionState != ConnectionState.done)
                 return const Padding(
-                  padding: EdgeInsets.all(18),
+                  padding: EdgeInsets.all(AppSpace.md),
                   child: LinearProgressIndicator(),
                 );
               if (s.hasError)
@@ -558,7 +548,7 @@ class _FinancialBriefState extends State<FinancialBrief> {
             '${money(moneyCents(r['first']))} → ${money(moneyCents(r['middle']))} → ${money(moneyCents(r['last']))}',
           ),
           Wrap(
-            spacing: 8,
+            spacing: AppSpace.sm,
             children: [
               for (var i = 0; i < 3; i++)
                 TextButton(

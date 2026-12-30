@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../data/movement_totals.dart';
 import '../../utils/money.dart';
@@ -22,10 +23,13 @@ class MovementTotalsPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
           child: Text(
             'Totales de esta búsqueda · ${rows.length} movimientos',
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: AppType.body,
+            ),
           ),
         ),
         AdaptiveColumns(
@@ -34,7 +38,7 @@ class MovementTotalsPanel extends StatelessWidget {
             for (final c in ['NIO', 'USD'])
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -84,10 +88,10 @@ class MovementTotalsPanel extends StatelessWidget {
         ),
         if (selectedType == 'all')
           const Padding(
-            padding: EdgeInsets.only(top: 8),
+            padding: EdgeInsets.only(top: AppSpace.sm),
             child: Text(
               'Importes originales por moneda de cada registro. Los gastos incluyen intereses y cargos de abonos. Transferencias, capital y pagos de tarjeta se muestran aparte. Los totales usan todos los filtros de esta lista.',
-              style: TextStyle(fontSize: 14),
+              style: TextStyle(fontSize: AppType.caption),
             ),
           ),
       ],

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../tools/tools_repository.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -54,18 +55,18 @@ class _StatisticsEvolutionChartsState extends State<StatisticsEvolutionCharts> {
     children: [
       const Text(
         'Evolución de tus movimientos',
-        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+        style: TextStyle(fontSize: AppType.title, fontWeight: FontWeight.w700),
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: AppSpace.sm),
       Text(
         'Cada gráfica tiene sus propios filtros. Solo registra actividad real; no son proyecciones ni saldos bancarios.',
         style: TextStyle(color: appMuted),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: AppSpace.md),
       if (error != null)
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: Column(
               children: [
                 Text('No se pudieron cargar los filtros: $error'),
@@ -86,7 +87,7 @@ class _StatisticsEvolutionChartsState extends State<StatisticsEvolutionCharts> {
             ],
             revision: widget.revision,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.md),
         ],
     ],
   );
@@ -332,7 +333,7 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.sm),
         Text(label.substring(at + 3), softWrap: false),
       ],
     );
@@ -360,7 +361,7 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     child: Padding(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -370,7 +371,7 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
                 child: Text(
                   heading,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: AppType.section,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -392,20 +393,20 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
                 (r) => r['id'] == widget.initialPreset?['entity'],
               ))
             const Padding(
-              padding: EdgeInsets.only(top: 8),
+              padding: EdgeInsets.only(top: AppSpace.sm),
               child: Text(
                 'La selección guardada ya no existe. Se muestran todas las entidades; revisa el selector.',
               ),
             ),
           if (widget.fixedEntity != null)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: AppSpace.micro),
               child: Text(
                 '${widget.options.where((r) => r['id'] == widget.fixedEntity).map((r) => r['label']).firstOrNull ?? 'Cuenta seleccionada'}',
                 style: TextStyle(color: appMuted),
               ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           LayoutBuilder(
             builder: (context, box) {
               final narrow =
@@ -445,8 +446,8 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
                 }, (v) => setState(() => grouping = v)),
               ];
               return Wrap(
-                spacing: 12,
-                runSpacing: 12,
+                spacing: AppSpace.md,
+                runSpacing: AppSpace.md,
                 children: [
                   for (var i = 0; i < controls.length; i++)
                     SizedBox(
@@ -461,10 +462,10 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
               );
             },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.sm),
           Wrap(
-            spacing: 10,
-            runSpacing: 4,
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.micro,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final cur in ['USD', 'NIO'])
@@ -483,7 +484,7 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           DatePeriodField(
             start: range.start,
             end: range.end,
@@ -492,10 +493,10 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
               load();
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.md),
           if (busy)
             const Padding(
-              padding: EdgeInsets.all(32),
+              padding: EdgeInsets.all(AppSpace.xl),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (error != null)
@@ -507,7 +508,7 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
             )
           else if (data != null)
             plot(context),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Text(switch (widget.source) {
             'accounts' =>
               kind == 'all_income' || kind == 'all_expense'
@@ -521,11 +522,15 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
               kind == 'payment'
                   ? 'Abonos vigentes: capital + intereses + seguro y otros cargos, contando el seguro una sola vez. Incluye deudas activas y ya pagadas; excluye abonos anulados.'
                   : 'Capital original por fecha de inicio (si falta, fecha de creación). Usa los valores actuales y excluye deudas canceladas. No representa el saldo pendiente.',
-          }, style: TextStyle(color: appMuted, fontSize: 14, height: 1.4)),
-          const SizedBox(height: 6),
+          }, style: TextStyle(color: appMuted, fontSize: AppType.caption, height: 1.4)),
+          const SizedBox(height: AppSpace.sm),
           Text(
             'Convierte cada movimiento con su tasa propia; si no tiene una válida, usa la tasa de la app. El detalle conserva la moneda original.',
-            style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+            style: TextStyle(
+              color: appMuted,
+              fontSize: AppType.caption,
+              height: 1.4,
+            ),
           ),
         ],
       ),
@@ -557,13 +562,13 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
-          spacing: 18,
-          runSpacing: 6,
+          spacing: AppSpace.md,
+          runSpacing: AppSpace.sm,
           children: [
             Text(
               'Total: ${formatMoneyCents(total, currency)}',
               style: TextStyle(
-                fontSize: 22,
+                fontSize: AppType.title,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),
@@ -573,15 +578,15 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
         ),
         if (skipped > 0)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: AppSpace.sm),
             child: Text(
               '$skipped movimientos sin tasa válida quedaron fuera de la gráfica y del detalle. Configura la tasa de la app para incluirlos.',
             ),
           ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.md),
         if (count == 0)
           const Padding(
-            padding: EdgeInsets.all(24),
+            padding: EdgeInsets.all(AppSpace.lg),
             child: Text('Sin movimientos para estos filtros.'),
           )
         else
@@ -615,10 +620,10 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
                         if (i < 0 || i >= points.length)
                           return const SizedBox.shrink();
                         return Padding(
-                          padding: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.only(top: AppSpace.sm),
                           child: Text(
                             evolutionDay(points[i].start),
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: AppType.caption),
                           ),
                         );
                       },
@@ -667,12 +672,12 @@ class _LineEvolutionChartState extends State<LineEvolutionChart> {
               duration: Duration.zero,
             ),
           ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.sm),
         Text(
           cumulative
               ? 'Toca la línea para ver los movimientos acumulados desde el inicio hasta ese punto.'
               : 'Toca la línea para ver los movimientos de ese día, semana o mes.',
-          style: TextStyle(color: appMuted, fontSize: 14),
+          style: TextStyle(color: appMuted, fontSize: AppType.caption),
         ),
         if (count > 0)
           Align(

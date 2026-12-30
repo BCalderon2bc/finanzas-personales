@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 class CreditCardProduct {
@@ -660,14 +661,14 @@ class CreditCardProductField extends StatelessWidget {
             }
           },
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Text(
           options.isEmpty
               ? 'Para este banco se conserva el diseño general. Selecciona marca y categoría.'
               : 'Elige el producto que coincide con tu tarjeta. La marca y categoría se completan según el diseño elegido.',
           style: const TextStyle(
             color: Color(0xFF64748B),
-            fontSize: 14,
+            fontSize: AppType.caption,
             height: 1.4,
           ),
         ),

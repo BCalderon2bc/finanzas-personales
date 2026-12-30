@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -143,12 +143,12 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
 
   Widget section(String title, List<Widget> children) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           ...children,
         ],
       ),
@@ -183,8 +183,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
       topic: 'notifications',
       ready: !loading && !busy && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: const GuideAnchor(
             id: 'title',
             child: Text('Notificaciones web'),
@@ -206,7 +205,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 860),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               children: [
                 const Text(
                   'Un resumen al día, con lo que sigue pendiente. Elige cuánto detalle mostrar fuera de la app.',
@@ -226,7 +225,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
                 if (notice != null)
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppSpace.md),
                       child: SelectableText(notice!),
                     ),
                   ),
@@ -314,7 +313,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
                           : (v) => setState(() => hour = v!),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   GuideAnchor(
                     id: 'timezone',
                     child: TextField(
@@ -326,11 +325,11 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   const Text(
                     'Se revisa cada 15 minutos durante la hora elegida. No es una alarma exacta al minuto.',
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     'Incluye: ${selected.isEmpty ? 'ningún tipo seleccionado' : selected.join(', ')}.',
                   ),
@@ -382,7 +381,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
                   ),
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppSpace.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -390,7 +389,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
                             preview.title,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                           Text(preview.body),
                         ],
                       ),
@@ -399,7 +398,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
                   const Text(
                     'El aviso muestra hasta 3 conceptos; al abrirlo verás la lista disponible, agrupada por vencimiento. No se suman deudas y cuotas en un único total para evitar duplicar compromisos.',
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   GuideAnchor(
                     id: 'save',
                     child: FilledButton(
@@ -425,7 +424,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
                 ]),
                 section('4. Prueba y diagnóstico', [
                   Text(quotaText()),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   GuideAnchor(
                     id: 'test',
                     child: OutlinedButton(
@@ -447,7 +446,7 @@ class _WebPushSettingsPageState extends State<WebPushSettingsPage> {
                     'La prueba comprueba el envío, no utiliza tus montos. Que el proveedor la acepte no confirma que el dispositivo la haya mostrado.',
                   ),
                   if (tests.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       'Última prueba (${testTime(tests.first as Map)}): ${pushTestMessage(Map<String, dynamic>.from(tests.first as Map))}',
                     ),

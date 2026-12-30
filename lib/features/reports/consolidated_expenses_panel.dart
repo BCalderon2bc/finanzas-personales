@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../data/exchange_rate.dart';
 import 'package:flutter/material.dart';
 import '../../data/export_report_models.dart';
@@ -32,7 +33,7 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -41,10 +42,10 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
               '${reportDate(start)} – ${reportDate(end)}',
               style: theme.textTheme.bodySmall,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             AdaptiveColumns(
               minColumnWidth: 260,
-              spacing: 16,
+              spacing: AppSpace.md,
               children: [
                 for (final currency in ['USD', 'NIO'])
                   Builder(
@@ -85,7 +86,7 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                         (n, v) => n + (v > 0 ? v : 0),
                       );
                       return Container(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.all(AppSpace.md),
                         decoration: BoxDecoration(
                           color: theme.colorScheme.primary.withValues(
                             alpha: .05,
@@ -105,7 +106,7 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             for (final entry in groups.entries) ...[
                               Row(
                                 children: [
@@ -115,7 +116,7 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                                       style: theme.textTheme.bodySmall,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpace.sm),
                                   Text(
                                     formatMoneyCents(entry.value, currency),
                                     style: theme.textTheme.bodySmall?.copyWith(
@@ -124,14 +125,14 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppSpace.micro),
                               LinearProgressIndicator(
                                 value: positiveTotal == 0 || entry.value <= 0
                                     ? 0
                                     : entry.value / positiveTotal,
                                 minHeight: 4,
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: AppSpace.sm),
                             ],
                             Text(
                               'Capital pagado de cuotas y préstamos: ${formatMoneyCents(capital, currency)}',
@@ -144,9 +145,9 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpace.md),
               decoration: BoxDecoration(
                 border: Border.all(
                   color: theme.colorScheme.primary.withValues(alpha: .2),
@@ -160,11 +161,11 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                     'Total combinado · ambas monedas',
                     style: theme.textTheme.titleSmall,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   if (rate != null) ...[
                     AdaptiveColumns(
                       minColumnWidth: 180,
-                      spacing: 12,
+                      spacing: AppSpace.md,
                       maxColumns: 2,
                       children: [
                         for (final currency in ['USD', 'NIO'])
@@ -202,7 +203,7 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.micro),
                     Text(
                       'Tasa del sistema: C\$ ${rate.decimal} por \$1. Son dos equivalencias del mismo total; excluye el capital pagado.',
                       style: theme.textTheme.bodySmall,
@@ -215,7 +216,7 @@ class ConsolidatedExpensesPanel extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Gastos menos devoluciones. Los pagos de tarjeta no se suman otra vez; el capital de préstamos se muestra separado.',
               style: theme.textTheme.bodySmall,

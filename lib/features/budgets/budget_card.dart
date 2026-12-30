@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart'
     show appBorder, appMuted, appSurfaceSubtle, appText;
 import 'package:flutter/material.dart';
@@ -62,16 +63,18 @@ class BudgetCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: muted, fontSize: 14)),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          Text(
+            label,
+            style: TextStyle(color: muted, fontSize: AppType.caption),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               money(amount),
               style: TextStyle(
                 color: appText,
-                fontSize: 17,
+                fontSize: AppType.body,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -81,8 +84,8 @@ class BudgetCard extends StatelessWidget {
     );
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
@@ -102,14 +105,14 @@ class BudgetCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(11),
+                padding: const EdgeInsets.all(AppSpace.md),
                 decoration: BoxDecoration(
                   color: categoryAccent.withAlpha(15),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Icon(categorySymbol, color: categoryAccent, size: 24),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,15 +120,15 @@ class BudgetCard extends StatelessWidget {
                     Text(
                       name,
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: AppType.body,
                         fontWeight: FontWeight.w700,
                         color: appText,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.micro),
                     Text(
                       'Presupuesto mensual · $currency',
-                      style: TextStyle(color: muted, fontSize: 14),
+                      style: TextStyle(color: muted, fontSize: AppType.caption),
                     ),
                   ],
                 ),
@@ -137,33 +140,32 @@ class BudgetCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.lg),
           Text(
             exceeded ? 'EXCESO' : 'DISPONIBLE NETO',
             style: TextStyle(
               color: muted,
-              fontSize: 14,
+              fontSize: AppType.caption,
               letterSpacing: 1.2,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.sm),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               money(remaining.abs()),
               style: TextStyle(
                 color: color,
-                fontSize: 30,
+                fontSize: AppType.amount,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.8,
               ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.md),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(AppSpace.md),
             decoration: BoxDecoration(
               color: appSurfaceSubtle,
               borderRadius: BorderRadius.circular(15),
@@ -174,11 +176,11 @@ class BudgetCard extends StatelessWidget {
                 Row(
                   children: [
                     detail('Asignado', limitCents),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppSpace.md),
                     detail('Gasto neto', usedCents),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
@@ -188,27 +190,27 @@ class BudgetCard extends StatelessWidget {
                     backgroundColor: border,
                   ),
                 ),
-                const SizedBox(height: 9),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   limitCents > 0
                       ? '${(ratio * 100).toStringAsFixed(0)}% de gasto neto sobre el límite'
                       : 'Sin porcentaje: el límite asignado es cero',
-                  style: TextStyle(color: muted, fontSize: 14),
+                  style: TextStyle(color: muted, fontSize: AppType.caption),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.md),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
+            spacing: AppSpace.md,
+            runSpacing: AppSpace.sm,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
+                  horizontal: AppSpace.sm,
+                  vertical: AppSpace.sm,
                 ),
                 decoration: BoxDecoration(
                   color: color.withAlpha(15),
@@ -218,7 +220,7 @@ class BudgetCard extends StatelessWidget {
                   status,
                   style: TextStyle(
                     color: color,
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

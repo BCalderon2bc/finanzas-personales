@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../data/financial_payment_repository.dart';
 import '../../widgets/payment_recovery.dart';
 import '../../data/zero_installment_charges.dart';
@@ -236,7 +236,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
               Text(
                 'Próximo vencimiento: ${zeroDateLabel(zeroMonthlyDate(first, paid))}',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Text(
                 source == 'included'
                     ? 'Confirmo que este pendiente YA está dentro de la deuda de la app. No cambiará el saldo ni el disponible.'
@@ -244,7 +244,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
                     ? 'Se añadirá SOLO el pendiente a la deuda inicial y bajará el disponible. No se registrará como gasto nuevo.'
                     : 'Se registrará UNA compra por el monto completo. Subirá la deuda, bajará el disponible y se contará el gasto en la fecha de compra.',
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               const Text(
                 'Las cuotas se muestran para controlar el plan; no se suman otra vez a la deuda. El pago de un corte puede incluir cuotas y otras compras.',
               ),
@@ -428,7 +428,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
                 'Pendiente antes de restar pagos vinculados: ${formatMoneyCents(pending, curr)}',
               ),
               Text('Primera cuota: ${zeroDateLabel(first)}'),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               if (same)
                 Text(
                   'Variación en la deuda total de tarjeta: ${formatMoneyCents(nextContribution - previousContribution, curr)}',
@@ -442,7 +442,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
                   'Se registra en $newName: ${formatMoneyCents(nextContribution, curr)}',
                 ),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               const Text(
                 'YA incluido conserva la deuda que registraste por separado; debes comprobar que el pendiente esté dentro de ella. La edición no mueve ni convierte pagos bancarios, ni modifica los montos de cortes ya registrados. Una compra nueva corregida también actualiza el gasto y su fecha.',
               ),
@@ -741,9 +741,9 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
         .where((s) => s['id'] == i['statement_id'])
         .firstOrNull;
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 5),
+      margin: const EdgeInsets.symmetric(vertical: AppSpace.sm),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -778,8 +778,8 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
               ),
             if (!historical && p['is_voided'] != true)
               Wrap(
-                spacing: 8,
-                runSpacing: 4,
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.micro,
                 children: [
                   TextButton.icon(
                     onPressed: busy ? null : () => registerCharge(p, i),
@@ -884,7 +884,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
     return Card(
       color: Theme.of(context).colorScheme.errorContainer,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Text(
           'Revisa los pagos o el origen de los planes en ${currencies.join(' / ')}: su pendiente supera la deuda total registrada. Puede haber pagos de tarjeta todavía sin vincular a las cuotas, devoluciones o un plan ingresado dos veces. Vincular un pago existente no vuelve a descontar dinero.',
         ),
@@ -916,13 +916,16 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
         .length;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               '${p['description']}${p['is_voided'] == true ? ' · ANULADO' : ''}',
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: AppType.section,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             Text(
               'Original: ${formatMoneyCents(moneyCents(p['original_amount']), curr)} · Interés: 0%',
@@ -938,7 +941,10 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
             ),
             Text(
               'Pendiente del plan: ${formatMoneyCents(pending, curr)}',
-              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontSize: AppType.title,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             Text(
               'Incluido en cortes, por pagar al banco: ${formatMoneyCents(inCuts, curr)}',
@@ -953,7 +959,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
                   : p['entry_mode'] == 'opening'
                   ? 'Origen: pendiente añadido a deuda inicial'
                   : 'Origen: pendiente ya incluido en tu tarjeta',
-              style: const TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: AppType.caption),
             ),
             if (source != null)
               MovementReceiptsButton(
@@ -1004,8 +1010,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
       topic: 'zero',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: const Text('Planes tasa cero'),
@@ -1023,7 +1028,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: GuideAnchor(
               id: 'add',
               child: FilledButton.icon(
@@ -1045,12 +1050,12 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
                       physics: const ClampingScrollPhysics(
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppSpace.md),
                       children: [
                         Text(
                           '${card?['name'] ?? widget.card['name']}',
                           style: const TextStyle(
-                            fontSize: 22,
+                            fontSize: AppType.title,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1070,7 +1075,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
                           for (final curr in cardCurrencies)
                             Card(
                               child: Padding(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(AppSpace.md),
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
@@ -1089,7 +1094,9 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
                             'Disponible estimado: ${cardMoney(cardAvailable(card!, cardUsed(card!, data!.transactions)), '${card!['currency']}')}',
                           ),
                           const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 10),
+                            padding: EdgeInsets.symmetric(
+                              vertical: AppSpace.sm,
+                            ),
                             child: Text(
                               'Al vincular una cuota a un corte, sale del pendiente del plan y queda incluida en ese corte. La deuda de la tarjeta se reduce al registrar el pago. Quitar el vínculo devuelve la cuota al pendiente del plan.',
                             ),
@@ -1121,7 +1128,7 @@ class _ZeroPlansPageState extends State<ZeroPlansPage> {
                           ),
                           if (plans.isEmpty)
                             const Padding(
-                              padding: EdgeInsets.all(24),
+                              padding: EdgeInsets.all(AppSpace.lg),
                               child: Text(
                                 'No hay planes en el estado seleccionado.',
                               ),

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import 'dashboard_summary.dart';
@@ -13,7 +14,7 @@ class CurrencySummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -21,7 +22,7 @@ class CurrencySummaryCard extends StatelessWidget {
             currency == 'USD' ? 'Dólares' : 'Córdobas',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           const Text('Saldo registrado · cuentas activas'),
           Text(
             formatMoney(summary.balance, currency),
@@ -52,11 +53,11 @@ class CurrencySummaryCard extends StatelessWidget {
   );
   Widget _row(BuildContext context, String label, int amount, Color? color) =>
       Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.micro),
         child: Row(
           children: [
             Expanded(child: Text(label)),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
                 formatMoney(amount, currency),

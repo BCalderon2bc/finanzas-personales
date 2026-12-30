@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../data/card_tools_repository.dart';
 import '../../data/card_statement_logic.dart' show shortStatementDate;
@@ -96,19 +96,22 @@ class _CardToolsPageState extends State<CardToolsPage> {
       ? 'Sin dato'
       : formatMoneyCents(moneyCents(value), '$currency');
   Widget hint(String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
     child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
   );
   Widget figure(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.micro),
     child: Wrap(
-      spacing: 12,
-      runSpacing: 4,
+      spacing: AppSpace.md,
+      runSpacing: AppSpace.micro,
       children: [
         Text(label),
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 19),
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: AppType.section,
+          ),
         ),
       ],
     ),
@@ -154,7 +157,7 @@ class _CardToolsPageState extends State<CardToolsPage> {
         title: const Text('Aplicar el pago completo a un corte'),
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: Text(
               'Pago registrado: ${amount(row['amount'], row['currency'])}. Solo cambia su vínculo; no crea otro pago ni descuenta de nuevo. Elige el corte después de comprobarlo en el estado de cuenta.',
             ),
@@ -217,7 +220,7 @@ class _CardToolsPageState extends State<CardToolsPage> {
         "${shortStatementDate(row['date'])} · ${{'payment': 'Pago', 'purchase': 'Compra', 'refund': 'Devolución', 'interest': 'Interés', 'fee': 'Cargo'}[row['transaction_type']] ?? row['transaction_type']}",
       ),
       if (kind == 'unassigned') ...[
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         const Text(
           'Este pago ya redujo la deuda registrada; falta revisar a qué corte corresponde.',
         ),
@@ -226,8 +229,8 @@ class _CardToolsPageState extends State<CardToolsPage> {
             'Aplicado a cuotas: ${amount(row['quota_applied'], row['currency'])}. No vuelvas a pagarlo; revisa sus vínculos.',
           ),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.sm,
           children: [
             FilledButton.tonalIcon(
               onPressed: saving || loading ? null : () => apply(row),
@@ -275,9 +278,9 @@ class _CardToolsPageState extends State<CardToolsPage> {
   }
 
   Widget card(List<Widget> children) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
+    margin: const EdgeInsets.only(bottom: AppSpace.md),
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -320,7 +323,7 @@ class _CardToolsPageState extends State<CardToolsPage> {
         ),
         for (final key in changedConditionKeys(before, after))
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: AppSpace.sm),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -426,8 +429,7 @@ class _CardToolsPageState extends State<CardToolsPage> {
     scrollController: controller,
     excludedTargets: detail ? const {'mode'} : const {},
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: const Text('Revisar y organizar tarjeta'),
         actions: [
           const AppHelpButton(topic: 'card_tools'),
@@ -444,13 +446,13 @@ class _CardToolsPageState extends State<CardToolsPage> {
             constraints: const BoxConstraints(maxWidth: 960),
             child: ListView(
               controller: controller,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               children: [
                 Text(
                   '${widget.card['name'] ?? 'Tarjeta'}',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 if (!detail)
                   GuideAnchor(
                     id: 'mode',
@@ -491,11 +493,11 @@ class _CardToolsPageState extends State<CardToolsPage> {
                 GuideAnchor(
                   id: 'period',
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                     child: periodFilter
                         ? Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
+                            spacing: AppSpace.sm,
+                            runSpacing: AppSpace.sm,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
@@ -596,7 +598,7 @@ class _CardToolsPageState extends State<CardToolsPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.lg),
               ],
             ),
           ),
@@ -677,7 +679,7 @@ class _OrganizeCardMovementState extends State<_OrganizeCardMovement> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('${widget.row['title']}'),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               const Text(
                 'Solo cambia fechas de referencia, vínculo al corte y etiqueta recurrente. No modifica el importe, la fecha de compra ni los saldos.',
               ),
@@ -738,7 +740,7 @@ class _OrganizeCardMovementState extends State<_OrganizeCardMovement> {
               ),
               if (widget.row['transaction_type'] == 'purchase' &&
                   widget.row['charge_kind'] != 'cash_advance') ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 TextField(
                   controller: concept,
                   enabled: !busy,

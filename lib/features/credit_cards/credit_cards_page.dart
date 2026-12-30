@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'card_costs_page.dart';
 import '../../widgets/responsive_app_bar.dart';
 import 'card_costs_teaser.dart';
@@ -285,7 +286,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                 Navigator.pop(dialogContext, currency);
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                 child: Text(
                   currency == 'USD' ? r'Dólares · $' : r'Córdobas · C$',
                 ),
@@ -852,7 +853,12 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
             ? null
             : SafeArea(
                 top: false,
-                minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                minimum: const EdgeInsets.fromLTRB(
+                  AppSpace.md,
+                  AppSpace.sm,
+                  AppSpace.md,
+                  AppSpace.md,
+                ),
                 child: GuideAnchor(
                   id: 'add',
                   child: FilledButton.icon(
@@ -886,7 +892,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
               : error != null
               ? Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpace.lg),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -914,15 +920,17 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
                         padding: EdgeInsets.fromLTRB(
-                          12,
-                          8,
-                          12,
-                          compactLayout(context) ? 24 : 110,
+                          AppSpace.md,
+                          AppSpace.sm,
+                          AppSpace.md,
+                          compactLayout(context) ? AppSpace.lg : 110,
                         ),
                         children: [
                           if (cards.isEmpty)
                             Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpace.lg,
+                              ),
                               child: AppEmptyState(
                                 icon: Icons.credit_card_outlined,
                                 title: 'Tu tarjetero está listo',
@@ -935,8 +943,8 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                           else ...[
                             LayoutBuilder(
                               builder: (context, constraints) => Wrap(
-                                spacing: 8,
-                                runSpacing: 12,
+                                spacing: AppSpace.sm,
+                                runSpacing: AppSpace.md,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   if (!showActionLabels)
@@ -1074,7 +1082,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.md),
                             GuideAnchor(
                               id: 'wallet',
                               child: CreditCardWallet(
@@ -1092,7 +1100,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                                       },
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: AppSpace.md),
                             if (selected != null)
                               CardCostsTeaser(
                                 cardId: '${selected['id']}',
@@ -1168,7 +1176,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                                   ),
                                 ),
                               ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.md),
                             Align(
                               alignment: Alignment.topCenter,
                               child: ConstrainedBox(
@@ -1205,11 +1213,11 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
                                                 },
                                         ),
                                       ),
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: AppSpace.md),
                                     if (selected != null) ...[
                                       Padding(
                                         padding: const EdgeInsets.only(
-                                          bottom: 8,
+                                          bottom: AppSpace.sm,
                                         ),
                                         child: SegmentedButton<bool>(
                                           segments: const [

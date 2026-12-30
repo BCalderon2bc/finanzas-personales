@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../reliability/audit_page.dart';
 import '../../data/financial_rules.dart';
 import '../person_accounts/receipt_history.dart';
@@ -71,7 +72,7 @@ class TransactionDetailsDialog extends StatelessWidget {
                 title: Text('Gasto o movimiento de dinero'),
                 children: [
                   Padding(
-                    padding: EdgeInsets.all(12),
+                    padding: EdgeInsets.all(AppSpace.md),
                     child: Text(financialRulesExplanation),
                   ),
                 ],
@@ -188,7 +189,7 @@ class TransactionDetailsDialog extends StatelessWidget {
   }
 
   Widget _detail(String label, String? value) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.only(bottom: AppSpace.md),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

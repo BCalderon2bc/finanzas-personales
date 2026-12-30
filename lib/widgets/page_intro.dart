@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'adaptive_layout.dart';
 import 'app_motion.dart';
@@ -18,9 +19,9 @@ class PageIntro extends StatelessWidget {
     return AppReveal(
       key: ValueKey(title),
       child: Padding(
-        padding: EdgeInsets.only(bottom: compact ? 14 : 20),
+        padding: EdgeInsets.only(bottom: compact ? AppSpace.md : AppSpace.lg),
         child: Container(
-          padding: EdgeInsets.all(compact ? 16 : 22),
+          padding: EdgeInsets.all(compact ? AppSpace.md : AppSpace.lg),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -37,7 +38,7 @@ class PageIntro extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: EdgeInsets.all(compact ? 10 : 12),
+                padding: EdgeInsets.all(compact ? AppSpace.sm : AppSpace.md),
                 decoration: BoxDecoration(
                   color: colors.primary.withAlpha(17),
                   borderRadius: BorderRadius.circular(15),
@@ -48,7 +49,7 @@ class PageIntro extends StatelessWidget {
                   color: colors.primary,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,7 +60,7 @@ class PageIntro extends StatelessWidget {
                           ? theme.textTheme.titleMedium
                           : theme.textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       description,
                       style: theme.textTheme.bodySmall?.copyWith(

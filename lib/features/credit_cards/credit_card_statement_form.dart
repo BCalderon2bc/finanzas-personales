@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/card_statement_pdf.dart';
@@ -221,24 +222,24 @@ class _CreditCardStatementFormState extends State<CreditCardStatementForm> {
         currencyLabel(currency),
         style: Theme.of(context).textTheme.titleMedium,
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       if (!usesPaymentFields) ...[
         amountField(currency, balances, balanceLabel),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
       ],
       amountField(currency, minimums, 'Pago mínimo (opcional)'),
       if (showsOverdue) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         amountField(currency, overdues, 'Pago atrasado (opcional)'),
       ],
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       amountField(currency, charges, 'Cargos e intereses (opcional)'),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       amountField(currency, financing, 'Intrafinanciamientos (opcional)'),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.sm),
       amountField(currency, bonusInterest, 'Intereses bonificables'),
       if (usesPaymentFields) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         amountField(currency, balances, balanceLabel),
       ],
     ],
@@ -260,7 +261,7 @@ class _CreditCardStatementFormState extends State<CreditCardStatementForm> {
             children: [
               const Expanded(child: Text('Concepto')),
               for (final currency in currencies) ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(child: Text(currencyLabel(currency))),
               ],
             ],
@@ -274,18 +275,18 @@ class _CreditCardStatementFormState extends State<CreditCardStatementForm> {
             (balanceLabel, balances),
           ])
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpace.sm),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 14),
+                      padding: const EdgeInsets.only(top: AppSpace.md),
                       child: Text(label),
                     ),
                   ),
                   for (final currency in currencies) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.sm),
                     Expanded(child: amountField(currency, controllers, label)),
                   ],
                 ],
@@ -310,7 +311,10 @@ class _CreditCardStatementFormState extends State<CreditCardStatementForm> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+    insetPadding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.md,
+      vertical: AppSpace.lg,
+    ),
     title: Text(
       editing ? 'Editar estado de cuenta' : 'Registrar estado de cuenta',
     ),
@@ -329,13 +333,13 @@ class _CreditCardStatementFormState extends State<CreditCardStatementForm> {
                 const Text(
                   'Si el banco solo indica una moneda, deja la otra en blanco. Usa 0 para registrar un saldo de cero.',
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               if (!editing && usesPaymentFields) ...[
                 attachment(),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
               ],
               amountsLayout(),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               AdaptiveColumns(
                 minColumnWidth: 240,
                 children: [
@@ -367,23 +371,23 @@ class _CreditCardStatementFormState extends State<CreditCardStatementForm> {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               const Text(
                 'Los bonificables pendientes se suman a la deuda y al uso del límite, separados del pago de contado. Cambia el estado cuando el banco confirme la bonificación o hayas registrado el cobro en movimientos.',
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               const Text(
                 'Cargos e intereses e intrafinanciamientos detallan el corte. Ingresa en el pago de contado el total informado por el banco.',
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 showsOverdue
                     ? 'Deja vacíos el mínimo y el atraso si el banco no los informa. El atraso se guarda como referencia.'
                     : 'Deja vacío el mínimo si el banco no lo informa.',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               AdaptiveColumns(
                 minColumnWidth: 250,
                 maxColumns: 3,
@@ -427,7 +431,7 @@ class _CreditCardStatementFormState extends State<CreditCardStatementForm> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: notes,
                 maxLines: 2,
@@ -436,11 +440,11 @@ class _CreditCardStatementFormState extends State<CreditCardStatementForm> {
                 ),
               ),
               if (!editing && !usesPaymentFields) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.md),
                 attachment(),
               ],
               if (editing) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 const Text(
                   'Para gestionar el archivo, abre Documento del banco desde el corte.',
                 ),

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/adaptive_layout.dart';
@@ -29,7 +30,10 @@ class DashboardHeader extends StatelessWidget {
         OutlinedButton(
           onPressed: loading ? null : onTap,
           style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.sm,
+              vertical: AppSpace.sm,
+            ),
             minimumSize: const Size(0, 44),
           ),
           child: Text(
@@ -40,15 +44,15 @@ class DashboardHeader extends StatelessWidget {
 
     final dates = AdaptiveColumns(
       minColumnWidth: 130,
-      spacing: 8,
+      spacing: AppSpace.sm,
       children: [
         dateButton('Desde', period.start, onFrom),
         dateButton('Hasta', period.end, onUntil),
       ],
     );
     final options = Wrap(
-      spacing: 8,
-      runSpacing: 4,
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.micro,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         SegmentedButton<String>(
@@ -77,7 +81,7 @@ class DashboardHeader extends StatelessWidget {
       ],
     );
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(20),
@@ -89,7 +93,7 @@ class DashboardHeader extends StatelessWidget {
           Row(
             children: [
               Icon(Icons.date_range_outlined, size: 18, color: colors.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   'Período del análisis',
@@ -98,7 +102,7 @@ class DashboardHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           LayoutBuilder(
             builder: (context, constraints) {
               final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -109,14 +113,18 @@ class DashboardHeader extends StatelessWidget {
                       width: 340.0 * scale.clamp(1.0, 1.6),
                       child: dates,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpace.md),
                     Expanded(child: options),
                   ],
                 );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [dates, const SizedBox(height: 4), options],
+                children: [
+                  dates,
+                  const SizedBox(height: AppSpace.micro),
+                  options,
+                ],
               );
             },
           ),

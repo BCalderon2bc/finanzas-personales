@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import '../planning/planning_logic.dart' show planningSum;
@@ -50,15 +51,18 @@ class _CardCostsTeaserState extends State<CardCostsTeaser> {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
             'Intereses y cargos · este mes',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: AppType.section,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           FutureBuilder<InsightRow>(
             future: future,
             builder: (context, s) {
@@ -72,8 +76,8 @@ class _CardCostsTeaserState extends State<CardCostsTeaser> {
                 s.data?['rows'],
               ).where((r) => '${r['id']}' == widget.cardId);
               return Wrap(
-                spacing: 24,
-                runSpacing: 8,
+                spacing: AppSpace.lg,
+                runSpacing: AppSpace.sm,
                 children: [
                   for (final cur in ['USD', 'NIO'])
                     Column(
@@ -92,7 +96,7 @@ class _CardCostsTeaserState extends State<CardCostsTeaser> {
                             cur,
                           ),
                           style: TextStyle(
-                            fontSize: 24,
+                            fontSize: AppType.title,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.primary,
                           ),

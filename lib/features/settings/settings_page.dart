@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'quick_actions_settings_page.dart';
 import '../onboarding/initial_setup_page.dart';
 import '../attachments/attachments_page.dart';
@@ -164,7 +165,7 @@ class _SettingsPageState extends State<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             color: Theme.of(
               context,
             ).colorScheme.primary.withValues(alpha: .035),
@@ -176,7 +177,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   size: 22,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,16 +185,16 @@ class _SettingsPageState extends State<SettingsPage> {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 20,
+                          fontSize: AppType.section,
                           fontWeight: FontWeight.w700,
                           height: 1.25,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.micro),
                       Text(
                         subtitle,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppType.caption,
                           height: 1.35,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -228,7 +229,9 @@ class _SettingsPageState extends State<SettingsPage> {
             constraints: const BoxConstraints(maxWidth: 1280),
             child: ListView(
               padding: EdgeInsets.all(
-                MediaQuery.sizeOf(context).width < 600 ? 12 : 24,
+                MediaQuery.sizeOf(context).width < 600
+                    ? AppSpace.md
+                    : AppSpace.lg,
               ),
               children: [
                 LayoutBuilder(
@@ -408,7 +411,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var i = 0; i < indices.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 16),
+                          if (i > 0) const SizedBox(height: AppSpace.md),
                           groups[indices[i]],
                         ],
                       ],
@@ -417,13 +420,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         groups.first,
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.md),
                         if (twoColumns)
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(child: stack([1, 2, 5])),
-                              const SizedBox(width: 16),
+                              const SizedBox(width: AppSpace.md),
                               Expanded(child: stack([3, 4])),
                             ],
                           )
@@ -451,7 +454,10 @@ class _SettingsPageState extends State<SettingsPage> {
     id: id,
     child: ListTile(
       minTileHeight: 76,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.sm,
+      ),
       horizontalTitleGap: 12,
       minLeadingWidth: 36,
       leading: Container(
@@ -471,16 +477,16 @@ class _SettingsPageState extends State<SettingsPage> {
       title: Text(
         title,
         style: const TextStyle(
-          fontSize: 16,
+          fontSize: AppType.body,
           fontWeight: FontWeight.w600,
           height: 1.3,
         ),
       ),
       subtitle: Padding(
-        padding: const EdgeInsets.only(top: 3),
+        padding: const EdgeInsets.only(top: AppSpace.micro),
         child: Text(
           subtitle,
-          style: const TextStyle(fontSize: 14, height: 1.4),
+          style: const TextStyle(fontSize: AppType.caption, height: 1.4),
         ),
       ),
       trailing: const Icon(Icons.chevron_right_rounded, size: 20),
@@ -528,7 +534,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 680),
                   child: ListView(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(AppSpace.lg),
                     children: [
                       if (!widget.financeOnly) ...[
                         GuideAnchor(
@@ -538,7 +544,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.sm),
                         Card(
                           child: Column(
                             children: [
@@ -579,12 +585,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ],
                       if (!widget.profileOnly) ...[
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpace.lg),
                         Text(
                           'Finanzas',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.sm),
                         if (loading)
                           const Center(child: CircularProgressIndicator())
                         else if (error != null) ...[
@@ -597,7 +603,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         ] else
                           Card(
                             child: Padding(
-                              padding: const EdgeInsets.all(22),
+                              padding: const EdgeInsets.all(AppSpace.lg),
                               child: Form(
                                 key: formKey,
                                 child: Column(
@@ -609,20 +615,20 @@ class _SettingsPageState extends State<SettingsPage> {
                                       color: primaryColor,
                                       size: 36,
                                     ),
-                                    const SizedBox(height: 14),
+                                    const SizedBox(height: AppSpace.md),
                                     Text(
                                       'Tasa de cambio',
                                       style: Theme.of(
                                         context,
                                       ).textTheme.titleLarge,
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: AppSpace.sm),
                                     const Text(
                                       'Indica cuántos córdobas equivalen a un dólar. '
                                       'La tasa se guarda en tu cuenta y se utiliza para presentar '
                                       'los totales equivalentes del inicio.',
                                     ),
-                                    const SizedBox(height: 22),
+                                    const SizedBox(height: AppSpace.lg),
                                     GuideAnchor(
                                       id: 'rate',
                                       child: TextFormField(
@@ -652,7 +658,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                         onChanged: (_) => setState(() {}),
                                       ),
                                     ),
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: AppSpace.md),
                                     if (ExchangeRate.tryParse(controller.text)
                                         case final rate?)
                                       Text(
@@ -661,7 +667,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
-                                    const SizedBox(height: 16),
+                                    const SizedBox(height: AppSpace.md),
                                     Text(
                                       'No cambia las monedas ni los importes de tus cuentas, '
                                       'tarjetas o movimientos. Tampoco registra ganancias o pérdidas cambiarias. '
@@ -673,16 +679,16 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ),
                                     if (current?.updatedAt
                                         case final date?) ...[
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: AppSpace.md),
                                       Text(
                                         'Última actualización: ${date.day}/${date.month}/${date.year}',
                                         style: TextStyle(
                                           color: appMuted,
-                                          fontSize: 14,
+                                          fontSize: AppType.caption,
                                         ),
                                       ),
                                     ],
-                                    const SizedBox(height: 22),
+                                    const SizedBox(height: AppSpace.lg),
                                     GuideAnchor(
                                       id: 'save',
                                       child: FilledButton.icon(

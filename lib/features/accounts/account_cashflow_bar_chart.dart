@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -133,8 +133,7 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         child: Scaffold(
-          appBar: responsiveAppBar(
-            context,
+          appBar: AppBar(
             title: Text('${widget.title} · $_flowLabel'),
             leading: IconButton(
               icon: const Icon(Icons.close_rounded),
@@ -143,12 +142,12 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
           ),
           body: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildLegend(),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, box) => _ResponsiveBarCanvas(
@@ -200,16 +199,16 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildHeader(context, computed, tier, hasAnyMovement),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.md),
                 _buildFilters(context, tier),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 _buildSelectorsRow(context, tier),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 _buildLegend(),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.md),
                 if (widget.accounts.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.xl),
                     child: Text(
                       'Aún no tienes cuentas registradas.',
                       textAlign: TextAlign.center,
@@ -218,7 +217,7 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
                   )
                 else if (!hasAnyMovement)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.xl),
                     child: Column(
                       children: [
                         Text(
@@ -227,7 +226,7 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
                           style: TextStyle(color: appMuted),
                         ),
                         if (latestDate != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           OutlinedButton.icon(
                             onPressed: () {
                               setState(() {
@@ -263,7 +262,7 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
                     nioColor: _nioBarColor,
                     tier: tier,
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 _buildFooterNote(computed),
               ],
             ),
@@ -276,15 +275,18 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
   Widget _buildLegend() {
     if (_currency == 'BOTH') {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
         decoration: BoxDecoration(
           color: primaryColor.withAlpha(10),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: appBorder),
         ),
         child: Wrap(
-          spacing: 20,
-          runSpacing: 6,
+          spacing: AppSpace.lg,
+          runSpacing: AppSpace.sm,
           children: [
             _legendItem(
               color: _usdBarColor,
@@ -303,7 +305,10 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
 
     final isUsd = _currency == 'USD';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.sm,
+      ),
       decoration: BoxDecoration(
         color: (isUsd ? _usdBarColor : _nioBarColor).withAlpha(12),
         borderRadius: BorderRadius.circular(12),
@@ -333,9 +338,12 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
             borderRadius: BorderRadius.circular(4),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.sm),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.sm,
+            vertical: AppSpace.micro,
+          ),
           decoration: BoxDecoration(
             color: color.withAlpha(24),
             borderRadius: BorderRadius.circular(6),
@@ -344,18 +352,18 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
             code,
             style: TextStyle(
               color: color,
-              fontSize: 11.5,
+              fontSize: AppType.caption,
               fontWeight: FontWeight.w800,
             ),
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.sm),
         Flexible(
           child: Text(
             description,
             style: TextStyle(
               color: appMuted,
-              fontSize: 12.5,
+              fontSize: AppType.caption,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -376,14 +384,14 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      runSpacing: 8,
+      spacing: AppSpace.md,
+      runSpacing: AppSpace.sm,
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(9),
+              padding: const EdgeInsets.all(AppSpace.sm),
               decoration: BoxDecoration(
                 color: primaryColor.withAlpha(18),
                 borderRadius: BorderRadius.circular(10),
@@ -394,7 +402,7 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
                 size: isMobile ? 22 : 24,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,7 +417,10 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
                   ),
                   Text(
                     '${isoDay(_range.start)} al ${isoDay(_range.end)}',
-                    style: TextStyle(color: appMuted, fontSize: 12.5),
+                    style: TextStyle(
+                      color: appMuted,
+                      fontSize: AppType.caption,
+                    ),
                   ),
                 ],
               ),
@@ -421,15 +432,18 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
           children: [
             if (isBoth)
               Wrap(
-                spacing: 14,
-                runSpacing: 6,
+                spacing: AppSpace.md,
+                runSpacing: AppSpace.sm,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
                         'Total USD',
-                        style: TextStyle(color: appMuted, fontSize: 11.5),
+                        style: TextStyle(
+                          color: appMuted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                       Text(
                         _formatTwoDecimals(computed.totalUsdCents),
@@ -446,7 +460,10 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
                     children: [
                       Text(
                         'Total NIO',
-                        style: TextStyle(color: appMuted, fontSize: 11.5),
+                        style: TextStyle(
+                          color: appMuted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                       Text(
                         _formatTwoDecimals(computed.totalNioCents),
@@ -466,7 +483,10 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
                 children: [
                   Text(
                     'Total ${_flowLabel.toLowerCase()} ($_currency)',
-                    style: TextStyle(color: appMuted, fontSize: 14),
+                    style: TextStyle(
+                      color: appMuted,
+                      fontSize: AppType.caption,
+                    ),
                   ),
                   Text(
                     _formatTwoDecimals(computed.totalSingleCents),
@@ -478,7 +498,7 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
                 ],
               ),
             if (hasAnyMovement) ...[
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.sm),
               IconButton(
                 tooltip: 'Ampliar gráfico',
                 onPressed: () => _openFullScreenChart(computed),
@@ -503,7 +523,10 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
       decoration: const InputDecoration(
         labelText: 'Cuenta',
         isDense: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
       ),
       items: [
         const DropdownMenuItem<String?>(
@@ -528,7 +551,10 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
       decoration: const InputDecoration(
         labelText: 'Moneda',
         isDense: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
       ),
       items: const [
         DropdownMenuItem(value: 'BOTH', child: Text('Ambos · USD y NIO')),
@@ -567,13 +593,13 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(flex: 3, child: accountDropdown),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.sm),
             Expanded(flex: 2, child: currencyDropdown),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.sm),
             startBtn,
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             endBtn,
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpace.micro),
             currentMonthBtn,
           ],
         );
@@ -585,14 +611,14 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
             Row(
               children: [
                 Expanded(flex: 3, child: accountDropdown),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(flex: 2, child: currencyDropdown),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [startBtn, endBtn, currentMonthBtn],
             ),
@@ -604,13 +630,13 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             accountDropdown,
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             currencyDropdown,
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Row(
               children: [
                 Expanded(child: startBtn),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(child: endBtn),
               ],
             ),
@@ -667,8 +693,8 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
 
     if (tier == _ViewportTier.desktop) {
       return Wrap(
-        spacing: 16,
-        runSpacing: 10,
+        spacing: AppSpace.md,
+        runSpacing: AppSpace.sm,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SizedBox(width: 260, child: flowSelector),
@@ -679,7 +705,11 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [flowSelector, const SizedBox(height: 8), granularitySelector],
+      children: [
+        flowSelector,
+        const SizedBox(height: AppSpace.sm),
+        granularitySelector,
+      ],
     );
   }
 
@@ -698,7 +728,7 @@ class _AccountCashflowBarChartState extends State<AccountCashflowBarChart> {
     ];
     return Text(
       notes.join(' '),
-      style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+      style: TextStyle(color: appMuted, fontSize: AppType.caption, height: 1.4),
     );
   }
 
@@ -1030,16 +1060,16 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
               children: [
                 Text(
                   'Desliza o usa las flechas para ver más',
-                  style: TextStyle(color: appMuted, fontSize: 11.5),
+                  style: TextStyle(color: appMuted, fontSize: AppType.caption),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpace.sm),
                 IconButton.outlined(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Desplazar a la izquierda',
                   onPressed: () => _scrollBy(-constraints.maxWidth * 0.7),
                   icon: const Icon(Icons.chevron_left_rounded, size: 18),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpace.micro),
                 IconButton.outlined(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Desplazar a la derecha',
@@ -1048,7 +1078,7 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             ScrollConfiguration(
               behavior: const _DragScrollBehavior(),
               child: Scrollbar(
@@ -1056,7 +1086,7 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
                 thumbVisibility: true,
                 trackVisibility: true,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: AppSpace.md),
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     scrollDirection: Axis.horizontal,
@@ -1131,7 +1161,7 @@ class _GranularBarsPainter extends CustomPainter {
       ..strokeWidth = 1;
     final axisStyle = TextStyle(
       color: textColor,
-      fontSize: 10.5,
+      fontSize: AppType.caption,
       fontWeight: FontWeight.w500,
     );
 
@@ -1176,7 +1206,7 @@ class _GranularBarsPainter extends CustomPainter {
     final slot = chartWidth / buckets.length;
     final valueStyle = TextStyle(
       color: textColor,
-      fontSize: 10.5,
+      fontSize: AppType.caption,
       fontWeight: FontWeight.w700,
     );
 

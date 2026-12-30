@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'zero_plan_form.dart';
 import '../person_accounts/receipt_draft_field.dart';
 import '../../data/zero_installment_charges.dart';
@@ -880,9 +880,9 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
     final theme = Theme.of(context);
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -895,7 +895,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Text(
                   '${voided
                       ? ''
@@ -918,7 +918,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.micro),
             Text(dateText, style: theme.textTheme.bodySmall),
             if (allCards)
               Text(
@@ -934,7 +934,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                 additionalCards.isNotEmpty)
               const Text('Tarjeta titular'),
             if (description.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               Text(description),
             ],
             if (type == 'payment')
@@ -947,7 +947,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
               Text('Tasa: C\$ ${tx['payment_exchange_rate']} por \$1'),
             if (category.isNotEmpty) Text('Categoría: $category'),
             if (reference.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               SelectableText('Referencia: $reference'),
             ],
             if (tx['is_receivable_funding'] == true)
@@ -980,7 +980,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
+              spacing: AppSpace.md,
               children: [
                 MovementReceiptsButton(
                   table: type == zeroInstallmentChargeType
@@ -993,7 +993,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                   onClosed: refreshReceiptCounts,
                 ),
                 Wrap(
-                  spacing: 8,
+                  spacing: AppSpace.sm,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (type == zeroInstallmentChargeType && !voided)
@@ -1023,7 +1023,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                         ].contains(type))
                       Wrap(
                         alignment: WrapAlignment.end,
-                        spacing: 8,
+                        spacing: AppSpace.sm,
                         children: [
                           TextButton.icon(
                             onPressed: saving ? null : () => editMovement(tx),
@@ -1058,7 +1058,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                     if (type == 'payment' && !voided)
                       Wrap(
                         alignment: WrapAlignment.end,
-                        spacing: 8,
+                        spacing: AppSpace.sm,
                         children: [
                           TextButton.icon(
                             onPressed: saving ? null : () => editPayment(tx),
@@ -1128,11 +1128,14 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
     final description = tx['description']?.toString().trim() ?? '';
     return ExpansionTile(
       key: PageStorageKey('cut-movement/${tx['id']}'),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      tilePadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.micro,
+      ),
       title: Wrap(
         alignment: WrapAlignment.spaceBetween,
-        spacing: 12,
-        runSpacing: 4,
+        spacing: AppSpace.md,
+        runSpacing: AppSpace.micro,
         children: [
           Text(
             description.isEmpty ? types[type] ?? 'Movimiento' : description,
@@ -1182,10 +1185,15 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
         ? 'Desde ${loc.formatShortDate(range.start)}'
         : '${loc.formatShortDate(range.start)} – ${loc.formatShortDate(range.end)}';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        0,
+        AppSpace.md,
+        AppSpace.md,
+      ),
       child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: AppSpace.sm,
+        runSpacing: AppSpace.sm,
         children: [
           OutlinedButton.icon(
             onPressed: () async {
@@ -1259,7 +1267,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
       children: [
         if (allCards) ...[
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: TextFormField(
               initialValue: search,
               onChanged: (value) => setState(() => search = value),
@@ -1271,7 +1279,12 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
           ),
         ],
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.md,
+            0,
+            AppSpace.md,
+            AppSpace.md,
+          ),
           child: GuideAnchor(
             id: 'type',
             child: DropdownButtonFormField<String>(
@@ -1296,7 +1309,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
           child: AdaptiveColumns(
             minColumnWidth: allCards ? 320 : 216,
             maxColumns: allCards || additionalCards.isNotEmpty ? 3 : 4,
@@ -1328,7 +1341,9 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                       DropdownMenuItem(
                         value: entry.key,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpace.sm,
+                          ),
                           child: Text(entry.value),
                         ),
                       ),
@@ -1513,7 +1528,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
           : error != null
           ? Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(AppSpace.lg),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1539,7 +1554,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(
                       pageGutter(context),
-                      16,
+                      AppSpace.md,
                       pageGutter(context),
                       0,
                     ),
@@ -1550,7 +1565,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                             name,
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpace.md),
                         ],
                         ...[
                           Text(
@@ -1559,16 +1574,16 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                                 : 'Gasto neto en tarjetas',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                           AdaptiveColumns(
                             minColumnWidth: 140,
-                            spacing: 8,
+                            spacing: AppSpace.sm,
                             children: [
                               for (final entry in spending.entries)
                                 Card(
                                   margin: EdgeInsets.zero,
                                   child: Padding(
-                                    padding: const EdgeInsets.all(12),
+                                    padding: const EdgeInsets.all(AppSpace.md),
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
@@ -1578,7 +1593,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                                               ? 'Dólares'
                                               : 'Córdobas',
                                         ),
-                                        const SizedBox(height: 4),
+                                        const SizedBox(height: AppSpace.micro),
                                         Text(
                                           cardMoney(entry.value, entry.key),
                                           style: Theme.of(
@@ -1591,21 +1606,21 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpace.sm),
                           Text(
                             widget.embedded
                                 ? 'Incluye cuotas publicadas y cargos, menos devoluciones. Los pagos se muestran en la lista.'
                                 : 'Cargos menos devoluciones según los filtros.',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                         ],
                         dateSelector(context),
                         if (!widget.embedded) filtersPanel(context),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.sm),
                         if (visible.isEmpty)
                           const Padding(
-                            padding: EdgeInsets.all(24),
+                            padding: EdgeInsets.all(AppSpace.lg),
                             child: Text(
                               'No hay movimientos para este filtro.',
                               textAlign: TextAlign.center,
@@ -1619,7 +1634,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                       pageGutter(context),
                       0,
                       pageGutter(context),
-                      24,
+                      AppSpace.lg,
                     ),
                     sliver: SliverList.builder(
                       itemCount: visible.length,
@@ -1642,7 +1657,12 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.md,
+                      AppSpace.md,
+                      AppSpace.sm,
+                      0,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
@@ -1666,8 +1686,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
               ),
             )
           : Scaffold(
-              appBar: responsiveAppBar(
-                context,
+              appBar: AppBar(
                 title: GuideAnchor(
                   id: 'title',
                   child: Text(
@@ -1679,7 +1698,7 @@ class _CreditCardMovementsPageState extends State<CreditCardMovementsPage>
                               ? 'Movimientos de tarjetas'
                               : 'Movimientos de tarjeta'),
                     style: compactLayout(context)
-                        ? const TextStyle(fontSize: 17)
+                        ? const TextStyle(fontSize: AppType.body)
                         : null,
                   ),
                 ),

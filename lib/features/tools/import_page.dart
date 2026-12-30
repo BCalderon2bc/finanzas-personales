@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'backup_logic.dart' show validateZipSize;
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -317,8 +317,7 @@ class _BankImportPageState extends State<BankImportPage> {
     topic: 'tools_import',
     ready: !busy,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: const Text('Importar movimientos'),
         actions: const [AppHelpButton(topic: 'tools_import')],
       ),
@@ -326,7 +325,7 @@ class _BankImportPageState extends State<BankImportPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1100),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             children: [
               const GuideAnchor(
                 id: 'intro',
@@ -337,15 +336,15 @@ class _BankImportPageState extends State<BankImportPage> {
               if (busy) const LinearProgressIndicator(),
               if (error != null)
                 Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: SelectableText(error!),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(
                 id: 'controls',
                 child: Wrap(
-                  spacing: 12,
-                  runSpacing: 16,
+                  spacing: AppSpace.md,
+                  runSpacing: AppSpace.md,
                   children: [
                     choice('Separador CSV', separator, {
                       ';': 'Punto y coma',
@@ -419,7 +418,7 @@ class _BankImportPageState extends State<BankImportPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(
                 id: 'results',
                 child: Column(
@@ -466,7 +465,7 @@ class _BankImportPageState extends State<BankImportPage> {
                           },
                         ),
                       Wrap(
-                        spacing: 12,
+                        spacing: AppSpace.md,
                         children: [
                           TextButton(
                             onPressed: busy || previewPage == 0

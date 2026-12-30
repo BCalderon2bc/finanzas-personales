@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/adaptive_layout.dart';
@@ -33,7 +34,7 @@ class CreditCardsSummary extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -41,7 +42,7 @@ class CreditCardsSummary extends StatelessWidget {
               currency == 'USD' ? 'Dólares · USD' : 'Córdobas · NIO',
               style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text('Deuda total', style: theme.textTheme.bodyMedium),
             Text(
               unknown > 0 ? 'Por revisar' : cardMoney(debt, currency),
@@ -49,7 +50,7 @@ class CreditCardsSummary extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.micro),
             Text(
               'Saldo a favor · ${unknown > 0 ? 'Por revisar' : cardMoney(credit, currency)}',
             ),
@@ -75,14 +76,14 @@ class CreditCardsSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Deuda total de tus tarjetas', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.micro),
         Text(
           'Incluye tarjetas activas e inactivas. Los saldos a favor se muestran por separado.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         AdaptiveColumns(
           minColumnWidth: 280,
           children: [

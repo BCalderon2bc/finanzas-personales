@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
 
@@ -57,7 +58,7 @@ class _PersonAccountFormDialogState extends State<PersonAccountFormDialog> {
                 validator: (v) =>
                     (v ?? '').trim().isEmpty ? 'Escribe un nombre' : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: notes,
                 maxLengthEnforcement: MaxLengthEnforcement.enforced,

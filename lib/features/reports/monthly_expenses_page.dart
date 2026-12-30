@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../tools/tools_logic.dart' show categoryParts;
 import '../../data/finance_read_repository.dart';
 import '../../core/app_theme.dart' show appMuted;
@@ -180,7 +180,7 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(currencyLabel, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         ExpenseReportSummary(
           currency: reportCurrency,
           chargesCents: charges,
@@ -190,7 +190,7 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
         ),
         if (filteredExpenses.isEmpty)
           const Padding(
-            padding: EdgeInsets.only(top: 8),
+            padding: EdgeInsets.only(top: AppSpace.sm),
             child: Text('Sin movimientos con estos filtros.'),
           ),
       ],
@@ -286,8 +286,7 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: const Text('Gastos por categoría'),
         actions: [
           const AppHelpButton(topic: 'reports'),
@@ -311,9 +310,9 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(
                   pageGutter(context),
-                  12,
+                  AppSpace.md,
                   pageGutter(context),
-                  32,
+                  AppSpace.xl,
                 ),
                 children: [
                   CollapsibleFilters(
@@ -402,7 +401,7 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.lg),
                   if (loading)
                     const Center(child: CircularProgressIndicator())
                   else if (error case final problem?) ...[
@@ -417,31 +416,31 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
                       'Resumen de gastos',
                       style: theme.textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.micro),
                     const Text(
                       'El gasto neto es el total de cargos menos las devoluciones.',
                     ),
                     if (exchangeRate case final rate? when currency != 'both')
                       Text('Tasa configurada · \$ 1 = C\$ ${rate.decimal}'),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     AdaptiveColumns(
                       minColumnWidth: 300,
                       children: [for (final report in reports) report.summary],
                     ),
                     if (categories.isNotEmpty) ...[
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpace.lg),
                       Text(
                         'Distribución por categoría',
                         style: theme.textTheme.titleLarge,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.micro),
                       const Text(
                         'Cada porcentaje representa la parte del gasto neto positivo en su moneda.',
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       if (missingRate)
                         const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
+                          padding: EdgeInsets.only(bottom: AppSpace.md),
                           child: Text(
                             'Configura una tasa de cambio para ordenar juntas '
                             'las categorías en córdobas y dólares.',
@@ -449,7 +448,7 @@ class _MonthlyExpensesPageState extends State<MonthlyExpensesPage> {
                         ),
                       for (final entry in categories) entry.card,
                     ],
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpace.lg),
                     Text(
                       'Incluye gastos de cuentas y tarjetas y abonos de deuda, con su capital, intereses, seguros y comisiones. Excluye pagos de tarjeta.',
                       style: theme.textTheme.bodySmall,

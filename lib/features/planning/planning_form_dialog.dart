@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import 'planning_logic.dart';
@@ -152,7 +153,7 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
                           account = null;
                         }),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 if (!widget.goal)
                   DropdownButtonFormField<String>(
                     initialValue: direction,
@@ -184,7 +185,7 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
                   ),
                   validator: (v) => validAmount(v),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   key: ValueKey('$currency:$account'),
                   initialValue: account,
@@ -238,12 +239,12 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   const Text(
                     'Apartar dinero es una reserva de planificación. No crea transferencias ni cambia el saldo bancario.',
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 OutlinedButton.icon(
                   onPressed: busy
                       ? null
@@ -268,7 +269,7 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
                   ),
                 if (error != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.only(top: AppSpace.md),
                     child: Text(
                       error!,
                       style: TextStyle(

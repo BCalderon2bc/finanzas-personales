@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../data/exchange_rate.dart';
 import '../../core/supabase_client.dart';
@@ -91,19 +92,22 @@ class _ReceivableLoansDashboardState extends State<ReceivableLoansDashboard> {
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
+            spacing: AppSpace.md,
+            runSpacing: AppSpace.sm,
             children: [
               const Text(
                 'Dinero que te deben',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppType.section,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               TextButton.icon(
                 onPressed: openLoans,
@@ -112,7 +116,7 @@ class _ReceivableLoansDashboardState extends State<ReceivableLoansDashboard> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           if (loading)
             const LinearProgressIndicator()
           else if (error != null)

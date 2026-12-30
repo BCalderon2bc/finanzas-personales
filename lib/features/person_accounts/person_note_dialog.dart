@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 
@@ -39,9 +40,7 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
     _title = TextEditingController(
       text: widget.note?['title']?.toString() ?? '',
     );
-    _body = TextEditingController(
-      text: widget.note?['body']?.toString() ?? '',
-    );
+    _body = TextEditingController(text: widget.note?['body']?.toString() ?? '');
     _isPinned = widget.note?['is_pinned'] == true;
   }
 
@@ -95,8 +94,16 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
     final isNew = widget.note == null;
 
     return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-      contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.lg,
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.md,
+        AppSpace.lg,
+        AppSpace.md,
+      ),
       title: Text(isNew ? 'Nueva nota' : 'Editar nota'),
       content: SizedBox(
         width: dialogWidth,
@@ -116,7 +123,7 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
                     labelText: 'Título (opcional)',
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.md),
                 SizedBox(
                   height: bodyHeight,
                   child: TextFormField(
@@ -136,7 +143,7 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
                         : null,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
                 if (isNew) ...[
                   Align(
                     alignment: Alignment.centerLeft,
@@ -155,8 +162,8 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
                   if (_attachment case final file?)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
+                        horizontal: AppSpace.md,
+                        vertical: AppSpace.micro,
                       ),
                       decoration: BoxDecoration(
                         color: Theme.of(
@@ -166,8 +173,11 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.insert_drive_file_outlined, size: 18),
-                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.insert_drive_file_outlined,
+                            size: 18,
+                          ),
+                          const SizedBox(width: AppSpace.sm),
                           Expanded(
                             child: Text(
                               file.label,
@@ -187,9 +197,9 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
                             onPressed: _picking
                                 ? null
                                 : () => setState(() {
-                              _attachment = null;
-                              _fileError = null;
-                            }),
+                                    _attachment = null;
+                                    _fileError = null;
+                                  }),
                             icon: const Icon(Icons.close),
                           ),
                         ],
@@ -197,7 +207,7 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
                     ),
                   if (_fileError case final msg?)
                     Padding(
-                      padding: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.only(top: AppSpace.micro),
                       child: Text(
                         msg,
                         style: TextStyle(
@@ -214,7 +224,7 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
                       label: const Text('Ver / adjuntar archivos de esta nota'),
                     ),
                   ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpace.sm),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Fijar nota arriba'),
@@ -235,20 +245,20 @@ class _PersonNoteDialogState extends State<PersonNoteDialog> {
           onPressed: _picking
               ? null
               : () {
-            if (_key.currentState!.validate()) {
-              Navigator.pop(
-                context,
-                PersonNoteDraft(
-                  values: <String, dynamic>{
-                    'title': _title.text.trim(),
-                    'body': _body.text.trim(),
-                    'is_pinned': _isPinned,
-                  },
-                  attachment: _attachment,
-                ),
-              );
-            }
-          },
+                  if (_key.currentState!.validate()) {
+                    Navigator.pop(
+                      context,
+                      PersonNoteDraft(
+                        values: <String, dynamic>{
+                          'title': _title.text.trim(),
+                          'body': _body.text.trim(),
+                          'is_pinned': _isPinned,
+                        },
+                        attachment: _attachment,
+                      ),
+                    );
+                  }
+                },
           child: const Text('Guardar'),
         ),
       ],

@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../data/period_logic.dart';
 import 'adaptive_layout.dart';
@@ -18,7 +19,10 @@ class DatePeriodField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.md,
+      vertical: AppSpace.sm,
+    ),
     child: Builder(
       builder: (context) {
         Widget button(String label, DateTime date, bool from) =>

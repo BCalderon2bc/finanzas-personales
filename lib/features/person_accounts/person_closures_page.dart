@@ -1,4 +1,5 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
+import 'dart:developer';
 
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
@@ -58,6 +59,8 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
   }
 
   Future<void> create() async {
+    debugger();
+
     if (busy || loading) return;
     setState(() => busy = true);
     final notes = TextEditingController();
@@ -112,15 +115,15 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
                     Text(
                       '${preview['name']} · Hasta ${closureDate(closureIso(date))} (incluido)',
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       '${personBalanceLabel(balance)} ${formatMoneyCents(balance.abs(), 'NIO')}',
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: AppType.title,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     const Text(
                       'Cerrar no significa pagar. Se guarda el acuerdo y se protegen los movimientos hasta esta fecha. Las compras siguientes continúan sobre este saldo.',
                     ),
@@ -160,7 +163,7 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
                     ),
                     const Text(
                       'Esta es tu constancia manual. La otra persona no recibe ni firma nada desde la app.',
-                      style: TextStyle(fontSize: 14),
+                      style: TextStyle(fontSize: AppType.caption),
                     ),
                   ],
                 ),
@@ -215,13 +218,16 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
     final snapshot = List<Map<String, dynamic>>.from(row['snapshot'] as List);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'Hasta ${closureDate(row['until_date'])}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: AppType.section,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             Text(
               '${row['name_at_close']} · ${personBalanceLabel(balance)} ${formatMoneyCents(balance.abs(), 'NIO')}',
@@ -252,8 +258,7 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: responsiveAppBar(
-      context,
+    appBar: AppBar(
       title: const Text('Cierres acordados'),
       actions: [
         IconButton(
@@ -265,7 +270,7 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
     ),
     bottomNavigationBar: SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: FilledButton.icon(
           onPressed: loading || busy || error != null ? null : create,
           icon: const Icon(Icons.handshake_outlined),
@@ -281,12 +286,12 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
           child: loading
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   children: [
                     Text(
                       '${widget.account['name']}',
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: AppType.title,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -301,7 +306,7 @@ class _PersonClosuresPageState extends State<PersonClosuresPage> {
                       ),
                     ] else if (closures.isEmpty)
                       const Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: EdgeInsets.all(AppSpace.lg),
                         child: Text('Todavía no hay cierres acordados.'),
                       ),
                     ...closures.map(closureCard),

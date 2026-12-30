@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/status_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -35,7 +36,7 @@ class CreditCardPeriodSummary extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -45,7 +46,7 @@ class CreditCardPeriodSummary extends StatelessWidget {
                   Icons.receipt_long_outlined,
                   color: theme.colorScheme.primary,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
                     'Cortes de esta tarjeta',
@@ -58,15 +59,15 @@ class CreditCardPeriodSummary extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             if (first == null)
               const Text('Esta tarjeta no tiene cortes vigentes.'),
             if (first != null && sharedDates) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               _StatementDates(statement: first),
             ],
             if (current.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               AdaptiveColumns(
                 minColumnWidth: 280,
                 children: [
@@ -94,8 +95,8 @@ class _StatementDates extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 16,
-    runSpacing: 4,
+    spacing: AppSpace.md,
+    runSpacing: AppSpace.micro,
     children: [
       Text(
         'Fecha máxima de pago · ${shortStatementDate(statement['due_date'])}',
@@ -149,15 +150,20 @@ class _CurrencyPeriod extends StatelessWidget {
         side: BorderSide(color: stateColor.withValues(alpha: .3)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.md,
+          AppSpace.md,
+          AppSpace.md,
+          AppSpace.micro,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 6,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
                 Text(
                   currency == 'USD' ? 'Dólares · USD' : 'Córdobas · NIO',
@@ -170,8 +176,8 @@ class _CurrencyPeriod extends StatelessWidget {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
+                      horizontal: AppSpace.sm,
+                      vertical: AppSpace.micro,
                     ),
                     child: Text(
                       status,
@@ -183,10 +189,10 @@ class _CurrencyPeriod extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             AdaptiveColumns(
               minColumnWidth: 130,
-              spacing: 8,
+              spacing: AppSpace.sm,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,10 +223,10 @@ class _CurrencyPeriod extends StatelessWidget {
               ],
             ),
             if (showDates) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               _StatementDates(statement: statement),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text('Saldo al corte · ${cardMoney(progress.balance, currency)}'),
             ExpansionTile(
               initiallyExpanded: false,
@@ -229,7 +235,7 @@ class _CurrencyPeriod extends StatelessWidget {
               shape: const Border(),
               collapsedShape: const Border(),
               tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 10),
+              childrenPadding: const EdgeInsets.only(bottom: AppSpace.sm),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
               title: const Text('Ver desglose'),
               children: [

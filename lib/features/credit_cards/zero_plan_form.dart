@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import '../person_accounts/receipt_draft_field.dart';
 import '../../widgets/adaptive_layout.dart';
@@ -76,14 +77,14 @@ class _ZeroFormState extends State<ZeroForm> {
     },
     child: AlertDialog(
       insetPadding: EdgeInsets.symmetric(
-        horizontal: compactLayout(context) ? 12 : 40,
-        vertical: compactLayout(context) ? 12 : 24,
+        horizontal: compactLayout(context) ? AppSpace.md : AppSpace.xxl,
+        vertical: compactLayout(context) ? AppSpace.md : AppSpace.lg,
       ),
       contentPadding: EdgeInsets.fromLTRB(
-        compactLayout(context) ? 16 : 24,
-        12,
-        compactLayout(context) ? 16 : 24,
-        16,
+        compactLayout(context) ? AppSpace.md : AppSpace.lg,
+        AppSpace.md,
+        compactLayout(context) ? AppSpace.md : AppSpace.lg,
+        AppSpace.md,
       ),
       title: Row(
         children: [
@@ -102,12 +103,12 @@ class _ZeroFormState extends State<ZeroForm> {
               children: [
                 if (widget.info != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: AppSpace.md),
                     child: Text(widget.info!),
                   ),
                 ...widget.fields.map(
                   (f) => Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: AppSpace.md),
                     child: GuideAnchor(id: f.key, child: field(f)),
                   ),
                 ),

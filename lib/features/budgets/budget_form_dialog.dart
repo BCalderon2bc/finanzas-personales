@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/date_period_field.dart';
 import '../../data/period_logic.dart';
 import 'package:flutter/material.dart';
@@ -105,7 +106,7 @@ class _BudgetFormDialogState extends State<BudgetFormDialog> {
                 validator: (value) =>
                     value == null ? 'Selecciona una categoría' : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               DropdownButtonFormField<String>(
                 initialValue: currency,
                 decoration: const InputDecoration(labelText: 'Moneda'),
@@ -119,7 +120,7 @@ class _BudgetFormDialogState extends State<BudgetFormDialog> {
                         if (value != null) setState(() => currency = value);
                       },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: amountController,
                 keyboardType: const TextInputType.numberWithOptions(

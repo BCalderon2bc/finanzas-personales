@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../person_accounts/receipt_draft_field.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
@@ -80,7 +81,7 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
     TextEditingController controller, {
     bool capital = false,
   }) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.only(bottom: AppSpace.md),
     child: TextFormField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -188,7 +189,7 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
                         icon: const Icon(Icons.close),
                       ),
                     ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                 ],
                 if (widget.expenses.isNotEmpty)
                   DropdownButtonFormField<String>(
@@ -220,7 +221,8 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
                       error = null;
                     }),
                   ),
-                if (widget.expenses.isNotEmpty) const SizedBox(height: 12),
+                if (widget.expenses.isNotEmpty)
+                  const SizedBox(height: AppSpace.md),
                 if (expense == null)
                   DropdownButtonFormField<String>(
                     initialValue: accountId,
@@ -243,14 +245,14 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
                     validator: (value) =>
                         value == null ? 'Selecciona una cuenta' : null,
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   'Capital pendiente: ${formatMoneyCents(widget.remainingCents, widget.currency)}',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 if (widget.expectedTotalCents != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(bottom: AppSpace.md),
                     child: Text(
                       'Cuota pendiente: ${formatMoneyCents(widget.expectedTotalCents!, widget.currency)}. '
                       'Indica el desglose real de capital, intereses, seguro y otros cargos.',
@@ -265,7 +267,7 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
                 amountField('Seguro pagado ($symbol)', insurance),
                 amountField('Otros cargos y comisiones ($symbol)', fee),
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                   child: Text(
                     'Total del abono: ${formatMoneyCents(draftTotal, widget.currency)}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -288,14 +290,14 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
                         setState(() => date = selected);
                     },
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: reference,
                   decoration: const InputDecoration(
                     labelText: 'Referencia (opcional)',
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 if (widget.installments.isNotEmpty) ...[
                   DropdownButtonFormField<String>(
                     initialValue: installmentId ?? 'none',
@@ -321,7 +323,7 @@ class _DebtPaymentDialogState extends State<DebtPaymentDialog> {
                     onChanged: (v) =>
                         setState(() => installmentId = v == 'none' ? null : v),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.sm),
                 ],
                 if (expense == null)
                   const Text('El total se descontará de la cuenta.')

@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'backup_logic.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -206,8 +206,7 @@ class _FinanceBackupPageState extends State<FinanceBackupPage> {
     topic: 'tools_backup',
     ready: !busy,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: const Text('Respaldar y restaurar'),
         actions: const [AppHelpButton(topic: 'tools_backup')],
       ),
@@ -215,7 +214,7 @@ class _FinanceBackupPageState extends State<FinanceBackupPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 850),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             children: [
               const GuideAnchor(
                 id: 'intro',
@@ -226,14 +225,14 @@ class _FinanceBackupPageState extends State<FinanceBackupPage> {
               if (busy) const LinearProgressIndicator(),
               if (notice != null)
                 Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: SelectableText(notice!),
                 ),
               GuideAnchor(
                 id: 'controls',
                 child: Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
+                  spacing: AppSpace.md,
+                  runSpacing: AppSpace.sm,
                   children: [
                     FilledButton.icon(
                       onPressed: busy ? null : export,

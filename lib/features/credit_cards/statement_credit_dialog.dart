@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
 import '../../data/card_statement_logic.dart';
@@ -68,7 +69,7 @@ class _StatementCreditDialogState extends State<StatementCreditDialog> {
 
   Widget field(String label, TextEditingController c, {bool enabled = true}) =>
       Padding(
-        padding: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.only(top: AppSpace.md),
         child: TextFormField(
           controller: c,
           enabled: enabled,
@@ -143,11 +144,11 @@ class _StatementCreditDialogState extends State<StatementCreditDialog> {
                 Text(
                   '$currency · Corte ${shortStatementDate(s['closing_date'])}',
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 const Text(
                   'Registra lo que el banco confirmó. Si ya ingresaste la devolución, selecciónala para usar el mismo movimiento.',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: refundId,
                   isExpanded: true,
@@ -191,12 +192,12 @@ class _StatementCreditDialogState extends State<StatementCreditDialog> {
                 ),
                 field('Reducción del mínimo confirmada por el banco', minimum),
                 field('Reducción del saldo del corte confirmada', balance),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 const Text(
                   'Las reducciones son independientes: no se suman como dos reembolsos. Usa 0 en lo que el banco no haya ajustado. No vuelvas a editar el corte para descontar estos mismos importes.',
                 ),
                 if (refundId == 'new') ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: description,
                     maxLengthEnforcement: MaxLengthEnforcement.enforced,

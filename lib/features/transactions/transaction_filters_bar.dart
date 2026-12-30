@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/adaptive_layout.dart';
 import 'package:flutter/material.dart';
@@ -187,7 +188,7 @@ class _TransactionFiltersBarState extends State<TransactionFiltersBar> {
               onChanged: (value) =>
                   widget.onChanged(filter.copyWith(query: value)),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             AdaptiveColumns(
               minColumnWidth: 235,
               children: [
@@ -218,7 +219,7 @@ class _TransactionFiltersBarState extends State<TransactionFiltersBar> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             AdaptiveColumns(
               minColumnWidth: 235,
               children: [
@@ -271,10 +272,10 @@ class _TransactionFiltersBarState extends State<TransactionFiltersBar> {
           ],
         ),
         if (chips.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Wrap(
-            spacing: 6,
-            runSpacing: 4,
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.micro,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ...chips,

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/money.dart';
@@ -96,12 +97,12 @@ class TransactionTile extends StatelessWidget {
           if (category.isNotEmpty) category,
         ].join(' · ');
         return Card(
-          margin: const EdgeInsets.only(bottom: 8),
+          margin: const EdgeInsets.only(bottom: AppSpace.sm),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -109,11 +110,11 @@ class TransactionTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(visualIcon, color: visualColor, size: 19),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.sm),
                       Expanded(
                         child: Text(title, style: theme.textTheme.titleMedium),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpace.md),
                       Flexible(
                         child: Text(
                           '$sign${formatRecordMoneyCents(cents, currency)}',
@@ -132,10 +133,10 @@ class TransactionTile extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.sm),
                   if (compactPayment) ...[
                     Text(paymentCard, style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.sm),
                   ],
                   Text(dateLabel, style: theme.textTheme.bodySmall),
                   Text(accountLabel),
@@ -155,7 +156,7 @@ class TransactionTile extends StatelessWidget {
                       ),
                     ),
                   if (receiptCount > 0) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.sm),
                     Text.rich(
                       TextSpan(
                         children: [

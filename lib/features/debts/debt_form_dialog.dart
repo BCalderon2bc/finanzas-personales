@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
 class DebtFormDialog extends StatefulWidget {
@@ -57,14 +58,14 @@ class _DebtFormDialogState extends State<DebtFormDialog> {
                     ? 'Escribe una descripción'
                     : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: creditorController,
                 decoration: const InputDecoration(
                   labelText: '¿A quién le debes? (opcional)',
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               DropdownButtonFormField<String>(
                 initialValue: currency,
                 decoration: const InputDecoration(labelText: 'Moneda'),
@@ -76,7 +77,7 @@ class _DebtFormDialogState extends State<DebtFormDialog> {
                   if (value != null) setState(() => currency = value);
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: amountController,
                 keyboardType: const TextInputType.numberWithOptions(

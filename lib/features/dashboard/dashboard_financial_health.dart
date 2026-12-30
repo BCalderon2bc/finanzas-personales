@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/bank_brand.dart' show bankKey;
 import '../../data/card_spending.dart';
 import '../../data/exchange_rate.dart';
@@ -103,14 +104,14 @@ class DashboardFinancialHealth extends StatelessWidget {
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpace.sm),
               decoration: BoxDecoration(
                 color: accentColor.withAlpha(18),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(headerIcon, color: accentColor, size: 20),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +119,7 @@ class DashboardFinancialHealth extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -126,7 +127,7 @@ class DashboardFinancialHealth extends StatelessWidget {
                     'Neto: ${money(netCents)} ($shareLabel) · ${filtered.length} ${filtered.length == 1 ? 'movimiento' : 'movimientos'}',
                     style: TextStyle(
                       color: _muted,
-                      fontSize: 14,
+                      fontSize: AppType.caption,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -171,8 +172,8 @@ class DashboardFinancialHealth extends StatelessWidget {
 
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(
-                        vertical: 6,
-                        horizontal: 4,
+                        vertical: AppSpace.sm,
+                        horizontal: AppSpace.micro,
                       ),
                       onTap: onEvent == null
                           ? null
@@ -209,7 +210,7 @@ class DashboardFinancialHealth extends StatelessWidget {
                             ),
                           ),
                           if (onEvent != null) ...[
-                            const SizedBox(width: 4),
+                            const SizedBox(width: AppSpace.micro),
                             Icon(
                               Icons.chevron_right_rounded,
                               color: _muted,
@@ -308,14 +309,14 @@ class DashboardFinancialHealth extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(AppSpace.sm),
                 decoration: BoxDecoration(
                   color: _blue.withAlpha(16),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Icon(Icons.monitor_heart_outlined, color: _blue),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -326,17 +327,20 @@ class DashboardFinancialHealth extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.micro),
                     Text(
                       '${data.period.label} · $currency',
-                      style: TextStyle(color: _muted, fontSize: 14),
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: AppType.caption,
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.md),
           _statusCard(
             c: c,
             debt: debt,
@@ -344,7 +348,7 @@ class DashboardFinancialHealth extends StatelessWidget {
             savingsBalance: savingsBalance,
           ),
         ],
-        if (showSummary && showCharts) const SizedBox(height: 16),
+        if (showSummary && showCharts) const SizedBox(height: AppSpace.md),
         if (showCharts)
           LayoutBuilder(
             builder: (context, box) {
@@ -397,8 +401,8 @@ class DashboardFinancialHealth extends StatelessWidget {
               ];
 
               return Wrap(
-                spacing: 16,
-                runSpacing: 16,
+                spacing: AppSpace.md,
+                runSpacing: AppSpace.md,
                 children: [
                   for (final (index, panel) in panels.indexed)
                     SizedBox(
@@ -482,7 +486,7 @@ class DashboardFinancialHealth extends StatelessWidget {
               'de la deuda registrada en esta moneda.';
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: color.withAlpha(10),
         borderRadius: BorderRadius.circular(20),
@@ -500,28 +504,28 @@ class DashboardFinancialHealth extends StatelessWidget {
                     : Icons.insights_rounded,
                 color: color,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   title,
                   style: TextStyle(
                     color: color,
                     fontWeight: FontWeight.w700,
-                    fontSize: 16,
+                    fontSize: AppType.body,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.sm),
           Text(description, style: const TextStyle(height: 1.5)),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(savingsText, style: const TextStyle(height: 1.5)),
           if (alerts.isNotEmpty) ...[
             const Divider(height: 24),
             for (final alert in alerts)
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: AppSpace.sm),
                 child: Text(
                   '• $alert',
                   style: TextStyle(color: color, height: 1.4),
@@ -587,26 +591,29 @@ class _ChartPanel extends StatelessWidget {
               Container(
                 width: 8,
                 height: 8,
-                margin: const EdgeInsets.only(top: 5),
+                margin: const EdgeInsets.only(top: AppSpace.sm),
                 decoration: BoxDecoration(
                   color: item.color,
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       item.label,
-                      style: TextStyle(fontSize: 14, color: _muted),
+                      style: TextStyle(
+                        fontSize: AppType.caption,
+                        color: _muted,
+                      ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpace.micro),
                     Text(
                       item.value,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: AppType.caption,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -623,31 +630,34 @@ class _ChartPanel extends StatelessWidget {
               Container(
                 width: 9,
                 height: 9,
-                margin: const EdgeInsets.only(top: 4),
+                margin: const EdgeInsets.only(top: AppSpace.micro),
                 decoration: BoxDecoration(
                   color: item.color,
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 flex: 5,
-                child: Text(item.label, style: const TextStyle(fontSize: 14)),
+                child: Text(
+                  item.label,
+                  style: const TextStyle(fontSize: AppType.caption),
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.sm),
               Flexible(
                 flex: 6,
                 child: Text(
                   item.value,
                   textAlign: TextAlign.right,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               if (item.onTap != null) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpace.micro),
                 Icon(Icons.chevron_right_rounded, size: 18, color: _muted),
               ],
             ],
@@ -655,20 +665,20 @@ class _ChartPanel extends StatelessWidget {
 
     if (item.onTap == null) {
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: compact ? 6 : 7),
+        padding: EdgeInsets.symmetric(vertical: AppSpace.sm),
         child: row,
       );
     }
 
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: compact ? 2 : 2),
+      padding: EdgeInsets.symmetric(vertical: AppSpace.micro),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: item.onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            vertical: compact ? 5 : 6,
-            horizontal: 4,
+            vertical: AppSpace.sm,
+            horizontal: AppSpace.micro,
           ),
           child: row,
         ),
@@ -687,7 +697,7 @@ class _ChartPanel extends StatelessWidget {
           painter: _DonutPainter(slices),
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.all(21),
+              padding: const EdgeInsets.all(AppSpace.lg),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: SizedBox(
@@ -699,18 +709,21 @@ class _ChartPanel extends StatelessWidget {
                         center,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: AppType.title,
                           fontWeight: FontWeight.w800,
                           color: centerColor,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpace.micro),
                       Text(
                         centerLabel,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: _muted, fontSize: 14),
+                        style: TextStyle(
+                          color: _muted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                     ],
                   ),
@@ -728,7 +741,7 @@ class _ChartPanel extends StatelessWidget {
           .toList(),
     );
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
@@ -740,21 +753,24 @@ class _ChartPanel extends StatelessWidget {
           Row(
             children: [
               Icon(icon, color: _blue, size: 21),
-              const SizedBox(width: 9),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(subtitle, style: TextStyle(color: _muted, fontSize: 14)),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.sm),
+          Text(
+            subtitle,
+            style: TextStyle(color: _muted, fontSize: AppType.caption),
+          ),
+          const SizedBox(height: AppSpace.md),
           LayoutBuilder(
             builder: (context, box) {
               if (box.maxWidth /
@@ -767,7 +783,7 @@ class _ChartPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Center(child: chart),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     values,
                   ],
                 );
@@ -776,7 +792,7 @@ class _ChartPanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   chart,
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppSpace.md),
                   Expanded(child: values),
                 ],
               );
@@ -784,24 +800,28 @@ class _ChartPanel extends StatelessWidget {
           ),
           if (!hasValues)
             Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: AppSpace.md),
               child: Text(
                 emptyText,
-                style: TextStyle(color: _muted, fontSize: 14),
+                style: TextStyle(color: _muted, fontSize: AppType.caption),
               ),
             ),
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: Text(
               'Cómo se calcula',
-              style: TextStyle(fontSize: 14, color: _muted),
+              style: TextStyle(fontSize: AppType.caption, color: _muted),
             ),
             children: [
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: AppSpace.md),
                 child: Text(
                   footer,
-                  style: TextStyle(color: _muted, fontSize: 14, height: 1.5),
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: AppType.caption,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ],
@@ -820,7 +840,7 @@ class _ChartPanel extends StatelessWidget {
     final hasValues = slices.any((slice) => slice.value > 0);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(22),
@@ -832,24 +852,28 @@ class _ChartPanel extends StatelessWidget {
           Row(
             children: [
               Icon(icon, color: _blue, size: 21),
-              const SizedBox(width: 9),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: AppType.body,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.sm),
           Text(
             subtitle,
-            style: TextStyle(color: _muted, fontSize: 14, height: 1.4),
+            style: TextStyle(
+              color: _muted,
+              fontSize: AppType.caption,
+              height: 1.4,
+            ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.lg),
           Center(
             child: SizedBox(
               width: 180,
@@ -860,7 +884,7 @@ class _ChartPanel extends StatelessWidget {
                   painter: _DonutPainter(slices),
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(35),
+                      padding: const EdgeInsets.all(AppSpace.xl),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -870,16 +894,19 @@ class _ChartPanel extends StatelessWidget {
                               center,
                               style: TextStyle(
                                 color: centerColor,
-                                fontSize: 28,
+                                fontSize: AppType.heading,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: AppSpace.sm),
                           Text(
                             centerLabel,
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: _muted, fontSize: 14),
+                            style: TextStyle(
+                              color: _muted,
+                              fontSize: AppType.caption,
+                            ),
                           ),
                         ],
                       ),
@@ -890,19 +917,23 @@ class _ChartPanel extends StatelessWidget {
             ),
           ),
           if (!hasValues) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.md),
             Text(
               emptyText,
               textAlign: TextAlign.center,
-              style: TextStyle(color: _muted, fontSize: 14),
+              style: TextStyle(color: _muted, fontSize: AppType.caption),
             ),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpace.lg),
           for (final item in legend) _buildLegendItem(item, compact: false),
           const Divider(height: 26),
           Text(
             footer,
-            style: TextStyle(color: _muted, fontSize: 14, height: 1.5),
+            style: TextStyle(
+              color: _muted,
+              fontSize: AppType.caption,
+              height: 1.5,
+            ),
           ),
         ],
       ),
@@ -1103,7 +1134,7 @@ class CreditCardSpendingChart extends StatelessWidget {
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpace.sm),
               decoration: BoxDecoration(
                 color: accentColor.withAlpha(18),
                 borderRadius: BorderRadius.circular(10),
@@ -1114,7 +1145,7 @@ class CreditCardSpendingChart extends StatelessWidget {
                 size: 20,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1122,7 +1153,7 @@ class CreditCardSpendingChart extends StatelessWidget {
                   Text(
                     cardLabel,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1130,7 +1161,7 @@ class CreditCardSpendingChart extends StatelessWidget {
                     'Neto: ${dashboardMoney(netCents, currency)} ($shareLabel) · ${filtered.length} ${filtered.length == 1 ? 'movimiento' : 'movimientos'}',
                     style: TextStyle(
                       color: _muted,
-                      fontSize: 14,
+                      fontSize: AppType.caption,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -1172,8 +1203,8 @@ class CreditCardSpendingChart extends StatelessWidget {
 
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(
-                        vertical: 6,
-                        horizontal: 4,
+                        vertical: AppSpace.sm,
+                        horizontal: AppSpace.micro,
                       ),
                       onTap: onEvent == null
                           ? null
@@ -1203,7 +1234,7 @@ class CreditCardSpendingChart extends StatelessWidget {
                             ),
                           ),
                           if (onEvent != null) ...[
-                            const SizedBox(width: 4),
+                            const SizedBox(width: AppSpace.micro),
                             Icon(
                               Icons.chevron_right_rounded,
                               color: _muted,

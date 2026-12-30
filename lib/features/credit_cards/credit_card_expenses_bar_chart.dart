@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -142,7 +142,12 @@ class _CreditCardExpensesBarChartState
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxSheetHeight),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                AppSpace.micro,
+                AppSpace.lg,
+                AppSpace.lg,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -153,17 +158,22 @@ class _CreditCardExpensesBarChartState
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.micro),
                   Text(
                     _currency == 'BOTH'
                         ? 'USD: ${_formatTwoDecimals(bucket.usdCents)} · NIO: ${_formatTwoDecimals(bucket.nioCents)}'
                         : 'Total ($_currency): ${_formatTwoDecimals(bucket.singleCents)}',
-                    style: TextStyle(color: appMuted, fontSize: 12.5),
+                    style: TextStyle(
+                      color: appMuted,
+                      fontSize: AppType.caption,
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   if (filtered.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpace.lg,
+                      ),
                       child: Text(
                         'No hay movimientos en este período.',
                         textAlign: TextAlign.center,
@@ -188,7 +198,7 @@ class _CreditCardExpensesBarChartState
 
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(
-                              vertical: 4,
+                              vertical: AppSpace.micro,
                             ),
                             title: Text(
                               item.title,
@@ -201,7 +211,10 @@ class _CreditCardExpensesBarChartState
                             subtitle: Text(
                               '${isoDay(item.date)} · ${item.cardLabel}'
                               '${item.wasConverted ? ' · Orig: ${formatMoneyCents(item.originalCents, item.originalCurrency)}' : ''}',
-                              style: TextStyle(color: appMuted, fontSize: 14),
+                              style: TextStyle(
+                                color: appMuted,
+                                fontSize: AppType.caption,
+                              ),
                             ),
                             trailing: Text(
                               '$sign${formatMoneyCents(item.effectiveCents.abs(), item.effectiveCurrency)}',
@@ -228,8 +241,7 @@ class _CreditCardExpensesBarChartState
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         child: Scaffold(
-          appBar: responsiveAppBar(
-            context,
+          appBar: AppBar(
             title: Text(widget.title),
             leading: IconButton(
               icon: const Icon(Icons.close_rounded),
@@ -238,12 +250,12 @@ class _CreditCardExpensesBarChartState
           ),
           body: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildLegend(),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, box) => _ResponsiveBarCanvas(
@@ -297,16 +309,16 @@ class _CreditCardExpensesBarChartState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildHeader(context, computed, tier, hasAnySpending),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.md),
                 _buildFilters(context, tier),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 _buildGranularitySelector(context, tier),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 _buildLegend(),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.md),
                 if (widget.cards.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.xl),
                     child: Text(
                       'Aún no tienes tarjetas de crédito registradas.',
                       textAlign: TextAlign.center,
@@ -315,7 +327,7 @@ class _CreditCardExpensesBarChartState
                   )
                 else if (!hasAnySpending)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.xl),
                     child: Column(
                       children: [
                         Text(
@@ -324,7 +336,7 @@ class _CreditCardExpensesBarChartState
                           style: TextStyle(color: appMuted),
                         ),
                         if (latestDate != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           OutlinedButton.icon(
                             onPressed: () {
                               setState(() {
@@ -362,7 +374,7 @@ class _CreditCardExpensesBarChartState
                     onBucketTap: (bucket) =>
                         _showBucketMovements(context, bucket),
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 _buildFooterNote(computed),
               ],
             ),
@@ -375,15 +387,18 @@ class _CreditCardExpensesBarChartState
   Widget _buildLegend() {
     if (_currency == 'BOTH') {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
         decoration: BoxDecoration(
           color: primaryColor.withAlpha(10),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: appBorder),
         ),
         child: Wrap(
-          spacing: 20,
-          runSpacing: 6,
+          spacing: AppSpace.lg,
+          runSpacing: AppSpace.sm,
           children: [
             _legendItem(
               color: _usdBarColor,
@@ -402,7 +417,10 @@ class _CreditCardExpensesBarChartState
 
     final isUsd = _currency == 'USD';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.sm,
+      ),
       decoration: BoxDecoration(
         color: (isUsd ? _usdBarColor : _nioBarColor).withAlpha(12),
         borderRadius: BorderRadius.circular(12),
@@ -432,9 +450,12 @@ class _CreditCardExpensesBarChartState
             borderRadius: BorderRadius.circular(4),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.sm),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.sm,
+            vertical: AppSpace.micro,
+          ),
           decoration: BoxDecoration(
             color: color.withAlpha(24),
             borderRadius: BorderRadius.circular(6),
@@ -443,18 +464,18 @@ class _CreditCardExpensesBarChartState
             code,
             style: TextStyle(
               color: color,
-              fontSize: 11.5,
+              fontSize: AppType.caption,
               fontWeight: FontWeight.w800,
             ),
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.sm),
         Flexible(
           child: Text(
             description,
             style: TextStyle(
               color: appMuted,
-              fontSize: 12.5,
+              fontSize: AppType.caption,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -475,14 +496,14 @@ class _CreditCardExpensesBarChartState
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      runSpacing: 8,
+      spacing: AppSpace.md,
+      runSpacing: AppSpace.sm,
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(9),
+              padding: const EdgeInsets.all(AppSpace.sm),
               decoration: BoxDecoration(
                 color: primaryColor.withAlpha(18),
                 borderRadius: BorderRadius.circular(10),
@@ -493,7 +514,7 @@ class _CreditCardExpensesBarChartState
                 size: isMobile ? 22 : 24,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -508,7 +529,10 @@ class _CreditCardExpensesBarChartState
                   ),
                   Text(
                     '${isoDay(_range.start)} al ${isoDay(_range.end)}',
-                    style: TextStyle(color: appMuted, fontSize: 12.5),
+                    style: TextStyle(
+                      color: appMuted,
+                      fontSize: AppType.caption,
+                    ),
                   ),
                 ],
               ),
@@ -520,15 +544,18 @@ class _CreditCardExpensesBarChartState
           children: [
             if (isBoth)
               Wrap(
-                spacing: 14,
-                runSpacing: 6,
+                spacing: AppSpace.md,
+                runSpacing: AppSpace.sm,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
                         'Total USD',
-                        style: TextStyle(color: appMuted, fontSize: 11.5),
+                        style: TextStyle(
+                          color: appMuted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                       Text(
                         _formatTwoDecimals(computed.totalUsdCents),
@@ -545,7 +572,10 @@ class _CreditCardExpensesBarChartState
                     children: [
                       Text(
                         'Total NIO',
-                        style: TextStyle(color: appMuted, fontSize: 11.5),
+                        style: TextStyle(
+                          color: appMuted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                       Text(
                         _formatTwoDecimals(computed.totalNioCents),
@@ -565,7 +595,10 @@ class _CreditCardExpensesBarChartState
                 children: [
                   Text(
                     'Total gasto neto ($_currency)',
-                    style: TextStyle(color: appMuted, fontSize: 14),
+                    style: TextStyle(
+                      color: appMuted,
+                      fontSize: AppType.caption,
+                    ),
                   ),
                   Text(
                     _formatTwoDecimals(computed.totalSingleCents),
@@ -577,7 +610,7 @@ class _CreditCardExpensesBarChartState
                 ],
               ),
             if (hasAnySpending) ...[
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.sm),
               IconButton(
                 tooltip: 'Ampliar gráfico',
                 onPressed: () => _openFullScreenChart(computed),
@@ -602,7 +635,10 @@ class _CreditCardExpensesBarChartState
       decoration: const InputDecoration(
         labelText: 'Tarjeta de crédito',
         isDense: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
       ),
       items: [
         const DropdownMenuItem<String?>(
@@ -627,7 +663,10 @@ class _CreditCardExpensesBarChartState
       decoration: const InputDecoration(
         labelText: 'Moneda',
         isDense: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
       ),
       items: const [
         DropdownMenuItem(value: 'BOTH', child: Text('Ambos · USD y NIO')),
@@ -666,13 +705,13 @@ class _CreditCardExpensesBarChartState
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(flex: 3, child: cardDropdown),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.sm),
             Expanded(flex: 2, child: currencyDropdown),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.sm),
             startBtn,
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             endBtn,
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpace.micro),
             currentMonthBtn,
           ],
         );
@@ -684,14 +723,14 @@ class _CreditCardExpensesBarChartState
             Row(
               children: [
                 Expanded(flex: 3, child: cardDropdown),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(flex: 2, child: currencyDropdown),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [startBtn, endBtn, currentMonthBtn],
             ),
@@ -703,13 +742,13 @@ class _CreditCardExpensesBarChartState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             cardDropdown,
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             currencyDropdown,
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Row(
               children: [
                 Expanded(child: startBtn),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(child: endBtn),
               ],
             ),
@@ -764,7 +803,7 @@ class _CreditCardExpensesBarChartState
     ];
     return Text(
       notes.join(' '),
-      style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+      style: TextStyle(color: appMuted, fontSize: AppType.caption, height: 1.4),
     );
   }
 
@@ -1195,16 +1234,16 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
               children: [
                 Text(
                   'Desliza o usa las flechas para ver más',
-                  style: TextStyle(color: appMuted, fontSize: 11.5),
+                  style: TextStyle(color: appMuted, fontSize: AppType.caption),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpace.sm),
                 IconButton.outlined(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Desplazar a la izquierda',
                   onPressed: () => _scrollBy(-constraints.maxWidth * 0.7),
                   icon: const Icon(Icons.chevron_left_rounded, size: 18),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpace.micro),
                 IconButton.outlined(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Desplazar a la derecha',
@@ -1213,7 +1252,7 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             ScrollConfiguration(
               behavior: const _DragScrollBehavior(),
               child: Scrollbar(
@@ -1221,7 +1260,7 @@ class _ResponsiveBarCanvasState extends State<_ResponsiveBarCanvas> {
                 thumbVisibility: true,
                 trackVisibility: true,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: AppSpace.md),
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     scrollDirection: Axis.horizontal,
@@ -1299,7 +1338,7 @@ class _GranularBarsPainter extends CustomPainter {
       ..strokeWidth = 1;
     final axisStyle = TextStyle(
       color: textColor,
-      fontSize: 10.5,
+      fontSize: AppType.caption,
       fontWeight: FontWeight.w500,
     );
 
@@ -1344,7 +1383,7 @@ class _GranularBarsPainter extends CustomPainter {
     final slot = chartWidth / buckets.length;
     final valueStyle = TextStyle(
       color: textColor,
-      fontSize: 10.5,
+      fontSize: AppType.caption,
       fontWeight: FontWeight.w700,
     );
 

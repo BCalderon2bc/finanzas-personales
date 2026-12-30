@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import 'loan_schedule.dart';
@@ -81,7 +82,7 @@ class _LoanSimulatorDialogState extends State<LoanSimulatorDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text('Capital a simular: ${money(widget.principalCents)}'),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: method,
                   isExpanded: true,
@@ -111,7 +112,7 @@ class _LoanSimulatorDialogState extends State<LoanSimulatorDialog> {
                       });
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: rate,
                   enabled: method != 'none',
@@ -133,7 +134,7 @@ class _LoanSimulatorDialogState extends State<LoanSimulatorDialog> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: months,
                   keyboardType: TextInputType.number,
@@ -148,7 +149,7 @@ class _LoanSimulatorDialogState extends State<LoanSimulatorDialog> {
                         : null;
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_month),
                   label: Text('Primera cuota: ${dateText(firstDue)}'),
@@ -169,11 +170,11 @@ class _LoanSimulatorDialogState extends State<LoanSimulatorDialog> {
                     }
                   },
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 const Text(
                   'Estimación desde el capital pendiente. No incluye intereses ya vencidos, seguros, comisiones ni mora. En el modelo flat, el interés usa el capital inicial de esta simulación.',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 FilledButton(
                   onPressed: calculate,
                   child: const Text('Calcular'),
@@ -194,7 +195,9 @@ class _LoanSimulatorDialogState extends State<LoanSimulatorDialog> {
                   ),
                   ...schedule.map(
                     (row) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpace.sm,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

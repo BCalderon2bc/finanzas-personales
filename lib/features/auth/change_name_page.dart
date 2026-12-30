@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -100,17 +100,17 @@ class _ChangeNamePageState extends State<ChangeNamePage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
     child: Scaffold(
-      appBar: responsiveAppBar(context, title: const Text('Cambiar nombre')),
+      appBar: AppBar(title: const Text('Cambiar nombre')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppSpace.lg),
               child: Card(
                 margin: EdgeInsets.zero,
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpace.lg),
                   child: Form(
                     key: formKey,
                     child: Column(
@@ -122,11 +122,11 @@ class _ChangeNamePageState extends State<ChangeNamePage> {
                           size: 48,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.md),
                         const Text(
                           'Elige el nombre que aparecerá en Mi Billete.',
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.md),
                         TextFormField(
                           controller: name,
                           enabled: !loading && !saving,
@@ -153,7 +153,7 @@ class _ChangeNamePageState extends State<ChangeNamePage> {
                               color: Theme.of(context).colorScheme.error,
                             ),
                           ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.md),
                         FilledButton(
                           onPressed: loading || saving ? null : save,
                           child: Text(saving ? 'Guardando…' : 'Guardar nombre'),

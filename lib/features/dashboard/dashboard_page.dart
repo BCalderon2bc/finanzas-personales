@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'home_quick_actions.dart';
 import '../settings/quick_actions_settings_page.dart';
 import '../../widgets/responsive_app_bar.dart';
@@ -399,9 +400,9 @@ class _DashboardPageState extends State<DashboardPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
                 gutter,
-                12,
+                AppSpace.md,
                 gutter,
-                compact ? 24 : 80,
+                compact ? AppSpace.lg : 80,
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -430,22 +431,22 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                       if (loading)
                         const Padding(
-                          padding: EdgeInsets.all(32),
+                          padding: EdgeInsets.all(AppSpace.xl),
                           child: Center(child: CircularProgressIndicator()),
                         )
                       else if (error != null)
                         Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.all(AppSpace.lg),
                             child: Column(
                               children: [
                                 const Icon(
                                   Icons.error_outline_rounded,
                                   size: 38,
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpace.md),
                                 const Text('No pudimos cargar el resumen.'),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpace.sm),
                                 SelectableText(error!),
                                 TextButton(
                                   onPressed: loadData,
@@ -514,7 +515,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                   subtitle:
                                       'Los análisis del período usan las fechas de arriba. Los saldos muestran la situación actual.',
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: AppSpace.md),
                                 GuideAnchor(
                                   id: 'metrics',
                                   child: DashboardMetrics(
@@ -866,7 +867,7 @@ class _DashboardScrollFeedExtrasState
         AdaptiveColumns(
           minColumnWidth: 340,
           maxColumns: 2,
-          spacing: 16,
+          spacing: AppSpace.md,
           children: [
             _FeedCard(
               title: 'Radar de flotantes en tarjetas',
@@ -875,18 +876,18 @@ class _DashboardScrollFeedExtrasState
               onAction: () => widget.onOpenTarget(DashboardTarget.cards),
               child: loadingHolds
                   ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 14),
+                      padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                       child: LinearProgressIndicator(),
                     )
                   : holdsError != null
                   ? Text(
                       'No se pudieron cargar los flotantes.',
-                      style: TextStyle(color: appMuted, fontSize: 15),
+                      style: TextStyle(color: appMuted, fontSize: AppType.body),
                     )
                   : activeHolds.isEmpty
                   ? Text(
                       'No tienes compras flotantes activas reteniendo disponible.',
-                      style: TextStyle(color: appMuted, fontSize: 15),
+                      style: TextStyle(color: appMuted, fontSize: AppType.body),
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -912,10 +913,10 @@ class _DashboardScrollFeedExtrasState
                               ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         for (final h in activeHolds.take(3))
                           Padding(
-                            padding: const EdgeInsets.only(top: 6),
+                            padding: const EdgeInsets.only(top: AppSpace.sm),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(10),
                               onTap: () => widget.onOpenFloating(
@@ -924,8 +925,8 @@ class _DashboardScrollFeedExtrasState
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                  horizontal: 6,
+                                  vertical: AppSpace.sm,
+                                  horizontal: AppSpace.sm,
                                 ),
                                 child: Row(
                                   children: [
@@ -935,23 +936,23 @@ class _DashboardScrollFeedExtrasState
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 15,
+                                          fontSize: AppType.body,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: AppSpace.sm),
                                     Text(
                                       _formatHoldAmount(
                                         _parseAmountToScaledUnits(h['amount']),
                                         '${h['currency'] ?? 'NIO'}',
                                       ),
                                       style: const TextStyle(
-                                        fontSize: 15,
+                                        fontSize: AppType.body,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
+                                    const SizedBox(width: AppSpace.micro),
                                     Icon(
                                       Icons.chevron_right_rounded,
                                       size: 20,
@@ -997,7 +998,7 @@ class _DashboardScrollFeedExtrasState
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     expenseDelta == 0
                         ? 'Mismo nivel de gasto que el período anterior.'
@@ -1008,7 +1009,7 @@ class _DashboardScrollFeedExtrasState
                       color: expenseDelta <= 0
                           ? const Color(0xFF397455)
                           : const Color(0xFFB13D32),
-                      fontSize: 15,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1017,11 +1018,11 @@ class _DashboardScrollFeedExtrasState
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.md),
         AdaptiveColumns(
           minColumnWidth: 340,
           maxColumns: 2,
-          spacing: 16,
+          spacing: AppSpace.md,
           children: [
             _FeedCard(
               title: 'Liquidez y saldos NIO / USD',
@@ -1056,7 +1057,7 @@ class _DashboardScrollFeedExtrasState
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     c.overdue > 0 || c.dueToday > 0
                         ? 'Compromisos hoy/vencidos (${widget.currency}): ${_moneyCeil2Decimals(c.overdue + c.dueToday, widget.currency)}'
@@ -1065,7 +1066,7 @@ class _DashboardScrollFeedExtrasState
                       color: c.overdue > 0 || c.dueToday > 0
                           ? const Color(0xFFB13D32)
                           : appMuted,
-                      fontSize: 15,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -1110,12 +1111,12 @@ class _DashboardScrollFeedExtrasState
                     ],
                   ),
                   if (c.cardKnown && c.cardCredit > 0) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       'Saldo a favor en tarjetas: ${_moneyCeil2Decimals(c.cardCredit, widget.currency)}',
                       style: const TextStyle(
                         color: Color(0xFF397455),
-                        fontSize: 15,
+                        fontSize: AppType.body,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1126,7 +1127,7 @@ class _DashboardScrollFeedExtrasState
           ],
         ),
         if (attentionBudgets.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.md),
           _FeedCard(
             title: 'Presupuestos que requieren atención',
             icon: Icons.warning_amber_rounded,
@@ -1149,7 +1150,7 @@ class _DashboardScrollFeedExtrasState
                           .presented
                           .categoryStyles['${b['category_id']}'];
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: AppSpace.md),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -1160,12 +1161,12 @@ class _DashboardScrollFeedExtrasState
                                   size: 20,
                                   color: barColor,
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpace.sm),
                                 Expanded(
                                   child: Text(
                                     '${b['name']}',
                                     style: const TextStyle(
-                                      fontSize: 15,
+                                      fontSize: AppType.body,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -1175,12 +1176,12 @@ class _DashboardScrollFeedExtrasState
                                   style: TextStyle(
                                     color: barColor,
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 14,
+                                    fontSize: AppType.caption,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpace.sm),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: LinearProgressIndicator(
@@ -1230,7 +1231,7 @@ class _StatRowGrid extends StatelessWidget {
     return AdaptiveColumns(
       minColumnWidth: 145,
       maxColumns: boxes.length,
-      spacing: 12,
+      spacing: AppSpace.md,
       children: boxes,
     );
   }
@@ -1261,26 +1262,26 @@ class _FeedCard extends StatelessWidget {
         side: BorderSide(color: appBorder),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(AppSpace.sm),
                   decoration: BoxDecoration(
                     color: appSurfaceSubtle,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(icon, color: primaryColor, size: 22),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1290,7 +1291,7 @@ class _FeedCard extends StatelessWidget {
                   child: Text(
                     actionLabel,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: AppType.body,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1320,7 +1321,10 @@ class _MiniStatBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.md,
+      ),
       decoration: BoxDecoration(
         color: appSurfaceSubtle,
         borderRadius: BorderRadius.circular(14),
@@ -1334,20 +1338,19 @@ class _MiniStatBox extends StatelessWidget {
             label,
             style: TextStyle(
               color: appMuted,
-              fontSize: 14,
+              fontSize: AppType.caption,
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.micro),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               value,
               style: TextStyle(
                 color: accent,
                 fontWeight: FontWeight.w800,
-                fontSize: 19,
+                fontSize: AppType.section,
               ),
             ),
           ),
@@ -1372,7 +1375,7 @@ class _DashboardSectionHeading extends StatelessWidget {
           context,
         ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: AppSpace.sm),
       Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
     ],
   );

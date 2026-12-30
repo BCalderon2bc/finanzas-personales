@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/productivity_repository.dart'
@@ -170,8 +170,7 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: responsiveAppBar(
-      context,
+    appBar: AppBar(
       title: const Text('Revisar movimientos'),
       actions: [
         IconButton(
@@ -190,12 +189,12 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.md),
           children: [
             const Text(
               'Son avisos para revisar, no pruebas de fraude. Una compra repetida puede ser correcta. No se eliminan movimientos ni se cambian resúmenes automáticamente.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Row(
               children: [
                 IconButton(
@@ -215,7 +214,7 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 20,
+                      fontSize: AppType.section,
                     ),
                   ),
                 ),
@@ -248,11 +247,11 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
               ),
             if (!busy && error == null && issues.isEmpty)
               const Padding(
-                padding: EdgeInsets.all(32),
+                padding: EdgeInsets.all(AppSpace.xl),
                 child: Column(
                   children: [
                     Icon(Icons.fact_check_outlined, size: 56),
-                    SizedBox(height: 12),
+                    SizedBox(height: AppSpace.md),
                     Text('No hay avisos pendientes en este mes.'),
                   ],
                 ),
@@ -260,7 +259,7 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
             for (final issue in issues)
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -273,7 +272,7 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
                                 ? Icons.category_outlined
                                 : Icons.currency_exchange,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpace.sm),
                           Expanded(
                             child: Text(
                               issue['kind'] == 'duplicate'
@@ -282,14 +281,14 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
                                   ? 'Sin categoría'
                                   : 'Conversión incompleta',
                               style: const TextStyle(
-                                fontSize: 18,
+                                fontSize: AppType.section,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpace.sm),
                       Text('${issue['description'] ?? 'Sin descripción'}'),
                       Text(
                         '${planDateText(DateTime.parse('${issue['transaction_date']}').toLocal())} · ${formatMoneyCents(moneyCents(issue['amount']), '${issue['currency']}')}',
@@ -297,7 +296,7 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
                       if (issue['kind'] == 'duplicate')
                         for (final peer in issue['matches'] ?? [])
                           Padding(
-                            padding: const EdgeInsets.only(top: 8),
+                            padding: const EdgeInsets.only(top: AppSpace.sm),
                             child: Text(
                               'Se parece al registro del ${planDateText(DateTime.parse('${peer['date']}').toLocal())}: ${peer['description'] ?? 'Sin descripción'} (${peer['key']})',
                             ),
@@ -306,13 +305,13 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
                         const Text(
                           'Revisa la tasa y el importe debitado o recibido en la otra moneda. No se inventa una tasa para corregirlo.',
                         ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       SelectableText(
                         'Registro: ${issue['row_key']}',
-                        style: const TextStyle(fontSize: 14),
+                        style: const TextStyle(fontSize: AppType.caption),
                       ),
                       Wrap(
-                        spacing: 8,
+                        spacing: AppSpace.sm,
                         children: [
                           TextButton.icon(
                             onPressed: acting || busy
@@ -347,7 +346,7 @@ class _MovementReviewPageState extends State<MovementReviewPage> {
                       ),
                       const Text(
                         'En el historial, localiza la fecha y el registro indicados para editarlo o anularlo.',
-                        style: TextStyle(fontSize: 14),
+                        style: TextStyle(fontSize: AppType.caption),
                       ),
                     ],
                   ),

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../data/quick_actions_logic.dart';
 import '../../data/productivity_repository.dart';
@@ -98,7 +99,7 @@ class _QuickActionsSettingsPageState extends State<QuickActionsSettingsPage> {
         bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: GuideAnchor(
               id: 'save',
               child: FilledButton.icon(
@@ -130,14 +131,14 @@ class _QuickActionsSettingsPageState extends State<QuickActionsSettingsPage> {
                       GuideAnchor(
                         id: 'overview',
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(AppSpace.md),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
                                 '${order.length - hidden.length} accesos visibles',
                                 style: const TextStyle(
-                                  fontSize: 21,
+                                  fontSize: AppType.section,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -145,8 +146,8 @@ class _QuickActionsSettingsPageState extends State<QuickActionsSettingsPage> {
                                 'Marca los que quieras en Inicio. Arrastra para ordenar o elige una posición. Para mover el bloque completo usa Personalizar Inicio.',
                               ),
                               Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
+                                spacing: AppSpace.sm,
+                                runSpacing: AppSpace.micro,
                                 children: [
                                   TextButton(
                                     onPressed: saving
@@ -182,7 +183,9 @@ class _QuickActionsSettingsPageState extends State<QuickActionsSettingsPage> {
                           id: 'order',
                           child: ReorderableListView.builder(
                             buildDefaultDragHandles: false,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpace.md,
+                            ),
                             itemCount: order.length,
                             onReorder: (a, b) {
                               if (saving) return;
@@ -195,8 +198,8 @@ class _QuickActionsSettingsPageState extends State<QuickActionsSettingsPage> {
                                 key: ValueKey(id),
                                 child: ListTile(
                                   contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 6,
+                                    horizontal: AppSpace.sm,
+                                    vertical: AppSpace.sm,
                                   ),
                                   leading: Checkbox(
                                     value: !hidden.contains(id),
@@ -212,12 +215,12 @@ class _QuickActionsSettingsPageState extends State<QuickActionsSettingsPage> {
                                   title: Row(
                                     children: [
                                       Icon(quickActionIcon(id), size: 20),
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: AppSpace.sm),
                                       Expanded(
                                         child: Text(
                                           quickActionLabels[id]!,
                                           style: const TextStyle(
-                                            fontSize: 16,
+                                            fontSize: AppType.body,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -248,7 +251,7 @@ class _QuickActionsSettingsPageState extends State<QuickActionsSettingsPage> {
                                     index: index,
                                     enabled: !saving,
                                     child: const Padding(
-                                      padding: EdgeInsets.all(8),
+                                      padding: EdgeInsets.all(AppSpace.sm),
                                       child: Icon(Icons.drag_handle),
                                     ),
                                   ),

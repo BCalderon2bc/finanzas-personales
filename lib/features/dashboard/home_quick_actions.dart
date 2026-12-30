@@ -1,3 +1,5 @@
+import '../../widgets/adaptive_layout.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../data/quick_actions_logic.dart';
 import '../accounts/accounts_page.dart';
@@ -69,18 +71,21 @@ class HomeQuickActions extends StatelessWidget {
     if (actions.isEmpty) return const SizedBox.shrink();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 const Icon(Icons.apps_rounded),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 const Expanded(
                   child: Text(
                     'Accesos rápidos',
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      fontSize: AppType.section,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -90,16 +95,24 @@ class HomeQuickActions extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+            const SizedBox(height: AppSpace.sm),
+            AdaptiveColumns(
+              minColumnWidth: 112,
+              maxColumns: 6,
+              spacing: AppSpace.sm,
               children: [
                 for (final id in actions)
                   OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 64),
+                      padding: const EdgeInsets.all(AppSpace.sm),
+                    ),
                     onPressed: () => onOpen(quickActionPage(id)),
                     icon: Icon(quickActionIcon(id), size: 21),
-                    label: Text(quickActionLabels[id]!),
+                    label: Text(
+                      quickActionLabels[id]!,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
               ],
             ),

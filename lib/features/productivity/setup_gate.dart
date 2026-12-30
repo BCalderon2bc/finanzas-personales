@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/productivity_repository.dart';
@@ -117,8 +117,7 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: !saving,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: const Text('Prepara tus finanzas'),
         actions: [
           TextButton(
@@ -131,7 +130,7 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 700),
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpace.lg),
             children: [
               Text(
                 'Empieza con tus propios datos',
@@ -140,10 +139,13 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
               const Text(
                 'No copiamos cuentas, nombres ni saldos de otras personas. Puedes agregar tarjetas y préstamos después.',
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.lg),
               const Text(
                 '1. Moneda y tasa',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppType.section,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               DropdownButtonFormField<String>(
                 initialValue: currency,
@@ -156,7 +158,7 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                 ],
                 onChanged: saving ? null : (v) => setState(() => currency = v!),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               TextField(
                 controller: rate,
                 enabled: !saving,
@@ -169,10 +171,13 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                       'Escribe tu tasa. Admitimos hasta seis decimales; podrás cambiarla en Configuraciones.',
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.lg),
               const Text(
                 '2. Primera cuenta',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppType.section,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const Text(
                 'Usa el saldo que tienes al empezar. No vuelvas a registrarlo como ingreso.',
@@ -202,10 +207,13 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                       : 'Reemplazar datos de la cuenta',
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.lg),
               const Text(
                 '3. Categorías opcionales',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: AppType.section,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               CheckboxListTile(
                 value: suggestions,
@@ -222,7 +230,7 @@ class _InitialSetupPageState extends State<InitialSetupPage> {
                   error!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               FilledButton(
                 onPressed: saving ? null : finish,
                 child: Text(

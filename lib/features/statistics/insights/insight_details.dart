@@ -1,3 +1,4 @@
+import '../../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../../utils/money.dart';
 import 'insight_logic.dart';
@@ -96,7 +97,7 @@ class _InsightDetailsState extends State<InsightDetails> {
                 final income = moneyCents(r['income']);
                 final expense = moneyCents(r['expense']);
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

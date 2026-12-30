@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'interactive_guide.dart';
 import 'guide_destinations.dart';
@@ -34,7 +34,7 @@ class AppHelpButton extends StatelessWidget {
             isScrollControlled: true,
             builder: (ctx) => SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -131,10 +131,10 @@ class HelpArticleBody extends StatelessWidget {
           article.summary,
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         for (final section in article.sections)
           Padding(
-            padding: const EdgeInsets.only(bottom: 20),
+            padding: const EdgeInsets.only(bottom: AppSpace.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -144,7 +144,7 @@ class HelpArticleBody extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpace.sm),
                 SelectableText(
                   section.text,
                   key: PageStorageKey('help-text-$topic-${section.title}'),
@@ -182,15 +182,12 @@ class HelpArticlePage extends StatelessWidget {
   final String topic;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: responsiveAppBar(
-      context,
-      title: Text(helpArticles[topic]?.title ?? 'Ayuda'),
-    ),
+    appBar: AppBar(title: Text(helpArticles[topic]?.title ?? 'Ayuda')),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 800),
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpace.lg),
           children: [HelpArticleBody(topic: topic)],
         ),
       ),
@@ -224,17 +221,14 @@ class _AppManualPageState extends State<AppManualPage> {
       if (index > 0) topics.insert(0, topics.removeAt(index));
     }
     return Scaffold(
-      appBar: responsiveAppBar(
-        context,
-        title: const Text('Manual de Mi Billete'),
-      ),
+      appBar: AppBar(title: const Text('Manual de Mi Billete')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpace.md),
                 child: TextField(
                   controller: search,
                   onChanged: (v) => setState(() => query = v),
@@ -256,7 +250,7 @@ class _AppManualPageState extends State<AppManualPage> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
@@ -268,14 +262,14 @@ class _AppManualPageState extends State<AppManualPage> {
                 child: topics.isEmpty
                     ? const Center(
                         child: Padding(
-                          padding: EdgeInsets.all(24),
+                          padding: EdgeInsets.all(AppSpace.lg),
                           child: Text(
                             'No encontramos ese texto. Prueba con una palabra como saldo, pago o cuenta.',
                           ),
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(AppSpace.md),
                         itemCount: topics.length,
                         itemBuilder: (context, index) {
                           final entry = topics[index];
@@ -292,10 +286,10 @@ class _AppManualPageState extends State<AppManualPage> {
                               children: [
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    4,
-                                    16,
-                                    16,
+                                    AppSpace.md,
+                                    AppSpace.micro,
+                                    AppSpace.md,
+                                    AppSpace.md,
                                   ),
                                   child: HelpArticleBody(topic: entry.key),
                                 ),

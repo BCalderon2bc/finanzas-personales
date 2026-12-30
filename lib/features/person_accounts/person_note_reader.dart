@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
@@ -24,7 +25,7 @@ class PersonNoteCard extends StatelessWidget {
     final title = '${note['title'] ?? ''}'.trim();
     final body = '${note['body'] ?? ''}';
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: AppSpace.md),
       child: Material(
         color: colors.surface,
         shape: RoundedRectangleBorder(
@@ -35,7 +36,7 @@ class PersonNoteCard extends StatelessWidget {
         child: InkWell(
           onTap: onRead,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -44,7 +45,10 @@ class PersonNoteCard extends StatelessWidget {
                   children: [
                     if (note['is_pinned'] == true)
                       Padding(
-                        padding: const EdgeInsets.only(right: 8, top: 3),
+                        padding: const EdgeInsets.only(
+                          right: AppSpace.sm,
+                          top: AppSpace.micro,
+                        ),
                         child: Icon(
                           Icons.push_pin_rounded,
                           size: 17,
@@ -57,7 +61,7 @@ class PersonNoteCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: AppType.body,
                           height: 1.35,
                           fontWeight: FontWeight.w700,
                           color: colors.onSurface,
@@ -92,30 +96,30 @@ class PersonNoteCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   body.isEmpty ? 'Sin contenido.' : body,
                   maxLines: 6,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: AppType.body,
                     height: 1.55,
                     color: colors.onSurface,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 Text(
                   'Por $author · $date',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                     height: 1.4,
                     color: colors.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.micro,
                   children: [
                     TextButton.icon(
                       onPressed: onRead,
@@ -181,11 +185,16 @@ class _PersonNoteReaderState extends State<PersonNoteReader> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.md,
+            AppSpace.sm,
+            AppSpace.sm,
+            AppSpace.sm,
+          ),
           child: Row(
             children: [
               Icon(Icons.description_outlined, color: colors.primary),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.sm),
               const Expanded(
                 child: Text(
                   'Vista previa de nota',
@@ -207,16 +216,16 @@ class _PersonNoteReaderState extends State<PersonNoteReader> {
             thumbVisibility: true,
             child: SingleChildScrollView(
               controller: scroll,
-              padding: EdgeInsets.all(compact ? 20 : 30),
+              padding: EdgeInsets.all(compact ? AppSpace.lg : AppSpace.xl),
               child: SelectionArea(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (widget.note['is_pinned'] == true)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: AppSpace.md),
                         child: Wrap(
-                          spacing: 6,
+                          spacing: AppSpace.sm,
                           children: [
                             Icon(
                               Icons.push_pin,
@@ -233,25 +242,25 @@ class _PersonNoteReaderState extends State<PersonNoteReader> {
                     Text(
                       title.isEmpty ? 'Nota sin título' : title,
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: AppType.title,
                         fontWeight: FontWeight.w700,
                         height: 1.3,
                         color: colors.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       'Por ${widget.author} · ${widget.date}',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppType.caption,
                         height: 1.5,
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.md),
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
+                      spacing: AppSpace.sm,
+                      runSpacing: AppSpace.micro,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         const Text('Tamaño de lectura'),
@@ -282,7 +291,7 @@ class _PersonNoteReaderState extends State<PersonNoteReader> {
                     ),
                     if (widget.canOpenFiles)
                       Padding(
-                        padding: const EdgeInsets.only(top: 24),
+                        padding: const EdgeInsets.only(top: AppSpace.lg),
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: OutlinedButton.icon(
@@ -306,11 +315,11 @@ class _PersonNoteReaderState extends State<PersonNoteReader> {
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpace.md),
             child: Wrap(
               alignment: WrapAlignment.end,
-              spacing: 10,
-              runSpacing: 8,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
@@ -330,7 +339,7 @@ class _PersonNoteReaderState extends State<PersonNoteReader> {
     );
     if (compact) return Dialog.fullscreen(child: SafeArea(child: content));
     return Dialog(
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: const EdgeInsets.all(AppSpace.lg),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: SizedBox(

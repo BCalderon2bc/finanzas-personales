@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/payment_agenda_labels.dart';
@@ -154,7 +155,7 @@ class _CardCostsPageState extends State<CardCostsPage> {
         previous = sum(rows, cur, 'previous');
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -162,12 +163,12 @@ class _CardCostsPageState extends State<CardCostsPage> {
               cur == 'USD' ? 'Dólares · USD' : 'Córdobas · NIO',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             const Text('Total de intereses y cargos'),
             Text(
               money(current, cur),
               style: TextStyle(
-                fontSize: 28,
+                fontSize: AppType.heading,
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).colorScheme.primary,
               ),
@@ -183,7 +184,7 @@ class _CardCostsPageState extends State<CardCostsPage> {
                 subtitle: Text(
                   money(sum(rows, cur, 'current', k.key), cur),
                   style: const TextStyle(
-                    fontSize: 19,
+                    fontSize: AppType.section,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -226,11 +227,11 @@ class _CardCostsPageState extends State<CardCostsPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1100),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             children: [
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -262,10 +263,10 @@ class _CardCostsPageState extends State<CardCostsPage> {
                                 () => cardId = v == 'all' ? null : v,
                               ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.md),
                       Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
+                        spacing: AppSpace.md,
+                        runSpacing: AppSpace.md,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           SegmentedButton<bool>(
@@ -350,7 +351,7 @@ class _CardCostsPageState extends State<CardCostsPage> {
                 ),
               ),
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
+                padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                 child: Text(
                   'Cargos registrados, separados por moneda. No incluye compras ni pagos de tarjeta.',
                 ),
@@ -377,16 +378,22 @@ class _CardCostsPageState extends State<CardCostsPage> {
                 ),
                 if (rows.isEmpty)
                   const Padding(
-                    padding: EdgeInsets.all(16),
+                    padding: EdgeInsets.all(AppSpace.md),
                     child: Text(
                       'No hay cargos registrados en estos períodos para la selección.',
                     ),
                   ),
                 const Padding(
-                  padding: EdgeInsets.only(top: 20, bottom: 8),
+                  padding: EdgeInsets.only(
+                    top: AppSpace.lg,
+                    bottom: AppSpace.sm,
+                  ),
                   child: Text(
                     'Detalle por tarjeta',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      fontSize: AppType.section,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 for (final c in cards.where(
@@ -394,21 +401,21 @@ class _CardCostsPageState extends State<CardCostsPage> {
                 ))
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppSpace.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
                             label(c),
                             style: const TextStyle(
-                              fontSize: 17,
+                              fontSize: AppType.body,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           for (final cur in ['USD', 'NIO'])
                             Text(
                               '$cur · ${money(sum(rows.where((r) => r['id'] == c['id']).toList(), cur, 'current'), cur)}',
-                              style: const TextStyle(fontSize: 19),
+                              style: const TextStyle(fontSize: AppType.section),
                             ),
                           Align(
                             alignment: Alignment.centerLeft,
@@ -512,14 +519,14 @@ class _CostMovementsPageState extends State<_CostMovementsPage> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.md),
           children: [
             Text('${widget.from} – ${widget.through} · más recientes primero'),
             for (final t in totals)
               Text(
                 '${t['currency']}: ${formatMoneyCents(moneyCents(t['amount']), '${t['currency']}')} · ${t['count']} cargos',
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: AppType.title,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -531,20 +538,20 @@ class _CostMovementsPageState extends State<_CostMovementsPage> {
               ),
             if (!busy && !failed && rows.isEmpty)
               const Padding(
-                padding: EdgeInsets.all(24),
+                padding: EdgeInsets.all(AppSpace.lg),
                 child: Text('No hay cargos para este filtro.'),
               ),
             for (final r in rows)
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '${r['description']}',
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: AppType.section,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -566,7 +573,7 @@ class _CostMovementsPageState extends State<_CostMovementsPage> {
                           '${r['currency']}',
                         ),
                         style: const TextStyle(
-                          fontSize: 23,
+                          fontSize: AppType.title,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../help/app_help.dart' show GuideAnchor;
 import 'card_tools_page.dart';
 import '../../core/app_theme.dart' show appBorder, appMuted, primaryColor;
@@ -94,7 +95,7 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
           amount != null && amount != 0 && balanceDisplayUnits(amount) == 0;
       final accent = credit ? green : blue;
       return Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpace.md),
         decoration: BoxDecoration(
           color: accent.withAlpha(12),
           borderRadius: BorderRadius.circular(18),
@@ -106,28 +107,27 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
               currency == 'USD' ? 'DÓLARES' : 'CÓRDOBAS',
               style: TextStyle(
                 color: accent,
-                fontSize: 14,
+                fontSize: AppType.caption,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               tiny
                   ? 'Saldo inferior a un centavo'
                   : credit
                   ? 'Saldo a favor'
                   : 'Deuda registrada',
-              style: TextStyle(color: muted, fontSize: 14),
+              style: TextStyle(color: muted, fontSize: AppType.caption),
             ),
-            const SizedBox(height: 8),
-            FittedBox(
-              fit: BoxFit.scaleDown,
+            const SizedBox(height: AppSpace.sm),
+            Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 cardMoney(amount?.abs(), currency),
                 style: TextStyle(
                   color: accent,
-                  fontSize: 29,
+                  fontSize: AppType.heading,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -139,8 +139,8 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
 
     final compact = compactLayout(context);
     final bankStatus = Wrap(
-      spacing: 12,
-      runSpacing: 8,
+      spacing: AppSpace.md,
+      runSpacing: AppSpace.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         BankLogo(name: cardBankName(card), width: 110, height: 30),
@@ -151,7 +151,7 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -167,15 +167,15 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                               'TARJETA TITULAR',
                               style: TextStyle(
                                 color: muted,
-                                fontSize: 14,
+                                fontSize: AppType.caption,
                                 letterSpacing: 1.2,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpace.sm),
                             Text(
                               agendaCardLabel(card),
                               style: const TextStyle(
-                                fontSize: 21,
+                                fontSize: AppType.section,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -206,8 +206,8 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                 ),
               ],
             ),
-            if (!compact) ...[const SizedBox(height: 16), bankStatus],
-            const SizedBox(height: 8),
+            if (!compact) ...[const SizedBox(height: AppSpace.md), bankStatus],
+            const SizedBox(height: AppSpace.sm),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: OutlinedButton.icon(
@@ -239,42 +239,42 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             LayoutBuilder(
               builder: (context, box) => box.maxWidth < 560
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         balanceBox('NIO'),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
                         balanceBox('USD'),
                       ],
                     )
                   : Row(
                       children: [
                         Expanded(child: balanceBox('NIO')),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpace.md),
                         Expanded(child: balanceBox('USD')),
                       ],
                     ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.md),
             Text(
               'Uso del límite compartido',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Límite total: ${cardMoney(limit, base)}',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Disponible estimado: ${available == null ? 'Pendiente de tasa o revisión' : cardMoney(available, base)}',
               style: TextStyle(color: color, fontWeight: FontWeight.w700),
             ),
             if (used != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
@@ -288,10 +288,10 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                   backgroundColor: appBorder,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 'Uso estimado: ${cardMoney(used, base)}${limit > 0 ? ' · ${(used * 100 / limit).toStringAsFixed(0)}%' : ''}',
-                style: TextStyle(color: color, fontSize: 14),
+                style: TextStyle(color: color, fontSize: AppType.caption),
               ),
               if (exceeded)
                 Text(
@@ -301,17 +301,17 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
             ],
             const Divider(height: 20),
             Wrap(
-              spacing: 20,
-              runSpacing: 10,
+              spacing: AppSpace.lg,
+              runSpacing: AppSpace.sm,
               children: [
                 Text('Día de corte: ${card['closing_day'] ?? 'Sin definir'}'),
                 Text('Día de pago: ${card['payment_day'] ?? 'Sin definir'}'),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(
               'Los intereses no se generan automáticamente.',
-              style: TextStyle(color: muted, fontSize: 14),
+              style: TextStyle(color: muted, fontSize: AppType.caption),
             ),
             const Divider(height: 20),
             ExpansionTile(
@@ -326,7 +326,7 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
                       return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
+                        padding: EdgeInsets.symmetric(vertical: AppSpace.sm),
                         child: LinearProgressIndicator(),
                       );
                     }
@@ -366,7 +366,7 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.micro),
             LayoutBuilder(
               builder: (context, constraints) {
                 final mobile = constraints.maxWidth < 600;
@@ -381,8 +381,8 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                 final style = OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.sm,
                   ),
                 );
                 Widget slot(Widget child, {bool full = false}) => SizedBox(
@@ -391,8 +391,8 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                 );
                 return Wrap(
                   alignment: mobile ? WrapAlignment.start : WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.sm,
                   children: [
                     if (active)
                       slot(
@@ -411,8 +411,8 @@ class _CreditCardDetailsState extends State<CreditCardDetails> {
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 10,
+                            horizontal: AppSpace.sm,
+                            vertical: AppSpace.sm,
                           ),
                         ),
                         onPressed: widget.onPayment,

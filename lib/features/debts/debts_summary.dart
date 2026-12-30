@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/total_details.dart';
 import '../../utils/total_parts.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +40,7 @@ class DebtsSummary extends StatelessWidget {
     }
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -47,7 +48,7 @@ class DebtsSummary extends StatelessWidget {
               currency == 'USD' ? 'Deudas en dólares' : 'Deudas en córdobas',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             const Text('Capital pendiente'),
             Text(
               money(pending, currency),
@@ -61,7 +62,7 @@ class DebtsSummary extends StatelessWidget {
               ),
             ),
             Text('Vence hoy: ${money(today, currency)}'),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text('$count deudas con capital pendiente'),
             TextButton.icon(
               onPressed: () => showTotalDetails(
@@ -107,7 +108,7 @@ class DebtsSummary extends StatelessWidget {
           },
         ),
         const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.symmetric(vertical: AppSpace.sm),
           child: Text(
             'Incluye capital pendiente de deudas no canceladas, también las pausadas. No incluye intereses ni comisiones pendientes.',
           ),

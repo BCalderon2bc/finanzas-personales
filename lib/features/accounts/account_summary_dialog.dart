@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/app_motion.dart';
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart' show appMuted, appBorder, primaryColor;
@@ -77,11 +78,14 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+    insetPadding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.md,
+      vertical: AppSpace.lg,
+    ),
     title: Row(
       children: [
         Icon(Icons.account_balance_wallet_outlined, color: primaryColor),
-        SizedBox(width: 10),
+        SizedBox(width: AppSpace.sm),
         Expanded(child: Text('Resumen de la cuenta')),
       ],
     ),
@@ -90,7 +94,7 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
       child: SingleChildScrollView(
         child: loading
             ? const Padding(
-                padding: EdgeInsets.all(36),
+                padding: EdgeInsets.all(AppSpace.xxl),
                 child: Center(child: CircularProgressIndicator()),
               )
             : error != null
@@ -98,9 +102,9 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.cloud_off_outlined, color: appMuted, size: 36),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(error!, textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   OutlinedButton.icon(
                     onPressed: load,
                     icon: Icon(Icons.refresh),
@@ -148,7 +152,7 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
 
     Widget tile(String label, int value, IconData icon, Color tone) =>
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpace.md),
           decoration: BoxDecoration(
             color: tone.withAlpha(10),
             borderRadius: BorderRadius.circular(16),
@@ -160,17 +164,17 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
               Row(
                 children: [
                   Icon(icon, color: tone, size: 20),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(label, style: TextStyle(color: appMuted)),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 money(value),
                 style: TextStyle(
-                  fontSize: 21,
+                  fontSize: AppType.section,
                   fontWeight: FontWeight.w700,
                   color: tone,
                 ),
@@ -184,16 +188,19 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
       children: [
         Text(
           '${data['name']}',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontSize: AppType.section,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.micro),
         Text(
           'Todo el historial · $currency · $count ${count == 1 ? 'movimiento' : 'movimientos'}',
           style: TextStyle(color: appMuted),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.md),
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(AppSpace.md),
           decoration: BoxDecoration(
             color: color.withAlpha(12),
             borderRadius: BorderRadius.circular(20),
@@ -202,17 +209,17 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Saldo actual', style: TextStyle(color: color)),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 money(balance),
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: AppType.amount,
                   fontWeight: FontWeight.w800,
                   color: color,
                 ),
               ),
               if (fraction) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   'El saldo exacto es inferior a un centavo. Se muestra como cero y se conserva para los cálculos.',
                   style: TextStyle(color: appMuted, height: 1.4),
@@ -221,7 +228,7 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         LayoutBuilder(
           builder: (context, box) {
             final columns =
@@ -231,8 +238,8 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
                 : 1;
             final width = (box.maxWidth - (columns - 1) * 12) / columns;
             return Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: AppSpace.md,
+              runSpacing: AppSpace.md,
               children: [
                 SizedBox(
                   width: width,
@@ -256,7 +263,7 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
             );
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.md),
         Row(
           children: [
             Expanded(
@@ -270,23 +277,30 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.sm),
         Text(
           'Saldo inicial + entradas − salidas = saldo actual',
-          style: TextStyle(color: appMuted, fontSize: 14),
+          style: TextStyle(color: appMuted, fontSize: AppType.caption),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.sm),
         Text(
           'Incluye transferencias y pagos vinculados. Las entradas y salidas representan movimientos de dinero; no equivalen al resultado de ingresos menos gastos.',
-          style: TextStyle(color: appMuted, fontSize: 14, height: 1.4),
+          style: TextStyle(
+            color: appMuted,
+            fontSize: AppType.caption,
+            height: 1.4,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
-          title: Text('Ver importes exactos', style: TextStyle(fontSize: 14)),
+          title: Text(
+            'Ver importes exactos',
+            style: TextStyle(fontSize: AppType.caption),
+          ),
           subtitle: Text(
             'Sin redondeo · 6 decimales',
-            style: TextStyle(fontSize: 14, color: appMuted),
+            style: TextStyle(fontSize: AppType.caption, color: appMuted),
           ),
           children: [
             for (final entry in const {
@@ -296,11 +310,11 @@ class _AccountSummaryDialogState extends State<AccountSummaryDialog> {
               'balance': 'Saldo actual',
             }.entries)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
                 child: Wrap(
                   alignment: WrapAlignment.spaceBetween,
-                  spacing: 12,
-                  runSpacing: 4,
+                  spacing: AppSpace.md,
+                  runSpacing: AppSpace.micro,
                   children: [
                     Text(entry.value, style: TextStyle(color: appMuted)),
                     SelectableText(exact(entry.key)),

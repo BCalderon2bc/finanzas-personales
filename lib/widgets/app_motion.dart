@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import '../core/appearance.dart';
 import 'motion_policy.dart';
 export 'motion_policy.dart';
@@ -88,7 +89,7 @@ void showAppSuccess(BuildContext context, String message) {
               color: Theme.of(context).colorScheme.onInverseSurface,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.sm),
           Expanded(child: Text(message)),
         ],
       ),

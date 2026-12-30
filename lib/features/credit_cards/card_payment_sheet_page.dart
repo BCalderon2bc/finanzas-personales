@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'card_payment_sheet_sort.dart';
 import '../../data/exchange_rate.dart';
 import '../help/app_help.dart';
@@ -150,7 +150,7 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.micro),
         AdaptiveColumns(
           minColumnWidth: 112,
           children: [
@@ -216,12 +216,12 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(12),
     ),
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(AppSpace.md),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(title, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         ...children,
       ],
     ),
@@ -272,7 +272,7 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
                   if (value != null) setState(() => _period = value);
                 },
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         DropdownButtonFormField<CardSheetOrder>(
           initialValue: _order,
           isExpanded: true,
@@ -303,7 +303,7 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
         ),
         if (_order == CardSheetOrder.highest ||
             _order == CardSheetOrder.lowest) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           AdaptiveColumns(
             minColumnWidth: 260,
             children: [
@@ -347,14 +347,14 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             sheet.rate == null
                 ? 'Sin tasa general disponible: las tarjetas que requieren conversión o revisión quedan al final. Los pagos conservan su moneda original.'
                 : 'La comparación convierte con la tasa general de la app: C\$${sheet.rate!.decimal} por USD 1. Es una referencia para ordenar; los pagos conservan su moneda original. Los importes incompletos van al final.',
           ),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.md),
         Text(
           'Totales pendientes',
           style: Theme.of(context).textTheme.titleLarge,
@@ -393,12 +393,12 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         if (visible.isEmpty) const Text('No hay tarjetas para este filtro.'),
         for (final row in visible)
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpace.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -434,7 +434,9 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
                   if (_order == CardSheetOrder.highest ||
                       _order == CardSheetOrder.lowest)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpace.sm,
+                      ),
                       child: _amountLabel(
                         'Referencia para ordenar · ${_basis == CardSheetAmount.total ? 'saldo pendiente' : 'mínimo pendiente'}',
                         _amount(
@@ -448,7 +450,7 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.sm),
                   AdaptiveColumns(
                     minColumnWidth: 320,
                     children: [
@@ -483,8 +485,7 @@ class _CardPaymentSheetPageState extends State<CardPaymentSheetPage> {
     topic: 'card_payments',
     ready: _guideReady && !_paying,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: GuideAnchor(
           id: 'title',
           child: const Text('Hoja de pagos de tarjetas'),

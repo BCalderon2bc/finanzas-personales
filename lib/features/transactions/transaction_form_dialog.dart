@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'category_split_editor.dart';
 import '../tools/tools_repository.dart';
 import '../person_accounts/receipt_draft_field.dart';
@@ -309,14 +310,14 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
       },
       child: AlertDialog(
         insetPadding: EdgeInsets.symmetric(
-          horizontal: compactLayout(context) ? 12 : 40,
-          vertical: compactLayout(context) ? 12 : 24,
+          horizontal: compactLayout(context) ? AppSpace.md : AppSpace.xxl,
+          vertical: compactLayout(context) ? AppSpace.md : AppSpace.lg,
         ),
         contentPadding: EdgeInsets.fromLTRB(
-          compactLayout(context) ? 16 : 24,
-          12,
-          compactLayout(context) ? 16 : 24,
-          16,
+          compactLayout(context) ? AppSpace.md : AppSpace.lg,
+          AppSpace.md,
+          compactLayout(context) ? AppSpace.md : AppSpace.lg,
+          AppSpace.md,
         ),
         title: Row(
           children: [
@@ -424,7 +425,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                     ],
                   ),
                   if (transactionType == 'transfer') ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.md),
                     GuideAnchor(
                       id: 'destination',
                       child: DropdownButtonFormField<String>(
@@ -466,13 +467,13 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                     ),
                     if (availableDestinations.isEmpty)
                       const Padding(
-                        padding: EdgeInsets.only(top: 8),
+                        padding: EdgeInsets.only(top: AppSpace.sm),
                         child: Text(
                           'No hay cuentas disponibles para el destino.',
                         ),
                       ),
                   ] else if (categoriesForDropdown.isNotEmpty && !useSplit) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.md),
                     DropdownButtonFormField<String>(
                       key: ValueKey(transactionType),
                       initialValue:
@@ -496,12 +497,12 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                       onChanged: (value) => setState(() => categoryId = value),
                     ),
                   ] else if (transactionType != 'transfer' && !useSplit) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.sm),
                     const Text(
                       'No hay categorías de este tipo. Puedes guardar el movimiento sin categoría.',
                     ),
                   ],
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   GuideAnchor(
                     id: 'amount',
                     child: TextFormField(
@@ -562,7 +563,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                       ),
                     ),
                   if (crossCurrency) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.md),
                     GuideAnchor(
                       id: 'rate',
                       child: TextFormField(
@@ -594,7 +595,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       receivedCents == null
                           ? 'Introduce monto y tasa para ver cuánto recibe la otra cuenta.'
@@ -602,7 +603,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ],
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: descriptionController,
                     onChanged: (_) => setState(() {}),
@@ -635,7 +636,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                       icon: const Icon(Icons.auto_fix_high),
                       label: const Text('Aplicar categoría sugerida por regla'),
                     ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   AdaptiveColumns(
                     minColumnWidth: 235,
                     children: [
@@ -674,7 +675,7 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
                   if (!widget.practice &&
                       !widget.templateMode &&
                       widget.transaction == null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     ReceiptDraftField(draft: _receipt),
                   ],
                 ],

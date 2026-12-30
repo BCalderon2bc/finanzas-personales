@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../utils/money.dart';
 import '../../utils/card_cash_advance.dart';
 import 'credit_card_balances.dart'
@@ -221,7 +222,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                     onChanged: (value) =>
                         setState(() => additionalId = value ?? ''),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                 ],
                 DropdownButtonFormField<String>(
                   initialValue: currency,
@@ -244,7 +245,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                     }
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: type,
                   decoration: const InputDecoration(labelText: 'Tipo'),
@@ -277,7 +278,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                 ),
                 if (type == 'fee')
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.only(top: AppSpace.md),
                     child: DropdownButtonFormField<String>(
                       initialValue: feeCategory,
                       decoration: const InputDecoration(
@@ -298,7 +299,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                       },
                     ),
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: amount,
                   onChanged: cashAdvance ? (_) => setState(() {}) : null,
@@ -327,7 +328,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                   },
                 ),
                 if (cashAdvance) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: commission,
                     onChanged: (_) => setState(() {}),
@@ -345,7 +346,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                           : 'Ingresa cero o una comisión con hasta seis decimales';
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   DropdownButtonFormField<String>(
                     key: ValueKey('cash-$currency'),
                     isExpanded: true,
@@ -374,7 +375,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                       () => cashAccountId = value == '' ? null : value,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   if (principalCents != null &&
                       principalCents > 0 &&
                       feeCents != null)
@@ -403,7 +404,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                         setState(() => excludesFromLimit = value),
                   ),
                 if (usesCategory) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   DropdownButtonFormField<String>(
                     key: ValueKey('$type-$categoryId'),
                     initialValue: categoryId ?? 'none',
@@ -432,12 +433,12 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                         setState(() => categoryId = v == 'none' ? null : v),
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: description,
                   decoration: const InputDecoration(labelText: 'Descripción'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_month),
                   label: Text(
@@ -458,7 +459,7 @@ class _CreditCardMovementDialogState extends State<CreditCardMovementDialog> {
                     }
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: reference,
                   decoration: const InputDecoration(

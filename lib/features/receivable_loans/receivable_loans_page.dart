@@ -1,6 +1,7 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../statistics/briefs/financial_brief.dart';
 import '../statistics/insights/insight_repository.dart';
+import 'dart:developer';
 
 import '../../core/status_colors.dart';
 import '../../core/app_theme.dart' show appMuted, appNegative, appPositive;
@@ -130,6 +131,8 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
   }
 
   Future<void> createLoan() async {
+    // debugger();
+
     if (loading || saving) {
       return;
     }
@@ -194,6 +197,8 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
   }
 
   Future<void> collect(_Row loan) async {
+    debugger();
+
     if (loading || saving || loan['is_voided'] == true) {
       return;
     }
@@ -494,7 +499,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                             : p['currency'].toString();
                         return Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(AppSpace.md),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -535,7 +540,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                                 if (!voided)
                                   Wrap(
                                     alignment: WrapAlignment.end,
-                                    spacing: 8,
+                                    spacing: AppSpace.sm,
                                     children: [
                                       TextButton.icon(
                                         onPressed: () => Navigator.pop(ctx, {
@@ -602,23 +607,25 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
           p['is_voided'] != true,
     );
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
       child: Padding(
-        padding: EdgeInsets.all(compactLayout(context) ? 14 : 20),
+        padding: EdgeInsets.all(
+          compactLayout(context) ? AppSpace.md : AppSpace.lg,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(11),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   decoration: BoxDecoration(
                     color: color.withAlpha(15),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(Icons.person_outline_rounded, color: color),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -626,7 +633,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                       Text(
                         loan['borrower_name'].toString(),
                         style: const TextStyle(
-                          fontSize: 17,
+                          fontSize: AppType.body,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -638,7 +645,10 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                             : overdue
                             ? 'Capital vencido'
                             : 'Pendiente de cobro',
-                        style: TextStyle(color: color, fontSize: 14),
+                        style: TextStyle(
+                          color: color,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                     ],
                   ),
@@ -656,29 +666,29 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
             ),
             if ((loan['description']?.toString() ?? '').isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(top: AppSpace.md),
                 child: Text(loan['description'].toString()),
               ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             Text(
               voided ? 'Registro sin efecto en saldos' : 'Capital que te deben',
-              style: TextStyle(color: appMuted, fontSize: 14),
+              style: TextStyle(color: appMuted, fontSize: AppType.caption),
             ),
             Text(
               receivableMoney(voided ? 0 : pending, currency),
               style: TextStyle(
                 color: color,
                 fontWeight: FontWeight.w800,
-                fontSize: 27,
+                fontSize: AppType.heading,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.sm),
             Text('Capital registrado: ${receivableMoney(original, currency)}'),
             if (!voided)
               Text(
                 'Recuperado: ${receivableMoney(original - pending, currency)}',
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             if (!voided)
               LinearProgressIndicator(
                 value: ((original - pending) / original)
@@ -688,7 +698,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                 backgroundColor: color.withAlpha(15),
                 minHeight: 7,
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text(
               'Fecha: ${receivableDate(DateTime.parse(loan['loan_date'].toString()).toLocal())}',
             ),
@@ -705,7 +715,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                   : loan['account_id'] == null
                   ? 'Sin cuenta de origen'
                   : 'Origen: cuenta / débito · ${accountName(loan['account_id'])}',
-              style: TextStyle(color: appMuted, fontSize: 14),
+              style: TextStyle(color: appMuted, fontSize: AppType.caption),
             ),
             if ((loan['reference']?.toString() ?? '').isNotEmpty)
               SelectableText('Referencia: ${loan['reference']}'),
@@ -713,8 +723,8 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
             const Divider(height: 28),
             Wrap(
               alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 8,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
                 if (voided)
                   OutlinedButton.icon(
@@ -787,8 +797,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
       topic: 'receivables',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: const Text('Préstamos por cobrar'),
@@ -830,7 +839,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
             : error != null
             ? Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpace.lg),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -854,10 +863,10 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
                       padding: EdgeInsets.fromLTRB(
-                        16,
-                        16,
-                        16,
-                        compactLayout(context) ? 24 : 110,
+                        AppSpace.md,
+                        AppSpace.md,
+                        AppSpace.md,
+                        compactLayout(context) ? AppSpace.lg : 110,
                       ),
                       children: [
                         GuideAnchor(
@@ -882,7 +891,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.lg),
                         CollapsibleFilters(
                           children: [
                             GuideAnchor(
@@ -896,7 +905,7 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             DropdownButtonFormField<String>(
                               initialValue: filter,
                               decoration: const InputDecoration(
@@ -932,10 +941,10 @@ class _ReceivableLoansPageState extends State<ReceivableLoansPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.md),
                         if (visible.isEmpty)
                           const Padding(
-                            padding: EdgeInsets.all(30),
+                            padding: EdgeInsets.all(AppSpace.xl),
                             child: Text(
                               'No hay préstamos para este filtro.',
                               textAlign: TextAlign.center,
@@ -986,11 +995,11 @@ class _DeleteReceivableLoanDialogState
             Text(
               'Capital original: ${receivableMoney(moneyCents(widget.loan['principal_amount']), '${widget.loan['currency']}')}',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             const Text(
               'Se eliminará este préstamo anulado y sus cobros anulados. No podrás recuperarlos desde la app. No modifica otra vez los saldos. Si tuvo un cargo en tarjeta, ese cargo permanece anulado en su historial.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             TextField(
               controller: confirmation,
               autocorrect: false,

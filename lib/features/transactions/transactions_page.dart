@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../tools/tools_repository.dart';
 import '../tools/tools_page.dart';
 import '../planning/movement_preflight.dart';
@@ -699,8 +699,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       topic: 'movements',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(id: 'title', child: const Text('Movimientos')),
           actions: [
             const AppHelpButton(topic: 'movements'),
@@ -790,16 +789,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
             : error != null
             ? Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpace.lg),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.error_outline, size: 48),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       const Text('No se pudieron cargar los movimientos'),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       SelectableText(error!),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       FilledButton(
                         onPressed: loadData,
                         child: const Text('Reintentar'),
@@ -817,9 +816,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(
                         gutter,
-                        16,
+                        AppSpace.md,
                         gutter,
-                        compact ? 24 : 100,
+                        compact ? AppSpace.lg : 100,
                       ),
                       itemCount:
                           visibleTransactions.length + 2 + (hasMore ? 1 : 0),
@@ -845,22 +844,26 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 ),
                               ),
                               Padding(
-                                padding: const EdgeInsets.only(top: 14),
+                                padding: const EdgeInsets.only(
+                                  top: AppSpace.md,
+                                ),
                                 child: Text(
                                   '${visibleTransactions.length} movimientos cargados${hasMore ? ' · hay más' : ''}',
                                   style: TextStyle(
                                     color: appMuted,
-                                    fontSize: 14,
+                                    fontSize: AppType.caption,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpace.md),
                             ],
                           );
                         }
                         if (index == visibleTransactions.length + 2) {
                           return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpace.md,
+                            ),
                             child: OutlinedButton.icon(
                               onPressed: loadingMore || refreshing
                                   ? null
@@ -884,11 +887,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         }
                         if (visibleTransactions.isEmpty)
                           return const Padding(
-                            padding: EdgeInsets.all(32),
+                            padding: EdgeInsets.all(AppSpace.xl),
                             child: Column(
                               children: [
                                 Icon(Icons.receipt_long_outlined, size: 48),
-                                SizedBox(height: 12),
+                                SizedBox(height: AppSpace.md),
                                 Text(
                                   'No hay movimientos para mostrar.',
                                   textAlign: TextAlign.center,
@@ -902,10 +905,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           );
                         if (index == 1) {
                           return const Padding(
-                            padding: EdgeInsets.only(bottom: 8),
+                            padding: EdgeInsets.only(bottom: AppSpace.sm),
                             child: Text(
                               'Movimientos más recientes primero',
-                              style: TextStyle(fontSize: 14),
+                              style: TextStyle(fontSize: AppType.caption),
                             ),
                           );
                         }

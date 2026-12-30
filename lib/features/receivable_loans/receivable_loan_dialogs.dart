@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../utils/money.dart';
 import '../../core/app_theme.dart' show appMuted;
 import '../person_accounts/receipt_draft_field.dart';
@@ -150,7 +151,7 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                   validator: (v) =>
                       (v ?? '').trim().isEmpty ? 'Escribe el nombre' : null,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   value: pendingSale,
@@ -183,7 +184,7 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     }
                   }),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: currency,
                   decoration: const InputDecoration(labelText: 'Moneda'),
@@ -203,7 +204,7 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     }
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: exchangeRate,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -217,7 +218,7 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     helperMaxLines: 2,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: amount,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -249,7 +250,7 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                   },
                 ),
                 if (!noAccountDeduction) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   DropdownButtonFormField<String>(
                     key: ValueKey('source-$currency'),
                     initialValue: sourceId,
@@ -280,14 +281,17 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     ),
                   if (creditSource)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: AppSpace.sm),
                       child: Text(
                         'No registres otra compra manual por este mismo préstamo. El cargo se crea al guardar.',
-                        style: TextStyle(color: appMuted, fontSize: 14),
+                        style: TextStyle(
+                          color: appMuted,
+                          fontSize: AppType.caption,
+                        ),
                       ),
                     ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_month_outlined),
                   label: Text('Fecha: ${receivableDate(date)}'),
@@ -303,7 +307,7 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     }
                   },
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.event_outlined),
                   label: Text(
@@ -328,14 +332,14 @@ class _ReceivableLoanFormDialogState extends State<ReceivableLoanFormDialog> {
                     onPressed: () => setState(() => due = null),
                     child: const Text('Quitar vencimiento'),
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: description,
                   decoration: const InputDecoration(
                     labelText: 'Descripción (opcional)',
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: reference,
                   decoration: const InputDecoration(
@@ -553,11 +557,11 @@ class _ReceivableLoanPaymentDialogState
                   widget.loan['borrower_name'].toString(),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   'Capital pendiente: ${receivableMoney(widget.pendingCents, loanCurrency)}',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: accountId,
                   isExpanded: true,
@@ -582,7 +586,7 @@ class _ReceivableLoanPaymentDialogState
                   }),
                 ),
                 if (needsRate) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: rateController,
                     onChanged: (_) => setState(() => error = null),
@@ -605,7 +609,7 @@ class _ReceivableLoanPaymentDialogState
                     },
                   ),
                 ],
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: capital,
                   onChanged: (_) => setState(() => error = null),
@@ -641,13 +645,16 @@ class _ReceivableLoanPaymentDialogState
                 ),
                 if (needsRate && applied != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: AppSpace.sm),
                     child: Text(
                       'Descuenta del préstamo: ${receivableMoney(applied, loanCurrency)}',
-                      style: TextStyle(color: appMuted, fontSize: 14),
+                      style: TextStyle(
+                        color: appMuted,
+                        fontSize: AppType.caption,
+                      ),
                     ),
                   ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.micro),
                 TextFormField(
                   controller: interest,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -659,7 +666,7 @@ class _ReceivableLoanPaymentDialogState
                     helperText: 'Sí se cuentan como ingreso.',
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_month_outlined),
                   label: Text(receivableDate(date)),
@@ -675,7 +682,7 @@ class _ReceivableLoanPaymentDialogState
                     }
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 TextFormField(
                   controller: reference,
                   decoration: const InputDecoration(
@@ -684,7 +691,7 @@ class _ReceivableLoanPaymentDialogState
                 ),
                 if (error != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.only(top: AppSpace.md),
                     child: Text(
                       error!,
                       style: TextStyle(

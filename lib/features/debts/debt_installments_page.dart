@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../data/financial_payment_repository.dart';
 import '../../widgets/payment_recovery.dart';
 import '../help/app_help.dart';
@@ -353,7 +353,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
         side: BorderSide(color: stateColor.withValues(alpha: .3)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -363,9 +363,12 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                   : p.settled
                   ? 'Cubierta'
                   : 'Pendiente'}',
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: AppType.body,
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Vence: ${shortStatementDate(i['due_date'])}',
               style: TextStyle(color: stateColor, fontWeight: FontWeight.w600),
@@ -380,8 +383,8 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
               Text('${i['notes']}'),
             if (current)
               Wrap(
-                spacing: 8,
-                runSpacing: 6,
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.sm,
                 children: [
                   if (!p.settled && p.remaining != null && active)
                     FilledButton(
@@ -467,8 +470,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
       topic: 'debt_installments',
       ready: !loading && !saving,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: const Text('Cuotas del préstamo'),
@@ -493,7 +495,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                     ? const Center(child: CircularProgressIndicator())
                     : error != null
                     ? ListView(
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.all(AppSpace.lg),
                         children: [
                           Text(error!),
                           TextButton(
@@ -505,21 +507,21 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                     : RefreshIndicator(
                         onRefresh: load,
                         child: ListView(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(AppSpace.md),
                           physics: const AlwaysScrollableScrollPhysics(),
                           children: [
                             Text(
                               '${debt['description']}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 21,
+                                fontSize: AppType.section,
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             const Text(
                               'El calendario contiene pagos esperados, no deuda adicional. Cada abono conserva su desglose real de capital, intereses y comisiones.',
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             FilledButton.icon(
                               onPressed: saving || !_isDebtActive
                                   ? null
@@ -556,7 +558,7 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                             ),
                             if (rows.isEmpty)
                               const Padding(
-                                padding: EdgeInsets.all(20),
+                                padding: EdgeInsets.all(AppSpace.lg),
                                 child: Text(
                                   'No hay cuotas pendientes por pagar.',
                                 ),
@@ -569,7 +571,10 @@ class _DebtInstallmentsPageState extends State<DebtInstallmentsPage> {
                             Text(
                               'Un abono se vincula completo a una cuota. Vincularlo no descuenta dinero otra vez. Si se anula, deja de cubrirla. '
                               'Si liquidaste el préstamo anticipadamente, revisa y archiva las cuotas futuras que ya no correspondan.',
-                              style: TextStyle(fontSize: 14, color: appMuted),
+                              style: TextStyle(
+                                fontSize: AppType.caption,
+                                color: appMuted,
+                              ),
                             ),
                           ],
                         ),

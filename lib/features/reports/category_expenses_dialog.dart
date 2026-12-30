@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../data/exchange_rate.dart';
 import 'expense_report_widgets.dart';
@@ -35,7 +36,7 @@ class CategoryExpensesDialog extends StatelessWidget {
     }
 
     return Dialog(
-      insetPadding: const EdgeInsets.all(16),
+      insetPadding: const EdgeInsets.all(AppSpace.md),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
@@ -44,14 +45,19 @@ class CategoryExpensesDialog extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 8, 8),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                AppSpace.md,
+                AppSpace.sm,
+                AppSpace.sm,
+              ),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       name,
                       style: const TextStyle(
-                        fontSize: 19,
+                        fontSize: AppType.section,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -66,7 +72,12 @@ class CategoryExpensesDialog extends StatelessWidget {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.lg,
+                  AppSpace.micro,
+                  AppSpace.lg,
+                  AppSpace.lg,
+                ),
                 children: [
                   ExpenseReportSummary(
                     currency: currency,
@@ -75,12 +86,12 @@ class CategoryExpensesDialog extends StatelessWidget {
                     count: rows.length,
                     compact: true,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.lg),
                   const Text(
                     'Detalle de movimientos',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   if (rows.isEmpty)
                     const Text('No hay movimientos para mostrar.'),
                   ...rows.map(

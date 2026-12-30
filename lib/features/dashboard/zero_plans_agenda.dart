@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/status_colors.dart';
 import '../../widgets/adaptive_layout.dart';
 import 'package:flutter/material.dart';
@@ -66,7 +67,7 @@ class _ZeroPlansAgendaState extends State<ZeroPlansAgenda> {
   Widget build(BuildContext context) {
     if (loading)
       return const Padding(
-        padding: EdgeInsets.only(top: 12),
+        padding: EdgeInsets.only(top: AppSpace.md),
         child: LinearProgressIndicator(),
       );
     if (error != null)
@@ -88,16 +89,16 @@ class _ZeroPlansAgendaState extends State<ZeroPlansAgenda> {
         const Divider(height: 24),
         const Text(
           'Cuotas tasa cero por revisar',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: AppType.body, fontWeight: FontWeight.w700),
         ),
         const Text(
           'Cuotas pendientes, vencidas o de los próximos 7 días, sin corte vinculado válido. Un corte archivado conserva sus cuotas vinculadas. Si ya pagaste, revisa la asignación del pago antes de registrarlo otra vez.',
-          style: TextStyle(fontSize: 14),
+          style: TextStyle(fontSize: AppType.caption),
         ),
         AdaptiveColumns(
           minColumnWidth: 380,
           maxColumns: 3,
-          spacing: 12,
+          spacing: AppSpace.md,
           children: rows.take(expanded ? rows.length : 4).map((i) {
             final p = plans['${i['plan_id']}']!,
                 card = cards

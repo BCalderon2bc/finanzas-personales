@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart'
     show
         appBorder,
@@ -45,17 +46,19 @@ class ExpenseReportSummary extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(color: Colors.white.withAlpha(200), fontSize: 14),
+            style: TextStyle(
+              color: Colors.white.withAlpha(200),
+              fontSize: AppType.caption,
+            ),
           ),
-          const SizedBox(height: 5),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.sm),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               expenseMoney(amount, currency),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 16,
+                fontSize: AppType.body,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -65,7 +68,7 @@ class ExpenseReportSummary extends StatelessWidget {
     );
 
     return Container(
-      padding: EdgeInsets.all(compact ? 16 : 22),
+      padding: EdgeInsets.all(compact ? AppSpace.md : AppSpace.lg),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: total < 0
@@ -86,7 +89,7 @@ class ExpenseReportSummary extends StatelessWidget {
                 color: Colors.white,
                 size: 21,
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: AppSpace.sm),
               const Expanded(
                 child: Text(
                   'Gasto neto',
@@ -100,35 +103,37 @@ class ExpenseReportSummary extends StatelessWidget {
                 currency,
                 style: TextStyle(
                   color: Colors.white.withAlpha(210),
-                  fontSize: 14,
+                  fontSize: AppType.caption,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.md),
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               expenseMoney(total, currency),
               style: TextStyle(
                 color: Colors.white,
-                fontSize: compact ? 27 : 34,
+                fontSize: compact ? AppType.heading : AppType.amount,
                 letterSpacing: -0.8,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: AppSpace.sm),
           Text(
             '$count movimientos',
-            style: TextStyle(color: Colors.white.withAlpha(210), fontSize: 14),
+            style: TextStyle(
+              color: Colors.white.withAlpha(210),
+              fontSize: AppType.caption,
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
               detail('Cargos registrados', chargesCents),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpace.md),
               detail('Devoluciones', refundsCents),
             ],
           ),
@@ -165,7 +170,7 @@ class ExpenseCategoryCard extends StatelessWidget {
         : 0.0;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -175,7 +180,7 @@ class ExpenseCategoryCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -183,14 +188,14 @@ class ExpenseCategoryCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(11),
+                    padding: const EdgeInsets.all(AppSpace.md),
                     decoration: BoxDecoration(
                       color: accent.withAlpha(15),
                       borderRadius: BorderRadius.circular(13),
                     ),
                     child: Icon(icon, color: accent, size: 22),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,14 +204,17 @@ class ExpenseCategoryCard extends StatelessWidget {
                           name,
                           style: TextStyle(
                             color: appText,
-                            fontSize: 16,
+                            fontSize: AppType.body,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpace.micro),
                         Text(
                           '$count movimientos',
-                          style: TextStyle(color: appMuted, fontSize: 14),
+                          style: TextStyle(
+                            color: appMuted,
+                            fontSize: AppType.caption,
+                          ),
                         ),
                       ],
                     ),
@@ -214,25 +222,25 @@ class ExpenseCategoryCard extends StatelessWidget {
                   Icon(Icons.chevron_right_rounded, color: appMuted, size: 20),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
+                spacing: AppSpace.md,
+                runSpacing: AppSpace.sm,
                 children: [
                   Text(
                     expenseMoney(amountCents, currency),
                     style: TextStyle(
                       color: accent,
-                      fontSize: 21,
+                      fontSize: AppType.section,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
+                      horizontal: AppSpace.sm,
+                      vertical: AppSpace.sm,
                     ),
                     decoration: BoxDecoration(
                       color: accent.withAlpha(14),
@@ -245,13 +253,13 @@ class ExpenseCategoryCard extends StatelessWidget {
                       style: TextStyle(
                         color: accent,
                         fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                        fontSize: AppType.caption,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
@@ -342,8 +350,8 @@ class ExpenseDetailTile extends StatelessWidget {
         : 'Gasto de cuenta';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: appSurfaceSubtle,
         borderRadius: BorderRadius.circular(14),
@@ -362,7 +370,7 @@ class ExpenseDetailTile extends StatelessWidget {
             color: color,
             size: 22,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -371,21 +379,24 @@ class ExpenseDetailTile extends StatelessWidget {
                   description.isEmpty ? label : description,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   '$dateText · $label',
-                  style: TextStyle(color: appMuted, fontSize: 14),
+                  style: TextStyle(color: appMuted, fontSize: AppType.caption),
                 ),
                 if (card && cardLabel.isNotEmpty)
                   Text(
                     cardLabel,
-                    style: TextStyle(color: appMuted, fontSize: 14),
+                    style: TextStyle(
+                      color: appMuted,
+                      fontSize: AppType.caption,
+                    ),
                   ),
-                const SizedBox(height: 9),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   expenseMoney(amount, currency),
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: AppType.section,
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),
@@ -393,34 +404,37 @@ class ExpenseDetailTile extends StatelessWidget {
                 if (originalCurrency != currency)
                   Text(
                     'Original · ${expenseMoney(originalAmount, originalCurrency)}',
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: AppType.caption),
                   ),
                 if (debt) ...[
-                  const SizedBox(height: 7),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     'Capital: ${component(moneyCents(tx['principal_amount']))}',
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: AppType.caption),
                   ),
                   Text(
                     'Intereses: ${component(moneyCents(tx['interest_amount']))}',
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: AppType.caption),
                   ),
                   if (insurance != 0)
                     Text(
                       'Seguro: ${component(insurance)}',
-                      style: const TextStyle(fontSize: 14),
+                      style: const TextStyle(fontSize: AppType.caption),
                     ),
                   if (otherFees != 0)
                     Text(
                       'Comisiones y otros cargos: ${component(otherFees)}',
-                      style: const TextStyle(fontSize: 14),
+                      style: const TextStyle(fontSize: AppType.caption),
                     ),
                 ],
                 if (reference.isNotEmpty) ...[
-                  const SizedBox(height: 7),
+                  const SizedBox(height: AppSpace.sm),
                   SelectableText(
                     'Referencia: $reference',
-                    style: TextStyle(color: appMuted, fontSize: 14),
+                    style: TextStyle(
+                      color: appMuted,
+                      fontSize: AppType.caption,
+                    ),
                   ),
                 ],
               ],

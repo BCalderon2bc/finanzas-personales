@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import '../tools/tools_logic.dart';
@@ -38,7 +39,7 @@ class CategorySplitEditor extends StatelessWidget {
         for (var i = 0; i < parts.length; i++)
           Padding(
             key: ValueKey(parts[i]['_key']),
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: AppSpace.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -85,7 +86,7 @@ class CategorySplitEditor extends StatelessWidget {
                   validator: (s) =>
                       s == null ? 'Selecciona una categoría' : null,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 TextFormField(
                   key: ValueKey('amount:${parts[i]['_key']}'),
                   initialValue: '${parts[i]['amount']}',

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../utils/money.dart';
 import '../../widgets/bank_brand.dart';
@@ -84,7 +85,7 @@ class AccountCard extends StatelessWidget {
     };
 
     return Container(
-      padding: EdgeInsets.all(compact ? 14 : 16),
+      padding: EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: colors,
@@ -111,13 +112,13 @@ class AccountCard extends StatelessWidget {
                 ? WrapAlignment.center
                 : WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.sm,
             children: [
               Container(
                 width: compact ? 88 : 112,
                 height: compact ? 36 : 42,
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(AppSpace.sm),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(11),
@@ -126,8 +127,8 @@ class AccountCard extends StatelessWidget {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
+                  horizontal: AppSpace.sm,
+                  vertical: AppSpace.sm,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white.withAlpha(24),
@@ -135,58 +136,66 @@ class AccountCard extends StatelessWidget {
                 ),
                 child: Text(
                   active ? 'Activa' : 'Inactiva',
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: AppType.caption,
+                  ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: compact ? 8 : 12),
+          SizedBox(height: compact ? AppSpace.sm : AppSpace.md),
           Text(
             account['name']?.toString() ?? 'Mi cuenta',
             textAlign: textAlign,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 20,
+              fontSize: AppType.section,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: AppSpace.sm),
           Text(
             accountSubtitle,
             textAlign: textAlign,
-            style: TextStyle(color: Colors.white.withAlpha(205), fontSize: 14),
+            style: TextStyle(
+              color: Colors.white.withAlpha(205),
+              fontSize: AppType.caption,
+            ),
           ),
-          SizedBox(height: compact ? 9 : 14),
+          SizedBox(height: compact ? AppSpace.sm : AppSpace.md),
           Text(
             balanceLabel,
             textAlign: textAlign,
-            style: TextStyle(color: Colors.white.withAlpha(205), fontSize: 14),
+            style: TextStyle(
+              color: Colors.white.withAlpha(205),
+              fontSize: AppType.caption,
+            ),
           ),
-          const SizedBox(height: 5),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(height: AppSpace.sm),
+          Align(
             alignment: centered ? Alignment.center : Alignment.centerLeft,
             child: Text(
               formatBalanceMoneyCents(balanceCents, currency),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 32,
+                fontSize: AppType.amount,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.8,
               ),
             ),
           ),
           if (debit) ...[
-            SizedBox(height: compact ? 9 : 14),
+            SizedBox(height: compact ? AppSpace.sm : AppSpace.md),
             Divider(color: Colors.white.withAlpha(40), height: 1),
-            SizedBox(height: compact ? 7 : 10),
+            SizedBox(height: AppSpace.sm),
             Wrap(
               alignment: centered
                   ? WrapAlignment.center
                   : WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
+              spacing: AppSpace.md,
+              runSpacing: AppSpace.sm,
               children: [
                 Column(
                   crossAxisAlignment: centered
@@ -197,16 +206,16 @@ class AccountCard extends StatelessWidget {
                       'DÉBITO',
                       style: TextStyle(
                         color: Colors.white.withAlpha(190),
-                        fontSize: 14,
+                        fontSize: AppType.caption,
                         letterSpacing: 2,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       '••••  $ending',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 18,
+                        fontSize: AppType.section,
                         letterSpacing: 2,
                       ),
                     ),
@@ -214,8 +223,8 @@ class AccountCard extends StatelessWidget {
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.sm,
                   ),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -237,30 +246,30 @@ class AccountCard extends StatelessWidget {
             ),
           ],
           if (reference.isNotEmpty) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.md),
             Text(
               'Referencia: $reference',
               style: TextStyle(
                 color: Colors.white.withAlpha(210),
-                fontSize: 14,
+                fontSize: AppType.caption,
               ),
             ),
           ],
           if (notes.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               notes,
               style: TextStyle(
                 color: Colors.white.withAlpha(190),
-                fontSize: 14,
+                fontSize: AppType.caption,
               ),
             ),
           ],
           if (onEdit != null || onToggle != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Wrap(
               alignment: WrapAlignment.end,
-              spacing: 8,
+              spacing: AppSpace.sm,
               children: [
                 if (onEdit != null)
                   TextButton.icon(

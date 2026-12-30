@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
@@ -190,7 +190,7 @@ class _CashDenominationsPageState extends State<CashDenominationsPage> {
         .toList();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -201,7 +201,7 @@ class _CashDenominationsPageState extends State<CashDenominationsPage> {
                       ? Icons.payments_outlined
                       : Icons.monetization_on_outlined,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
                     kind == CashKind.note ? 'Billetes' : 'Monedas',
@@ -210,10 +210,10 @@ class _CashDenominationsPageState extends State<CashDenominationsPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             if (list.isEmpty)
               const Padding(
-                padding: EdgeInsets.all(12),
+                padding: EdgeInsets.all(AppSpace.md),
                 child: Text('No hay denominaciones para mostrar.'),
               ),
             for (final d in list)
@@ -263,8 +263,7 @@ class _CashDenominationsPageState extends State<CashDenominationsPage> {
       topic: 'cash_denominations',
       ready: !busy && !saving && revision != null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: const GuideAnchor(
             id: 'title',
             child: Text('Denominaciones de efectivo'),
@@ -282,12 +281,12 @@ class _CashDenominationsPageState extends State<CashDenominationsPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1100),
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpace.lg),
               children: [
                 const Text(
                   'Define las denominaciones que utilizas. Se aplican a tus cuentas de efectivo de esta moneda; no cambian el dinero ni los conteos anteriores.',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 GuideAnchor(
                   id: 'currency',
                   child: DropdownButtonFormField<String>(
@@ -320,15 +319,15 @@ class _CashDenominationsPageState extends State<CashDenominationsPage> {
                 if (busy || saving) const LinearProgressIndicator(),
                 if (error != null)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                     child: Text(error!),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 GuideAnchor(
                   id: 'add',
                   child: Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
+                    spacing: AppSpace.md,
+                    runSpacing: AppSpace.sm,
                     children: [
                       FilledButton.icon(
                         onPressed: busy || saving || revision == null
@@ -368,8 +367,8 @@ class _CashDenominationsPageState extends State<CashDenominationsPage> {
                       final width =
                           (box.maxWidth - (columns - 1) * 16) / columns;
                       return Wrap(
-                        spacing: 16,
-                        runSpacing: 16,
+                        spacing: AppSpace.md,
+                        runSpacing: AppSpace.md,
                         children: [
                           for (final k in CashKind.values)
                             SizedBox(width: width, child: section(k)),
@@ -378,7 +377,7 @@ class _CashDenominationsPageState extends State<CashDenominationsPage> {
                     },
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 const Text(
                   'Archivar oculta una denominación en conteos nuevos. Un borrador o una copia del historial puede conservarla marcada como archivada para que no pierdas cantidades ya contadas.',
                 ),
@@ -441,7 +440,7 @@ class _DenominationFormState extends State<_DenominationForm> {
               Text(
                 widget.currency == 'NIO' ? 'Córdobas (C\$)' : 'Dólares (USD)',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               DropdownButtonFormField<CashKind>(
                 initialValue: kind,
                 isExpanded: true,
@@ -455,7 +454,7 @@ class _DenominationFormState extends State<_DenominationForm> {
                 ],
                 onChanged: (v) => setState(() => kind = v!),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               TextFormField(
                 controller: value,
                 autofocus: true,

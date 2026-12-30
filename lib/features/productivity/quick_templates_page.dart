@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../help/app_help.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
@@ -180,8 +180,7 @@ class _QuickTemplatesPageState extends State<QuickTemplatesPage> {
     topic: 'quick_templates',
     ready: !busy && !saving,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: GuideAnchor(id: 'title', child: const Text('Registro rápido')),
         actions: const [AppHelpButton(topic: 'quick_templates')],
       ),
@@ -195,7 +194,12 @@ class _QuickTemplatesPageState extends State<QuickTemplatesPage> {
         child: busy
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.md,
+                  AppSpace.md,
+                  AppSpace.md,
+                  100,
+                ),
                 children: [
                   const Text(
                     'Elige una plantilla para abrir un movimiento con los datos precargados. Revisa el importe y confirma Guardar; elegirla no mueve dinero.',
@@ -216,7 +220,7 @@ class _QuickTemplatesPageState extends State<QuickTemplatesPage> {
                     ),
                   if (rows.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.all(24),
+                      padding: EdgeInsets.all(AppSpace.lg),
                       child: Text(
                         'Todavía no tienes plantillas. Crea una con tu cuenta, categoría, importe y descripción frecuentes.',
                       ),

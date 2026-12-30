@@ -1,3 +1,4 @@
+import '../../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../../core/supabase_client.dart';
 import '../../../data/productivity_repository.dart'
@@ -180,7 +181,7 @@ class _ServicePaymentLinkState extends State<_ServicePaymentLink> {
           const Text(
             'Elige el servicio, el mes que pagaste y un gasto existente. No crea otro gasto. Cada mes admite un vínculo; no reemplaza pagos anteriores.',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           DropdownButtonFormField<String>(
             initialValue: service,
             isExpanded: true,

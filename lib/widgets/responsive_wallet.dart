@@ -1,9 +1,9 @@
+import '../core/design_tokens.dart';
 import 'app_motion.dart';
 import '../core/app_theme.dart' show appMuted, primaryColor;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/physics.dart';
 
 /// Billetera horizontal con navegación por tarjeta en celular.
 class ResponsiveWallet extends StatefulWidget {
@@ -291,12 +291,14 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
         final mobile = box.maxWidth < 650;
         // Fit complete cards across the available desktop width.
         final desktopColumns =
-            ((box.maxWidth + 14) / (widget.desktopItemWidth + 14))
+            ((box.maxWidth + AppSpace.md) /
+                    (widget.desktopItemWidth + AppSpace.md))
                 .round()
                 .clamp(2, 5)
                 .toInt();
         final desktopWidth =
-            (box.maxWidth - 14 * (desktopColumns - 1)) / desktopColumns;
+            (box.maxWidth - AppSpace.md * (desktopColumns - 1)) /
+            desktopColumns;
         final peek =
             mobile && widget.showNextOnMobile && widget.items.length > 1
             ? (box.maxWidth * 0.15).clamp(0.0, 64.0).toDouble()
@@ -305,7 +307,7 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
         final itemWidth = mobile
             ? box.maxWidth - peek - mobileGap
             : desktopWidth;
-        final itemExtent = itemWidth + (mobile ? mobileGap : 14);
+        final itemExtent = itemWidth + (mobile ? mobileGap : AppSpace.md);
         final selectedIndex = widget.items.indexWhere(
           (item) => '${item['id']}' == widget.selectedId,
         );
@@ -345,7 +347,7 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
                   padding: EdgeInsets.only(
                     right: entry.key == widget.items.length - 1
                         ? peek + mobileGap
-                        : (mobile ? mobileGap : 14),
+                        : (mobile ? mobileGap : AppSpace.md),
                   ),
                   child: SizedBox(
                     width: itemWidth,
@@ -380,7 +382,7 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
                     : const PageScrollPhysics(parent: ClampingScrollPhysics())
               : const ClampingScrollPhysics(),
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: AppSpace.md),
           child: naturalCardHeight ? cards : IntrinsicHeight(child: cards),
         );
         final scrollBehavior = ScrollConfiguration.of(context);
@@ -390,12 +392,12 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
             Row(
               children: [
                 Icon(widget.icon, color: primaryColor, size: 23),
-                const SizedBox(width: 9),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
                     widget.title,
                     style: const TextStyle(
-                      fontSize: 20,
+                      fontSize: AppType.section,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -416,21 +418,21 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
                 ],
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.sm),
             Text(
               mobile && widget.items.length > 1
                   ? '${index + 1} de ${widget.items.length} · Desliza o usa las flechas'
                   : 'Selecciona una tarjeta para ver sus detalles.',
-              style: TextStyle(color: appMuted, fontSize: 14),
+              style: TextStyle(color: appMuted, fontSize: AppType.caption),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.md),
             Stack(
               children: [
                 ClipRect(
                   child: _WalletViewport(
                     activeId: naturalCardHeight ? activeId : null,
                     measurements: measurements,
-                    bottomPadding: 12,
+                    bottomPadding: AppSpace.md,
                     child: NotificationListener<ScrollMetricsNotification>(
                       onNotification: (notification) {
                         if (notification.depth == 0) {
@@ -459,14 +461,14 @@ class _ResponsiveWalletState extends State<ResponsiveWallet> {
                 if (showDesktopArrows && canScrollLeft)
                   Positioned(
                     top: 0,
-                    bottom: 12,
+                    bottom: AppSpace.md,
                     left: 4,
                     child: Center(child: edgeArrow(context, -1, itemExtent)),
                   ),
                 if (showDesktopArrows && canScrollRight)
                   Positioned(
                     top: 0,
-                    bottom: 12,
+                    bottom: AppSpace.md,
                     right: 4,
                     child: Center(child: edgeArrow(context, 1, itemExtent)),
                   ),

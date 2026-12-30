@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../data/account_share_logic.dart';
@@ -31,18 +32,18 @@ class AccountShareSection extends StatelessWidget {
     final missing = missingAccountShareFields(account),
         text = buildAccountShareText(account);
     Widget datum(String title, String value) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             title,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: AppType.caption,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.micro),
           SelectableText(
             value.isEmpty ? 'Sin registrar' : value,
             style: const TextStyle(fontWeight: FontWeight.w600),
@@ -51,7 +52,7 @@ class AccountShareSection extends StatelessWidget {
       ),
     );
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
@@ -61,9 +62,12 @@ class AccountShareSection extends StatelessWidget {
         children: [
           const Text(
             'Datos de la cuenta',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: AppType.body,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           datum('Titular de la cuenta', holder),
           datum('Número de cuenta', number),
           if (iban.isNotEmpty) datum('Cuenta IBAN', iban),
@@ -75,10 +79,10 @@ class AccountShareSection extends StatelessWidget {
           ),
           if (missing.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpace.sm),
               child: Text(
                 'Completa ${missing.join(', ')} en Editar cuenta para copiar la ficha completa.',
-                style: const TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: AppType.caption),
               ),
             ),
         ],

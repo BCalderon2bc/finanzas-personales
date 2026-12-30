@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/responsive_app_bar.dart';
 
 import 'dart:convert';
@@ -344,7 +345,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                 'del saldo al corte. Vincularlo no vuelve a '
                 'descontar dinero de tu cuenta.',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Expanded(
                 child: ListView(
                   children: available
@@ -481,8 +482,8 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
   }
 
   Widget dates(Map<String, dynamic> row) => Wrap(
-    spacing: 20,
-    runSpacing: 4,
+    spacing: AppSpace.lg,
+    runSpacing: AppSpace.micro,
     children: [
       Text('Corte · ${shortStatementDate(row['closing_date'])}'),
       Text('Fecha máxima de pago · ${shortStatementDate(row['due_date'])}'),
@@ -520,9 +521,9 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
 
     return Card(
       key: ValueKey(documentId(group.first)),
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -530,10 +531,13 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
               'Estado de cuenta',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            if (sharedDates) ...[const SizedBox(height: 6), dates(first)],
-            const SizedBox(height: 8),
+            if (sharedDates) ...[
+              const SizedBox(height: AppSpace.sm),
+              dates(first),
+            ],
+            const SizedBox(height: AppSpace.sm),
             Wrap(
-              spacing: 8,
+              spacing: AppSpace.sm,
               children: [
                 OutlinedButton.icon(
                   onPressed: saving
@@ -556,10 +560,10 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
             ),
             if (sharedNotes && note.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: AppSpace.sm),
                 child: Text('Notas · $note'),
               ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.md),
             AdaptiveColumns(
               minColumnWidth: 330,
               children: [
@@ -643,7 +647,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
         border: Border.all(color: stateColor.withValues(alpha: .3)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -702,7 +706,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Text('Mínimo pendiente', style: theme.textTheme.bodyMedium),
             Text(
               s['minimum_due'] == null
@@ -712,8 +716,8 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            if (showDates) ...[const SizedBox(height: 8), dates(s)],
-            const SizedBox(height: 8),
+            if (showDates) ...[const SizedBox(height: AppSpace.sm), dates(s)],
+            const SizedBox(height: AppSpace.sm),
             if (moneyCents(s['bonifiable_interest_due'] ?? 0) > 0)
               Text(
                 'Intereses bonificables · '
@@ -745,7 +749,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
             ),
             if (readOnly)
               const Padding(
-                padding: EdgeInsets.only(top: 8),
+                padding: EdgeInsets.only(top: AppSpace.sm),
                 child: Text(
                   'Los cargos e intereses informados son parte del detalle del banco; no se suman otra vez al saldo. El pendiente usa los vínculos conservados, no una fotografía del día del cierre.',
                 ),
@@ -762,16 +766,16 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
               ),
             if (showNotes && (s['notes']?.toString().trim() ?? '').isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: AppSpace.sm),
                 child: Text('Notas · ${s['notes']}'),
               ),
             if (!readOnly &&
                 current &&
                 ((p.minimumRemaining ?? 0) > 0 || (p.remaining ?? 0) > 0)) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.sm,
                 children: [
                   if (p.minimumRemaining != null && p.minimumRemaining! > 0)
                     OutlinedButton(
@@ -790,7 +794,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
             ],
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 8),
+              childrenPadding: const EdgeInsets.only(bottom: AppSpace.sm),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
               initiallyExpanded: readOnly,
               title: const Text('Desglose del corte'),
@@ -899,7 +903,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
             ),
             if (readOnly && links.isEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
+                padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                 child: Text(
                   'No hay pagos vinculados a este corte. Un pago registrado sin vínculo no se incluye en lo pagado aquí.',
                 ),
@@ -978,13 +982,13 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1000),
                 child: ListView(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   children: [
                     Text(
                       cardLabel,
                       style: Theme.of(detailContext).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     statementCard(group, group, readOnly: true),
                   ],
                 ),
@@ -1005,9 +1009,9 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
   Widget historyCard(List<Map<String, dynamic>> group) {
     final theme = Theme.of(context);
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1015,11 +1019,11 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
               'Corte · ${shortStatementDate(group.first['closing_date'])}',
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Vencimiento · ${shortStatementDate(group.first['due_date'])}',
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             for (final row in group) ...[
               Text(
                 '${row['currency']} · ${row['is_voided'] == true
@@ -1038,11 +1042,11 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
               Text(
                 'Pendiente: ${cardMoney(data!.progress(row).remaining, '${row['currency']}')}',
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
             ],
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
               children: [
                 FilledButton.tonalIcon(
                   onPressed: saving ? null : () => openHistoryDetail(group),
@@ -1114,7 +1118,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                   ? const Center(child: CircularProgressIndicator())
                   : error != null
                   ? ListView(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(AppSpace.lg),
                       children: [
                         Text(error!),
                         TextButton(
@@ -1126,17 +1130,17 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                   : RefreshIndicator(
                       onRefresh: load,
                       child: ListView(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(AppSpace.md),
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: [
                           Text(
                             cardLabel,
                             style: const TextStyle(
-                              fontSize: 21,
+                              fontSize: AppType.section,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: AppSpace.sm),
                           GuideAnchor(
                             id: 'explanation',
                             child: const Text(
@@ -1146,7 +1150,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                               'en cada moneda.',
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
                           GuideAnchor(
                             id: 'add',
                             child: FilledButton.icon(
@@ -1162,7 +1166,9 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                           GuideAnchor(
                             id: 'history',
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpace.md,
+                              ),
                               child: SegmentedButton<bool>(
                                 segments: const [
                                   ButtonSegment(
@@ -1190,10 +1196,10 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                             const Text(
                               'Más recientes primero. Abre un corte para consultar sus importes, documentos, pagos y reversiones.',
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpace.md),
                             Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
+                              spacing: AppSpace.md,
+                              runSpacing: AppSpace.md,
                               children: [
                                 SizedBox(
                                   width: 180,
@@ -1260,11 +1266,11 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpace.md),
                           ],
                           if (visibleGroups.isEmpty)
                             Padding(
-                              padding: const EdgeInsets.all(20),
+                              padding: const EdgeInsets.all(AppSpace.lg),
                               child: Text(
                                 groups.isEmpty
                                     ? 'Aún no hay estados de cuenta registrados.'
@@ -1289,7 +1295,9 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                               label: const Text('Ver 25 cortes más'),
                             ),
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpace.md,
+                            ),
                             child: Text(
                               'Las compras nuevas y las devoluciones '
                               'actualizan la deuda total. Los pagos y '
@@ -1304,7 +1312,7 @@ class _CreditCardStatementsPageState extends State<CreditCardStatementsPage> {
                               'la deuda ni garantiza evitar intereses.',
                               style: TextStyle(
                                 color: appMuted,
-                                fontSize: 14,
+                                fontSize: AppType.caption,
                                 height: 1.5,
                               ),
                             ),

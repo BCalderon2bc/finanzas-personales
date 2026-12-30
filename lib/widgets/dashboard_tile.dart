@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'app_motion.dart';
 import '../core/app_theme.dart' show appSurfaceMuted;
 import 'package:flutter/material.dart';
@@ -23,11 +24,11 @@ class DashboardTile extends StatelessWidget {
     return AppInteractiveSurface(
       enabled: enabled && onTap != null,
       child: Card(
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: const EdgeInsets.only(bottom: AppSpace.md),
         child: InkWell(
           onTap: enabled ? onTap : null,
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppSpace.lg),
             child: Row(
               children: [
                 Container(
@@ -44,7 +45,7 @@ class DashboardTile extends StatelessWidget {
                     color: enabled ? colors.primary : colors.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,12 +58,12 @@ class DashboardTile extends StatelessWidget {
                               : colors.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.micro),
                       Text(subtitle, style: theme.textTheme.bodySmall),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Icon(
                   enabled ? Icons.chevron_right_rounded : Icons.lock_outline,
                   color: colors.onSurfaceVariant,

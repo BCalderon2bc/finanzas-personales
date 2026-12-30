@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/app_theme.dart' show appMuted, primaryColor;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -484,7 +485,7 @@ class _GuideOverlayState extends State<_GuideOverlay>
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(AppSpace.md),
                         child: SingleChildScrollView(
                           primary: false,
                           key: ValueKey(_step.target),
@@ -498,7 +499,7 @@ class _GuideOverlayState extends State<_GuideOverlay>
                                     Icons.explore_outlined,
                                     color: primaryColor,
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpace.sm),
                                   Expanded(
                                     child: Text(
                                       'Paso ${_index + 1} de ${widget.steps.length}',
@@ -518,7 +519,7 @@ class _GuideOverlayState extends State<_GuideOverlay>
                                 value: (_index + 1) / widget.steps.length,
                                 color: primaryColor,
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpace.sm),
                               DropdownButton<int>(
                                 value: _index,
                                 isExpanded: true,
@@ -542,9 +543,9 @@ class _GuideOverlayState extends State<_GuideOverlay>
                               ),
                               const Text(
                                 'Recorrido de lectura: no guarda ni modifica datos.',
-                                style: TextStyle(fontSize: 14),
+                                style: TextStyle(fontSize: AppType.caption),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpace.md),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -553,25 +554,29 @@ class _GuideOverlayState extends State<_GuideOverlay>
                                     child: Text(
                                       _step.title,
                                       style: const TextStyle(
-                                        fontSize: 20,
+                                        fontSize: AppType.section,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: AppSpace.sm),
                                   Text(_step.text),
                                   if (_moving)
                                     const Padding(
-                                      padding: EdgeInsets.only(top: 8),
+                                      padding: EdgeInsets.only(
+                                        top: AppSpace.sm,
+                                      ),
                                       child: LinearProgressIndicator(),
                                     ),
                                   if (!_moving && highlight == null)
                                     Padding(
-                                      padding: EdgeInsets.only(top: 8),
+                                      padding: EdgeInsets.only(
+                                        top: AppSpace.sm,
+                                      ),
                                       child: Text(
                                         'Este control no está visible. Puede depender de tus datos, filtros o secciones ocultas en Inicio. Puedes elegir otro paso; no cambies datos solo para seguir la guía.',
                                         style: TextStyle(
-                                          fontSize: 14,
+                                          fontSize: AppType.caption,
                                           color: appMuted,
                                         ),
                                       ),
@@ -591,11 +596,11 @@ class _GuideOverlayState extends State<_GuideOverlay>
                                     'Practicar con un movimiento',
                                   ),
                                 ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpace.md),
                               Wrap(
                                 alignment: WrapAlignment.spaceBetween,
-                                spacing: 6,
-                                runSpacing: 6,
+                                spacing: AppSpace.sm,
+                                runSpacing: AppSpace.sm,
                                 children: [
                                   TextButton(
                                     onPressed: _moving || _index == 0

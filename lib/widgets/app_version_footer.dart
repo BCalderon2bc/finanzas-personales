@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -18,7 +19,12 @@ class _AppVersionFooterState extends State<AppVersionFooter> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.lg,
+      AppSpace.md,
+      AppSpace.lg,
+      AppSpace.md,
+    ),
     child: FutureBuilder<PackageInfo>(
       future: information,
       builder: (context, snapshot) {
@@ -33,7 +39,7 @@ class _AppVersionFooterState extends State<AppVersionFooter> {
               Center(
                 child: const Text(
                   'Consultando versión…',
-                  style: TextStyle(fontSize: 14),
+                  style: TextStyle(fontSize: AppType.caption),
                 ),
               )
             else if (snapshot.hasError || version.isEmpty)
@@ -43,7 +49,7 @@ class _AppVersionFooterState extends State<AppVersionFooter> {
                     child: Center(
                       child: Text(
                         'Versión no disponible',
-                        style: TextStyle(fontSize: 14),
+                        style: TextStyle(fontSize: AppType.caption),
                       ),
                     ),
                   ),
@@ -61,7 +67,7 @@ class _AppVersionFooterState extends State<AppVersionFooter> {
                 child: Text(
                   'Versión $version${build.isEmpty ? '' : '.$build'}',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),

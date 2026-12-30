@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../data/productivity_repository.dart';
 
@@ -90,14 +91,14 @@ class _PersonalHomeState extends State<PersonalHome>
                   id == 'quick_actions' && widget.quickActions != null))
             Padding(
               key: ValueKey(id),
-              padding: const EdgeInsets.only(top: 16),
+              padding: const EdgeInsets.only(top: AppSpace.md),
               child: id == 'quick_actions' && widget.quickActions != null
                   ? widget.quickActions!(prefs)
                   : widget.sections[id]!(),
             ),
         if (hidden.length == homeSections.length)
           const Padding(
-            padding: EdgeInsets.all(24),
+            padding: EdgeInsets.all(AppSpace.lg),
             child: Text(
               'Ocultaste los resúmenes. Puedes volver a activarlos en Configuraciones > Inicio y recordatorios.',
             ),

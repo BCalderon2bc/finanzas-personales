@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../help/app_help.dart';
 import '../../widgets/collapsible_filters.dart';
 import '../../widgets/adaptive_layout.dart';
@@ -323,11 +323,11 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
 
   Widget amountRow(String label, int amount, {bool bold = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.micro),
       child: Row(
         children: [
           Expanded(child: Text(label)),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.sm),
           Flexible(
             child: Text(
               money(amount),
@@ -363,7 +363,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -381,7 +381,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
               const Text('Sin efecto en los saldos ni en los totales.'),
             ],
 
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
 
             amountRow('Capital', capital),
             amountRow('Intereses', interests),
@@ -401,7 +401,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
             ),
 
             if (reference.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               SelectableText('Referencia: $reference'),
             ],
 
@@ -457,8 +457,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
       topic: 'debt_payments',
       ready: !loading && !saving,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: const Text('Historial de abonos'),
@@ -481,7 +480,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
                 : error != null
                 ? Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(AppSpace.lg),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -499,18 +498,18 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
                     onRefresh: loadData,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppSpace.md),
                       children: [
                         Text(
                           description,
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
 
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.md),
 
                         Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(AppSpace.md),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -541,7 +540,7 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
                         ),
 
                         const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
+                          padding: EdgeInsets.symmetric(vertical: AppSpace.sm),
                           child: Text(
                             'El capital pendiente no incluye intereses '
                             'ni comisiones por pagar.',
@@ -550,11 +549,11 @@ class _DebtPaymentsPageState extends State<DebtPaymentsPage> {
 
                         Text('${payments.length} abonos registrados'),
 
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.sm),
 
                         if (payments.isEmpty)
                           const Padding(
-                            padding: EdgeInsets.all(24),
+                            padding: EdgeInsets.all(AppSpace.lg),
                             child: Text(
                               'Esta deuda todavía no tiene abonos.',
                               textAlign: TextAlign.center,

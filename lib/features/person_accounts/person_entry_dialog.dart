@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'person_receipts_dialog.dart';
 import '../../widgets/adaptive_layout.dart';
@@ -146,14 +147,14 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
       excludedTargets: {if (currency != 'USD') 'rate'},
       child: AlertDialog(
         insetPadding: EdgeInsets.symmetric(
-          horizontal: compactLayout(context) ? 12 : 40,
-          vertical: compactLayout(context) ? 12 : 24,
+          horizontal: compactLayout(context) ? AppSpace.md : AppSpace.xxl,
+          vertical: compactLayout(context) ? AppSpace.md : AppSpace.lg,
         ),
         contentPadding: EdgeInsets.fromLTRB(
-          compactLayout(context) ? 16 : 24,
-          12,
-          compactLayout(context) ? 16 : 24,
-          16,
+          compactLayout(context) ? AppSpace.md : AppSpace.lg,
+          AppSpace.md,
+          compactLayout(context) ? AppSpace.md : AppSpace.lg,
+          AppSpace.md,
         ),
         title: Row(
           children: [
@@ -178,7 +179,7 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                     'Cuenta con ${widget.personName}',
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   AdaptiveColumns(
                     minColumnWidth: 246,
                     children: [
@@ -247,7 +248,7 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   AdaptiveColumns(
                     minColumnWidth: 246,
                     children: [
@@ -308,7 +309,7 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   AdaptiveColumns(
                     minColumnWidth: 246,
                     children: [
@@ -352,9 +353,9 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(AppSpace.md),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(14),
@@ -369,7 +370,7 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                     ),
                   ),
                   if (cents != null && widget.balanceBeforeCents != null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       'Saldo después: ${personBalanceLabel(widget.balanceBeforeCents! + direction * cents)} '
                       '${formatMoneyCents((widget.balanceBeforeCents! + direction * cents).abs(), 'NIO')}',
@@ -386,7 +387,7 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                         'La conversión usa el importe exacto y la tasa indicada; no se elimina esa diferencia automáticamente.',
                       ),
                   ],
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   TextFormField(
                     controller: description,
                     maxLengthEnforcement: MaxLengthEnforcement.enforced,
@@ -397,7 +398,7 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                     ),
                   ),
                   if (widget.entry == null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.sm),
                     OutlinedButton.icon(
                       onPressed: _pickingReceipt ? null : _pickReceipt,
                       icon: const Icon(Icons.attach_file),
@@ -449,10 +450,10 @@ class _PersonEntryDialogState extends State<PersonEntryDialog> {
                         ),
                       ),
                   ],
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.sm),
                   const Text(
                     'El movimiento se registra en el saldo de esta cuenta personal.',
-                    style: TextStyle(fontSize: 14),
+                    style: TextStyle(fontSize: AppType.caption),
                   ),
                 ],
               ),

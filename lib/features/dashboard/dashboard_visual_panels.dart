@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../data/finance_read_repository.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -83,7 +84,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                 '${rows.length} movimientos · Total: ${formatMoneyCents(total, currency)}',
                 style: Theme.of(ctx).textTheme.titleMedium,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               Expanded(
                 child: rows.isEmpty
                     ? const Center(
@@ -231,7 +232,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width < 600 ? 16 : 20,
+          MediaQuery.sizeOf(context).width < 600 ? AppSpace.md : AppSpace.lg,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -242,7 +243,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                   : 'Entradas y salidas por semana',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             _PanelFilters(
               children: [
                 SizedBox(
@@ -303,7 +304,9 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                     showSelectedIcon: false,
                     style: SegmentedButton.styleFrom(
                       minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.md,
+                      ),
                     ),
                     segments: const [
                       ButtonSegment(
@@ -321,7 +324,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             if (monthBusy) const LinearProgressIndicator(),
             if (monthError != null) ...[
               Text('No se pudo cargar el mes: $monthError'),
@@ -332,10 +335,10 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
             ],
             const Text('Cuentas y efectivo'),
             Text(period.label, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             Wrap(
-              spacing: 20,
-              runSpacing: 12,
+              spacing: AppSpace.lg,
+              runSpacing: AppSpace.md,
               children: [
                 if (!widget.paymentsOnly)
                   _metric(context, 'Entradas', income, currency, teal),
@@ -356,7 +359,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                   ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.lg),
             LayoutBuilder(
               builder: (context, box) {
                 final width = math.max(box.maxWidth, buckets.length * 150.0);
@@ -371,7 +374,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                           Expanded(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: AppSpace.sm,
                               ),
                               child: Column(
                                 children: [
@@ -409,7 +412,8 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                                                 child: Padding(
                                                   padding:
                                                       const EdgeInsets.symmetric(
-                                                        horizontal: 4,
+                                                        horizontal:
+                                                            AppSpace.micro,
                                                       ),
                                                   child: Column(
                                                     mainAxisAlignment:
@@ -437,7 +441,9 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                                                           ),
                                                         ),
                                                       ),
-                                                      const SizedBox(height: 6),
+                                                      const SizedBox(
+                                                        height: AppSpace.sm,
+                                                      ),
                                                       Container(
                                                         height: item.$1 <= 0
                                                             ? 2
@@ -488,16 +494,16 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             Wrap(
-              spacing: 20,
-              runSpacing: 8,
+              spacing: AppSpace.lg,
+              runSpacing: AppSpace.sm,
               children: [
                 if (!widget.paymentsOnly) _legend('Entradas', teal),
                 _legend(widget.paymentsOnly ? 'Pagos' : 'Salidas', orange),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               widget.paymentsOnly
                   ? 'Pagos registrados desde cuentas y efectivo. Incluye capital, intereses y cargos; las cuotas vinculadas no se vuelven a sumar. Toca una barra para ver los pagos.'
@@ -505,7 +511,7 @@ class _WeeklyAccountsPanelState extends State<WeeklyAccountsPanel> {
             ),
             if (income == 0 && expense == 0)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: AppSpace.sm),
                 child: Text(
                   widget.paymentsOnly
                       ? 'No hay pagos registrados para este mes y moneda.'
@@ -549,7 +555,7 @@ Widget _legend(String label, Color color) => Row(
         borderRadius: BorderRadius.circular(3),
       ),
     ),
-    const SizedBox(width: 6),
+    const SizedBox(width: AppSpace.sm),
     Text(label),
   ],
 );
@@ -653,7 +659,7 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Text(
               v.ratio == null
                   ? 'Por revisar'
@@ -665,7 +671,7 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         ClipRRect(
           borderRadius: BorderRadius.circular(5),
           child: LayoutBuilder(
@@ -707,8 +713,8 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
             : 1;
         final width = (box.maxWidth - 16 * (count - 1)) / count;
         return Wrap(
-          spacing: 16,
-          runSpacing: 16,
+          spacing: AppSpace.md,
+          runSpacing: AppSpace.md,
           children: [
             for (final m in metrics)
               SizedBox(
@@ -720,8 +726,8 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
       },
     );
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
+      padding: const EdgeInsets.all(AppSpace.md),
       decoration: BoxDecoration(
         border: Border.all(
           color: exceeded
@@ -741,18 +747,22 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(flex: 4, child: heading),
-                      const SizedBox(width: 32),
+                      const SizedBox(width: AppSpace.xl),
                       Expanded(flex: 7, child: figures()),
                     ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [heading, const SizedBox(height: 18), figures()],
+                    children: [
+                      heading,
+                      const SizedBox(height: AppSpace.md),
+                      figures(),
+                    ],
                   ),
           ),
           if (v.used == null || v.available == null)
             const Padding(
-              padding: EdgeInsets.only(top: 8),
+              padding: EdgeInsets.only(top: AppSpace.sm),
               child: Text(
                 'Revisa la tasa de la tarjeta o los movimientos pendientes de clasificar.',
               ),
@@ -789,7 +799,7 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width < 600 ? 16 : 20,
+          MediaQuery.sizeOf(context).width < 600 ? AppSpace.md : AppSpace.lg,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -801,7 +811,7 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
             const Text(
               'Situación actual · Usa la tasa configurada en cada tarjeta',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             _PanelFilters(
               children: [
                 SizedBox(
@@ -836,7 +846,9 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
                     showSelectedIcon: false,
                     style: SegmentedButton.styleFrom(
                       minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.md,
+                      ),
                     ),
                     segments: const [
                       ButtonSegment(
@@ -855,7 +867,7 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.md),
             if (loading)
               const LinearProgressIndicator()
             else if (error != null) ...[
@@ -866,15 +878,15 @@ class _CardComparisonPanelState extends State<CardComparisonPanel> {
             else ...[
               for (final visual in shown) _usageRow(context, visual),
               Wrap(
-                spacing: 16,
-                runSpacing: 8,
+                spacing: AppSpace.md,
+                runSpacing: AppSpace.sm,
                 children: [
                   _legend('Procesado', teal),
                   _legend('Flotantes', amber),
                   _legend('Disponible', colors.surfaceContainerHighest),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               const Text(
                 'Los flotantes reservan límite. El uso respeta los cargos excluidos del límite y las reservas bonificables de la tarjeta.',
               ),
@@ -904,8 +916,8 @@ class _PanelFilters extends StatelessWidget {
       final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
       final stacked = constraints.maxWidth < 600 * scale;
       return Wrap(
-        spacing: 12,
-        runSpacing: 14,
+        spacing: AppSpace.md,
+        runSpacing: AppSpace.md,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (final child in children)

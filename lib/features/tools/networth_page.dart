@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../core/supabase_client.dart';
@@ -74,8 +74,7 @@ class _NetworthPageState extends State<NetworthPage> {
       topic: 'tools_networth',
       ready: !busy,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: const Text('Patrimonio histórico'),
           actions: [
             const AppHelpButton(topic: 'tools_networth'),
@@ -89,7 +88,7 @@ class _NetworthPageState extends State<NetworthPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1000),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.md),
               children: [
                 const GuideAnchor(
                   id: 'intro',
@@ -106,8 +105,8 @@ class _NetworthPageState extends State<NetworthPage> {
                 GuideAnchor(
                   id: 'controls',
                   child: Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
+                    spacing: AppSpace.md,
+                    runSpacing: AppSpace.sm,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       SegmentedButton<String>(
@@ -149,7 +148,7 @@ class _NetworthPageState extends State<NetworthPage> {
                       if (row != null)
                         Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.all(AppSpace.lg),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -160,7 +159,7 @@ class _NetworthPageState extends State<NetworthPage> {
                                     currency,
                                   ),
                                   style: const TextStyle(
-                                    fontSize: 30,
+                                    fontSize: AppType.amount,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -188,7 +187,7 @@ class _NetworthPageState extends State<NetworthPage> {
                         ),
                       if (h.isEmpty)
                         const Padding(
-                          padding: EdgeInsets.all(24),
+                          padding: EdgeInsets.all(AppSpace.lg),
                           child: Text(
                             'Guarda la primera captura. No se inventan saldos de meses anteriores.',
                           ),
@@ -196,13 +195,13 @@ class _NetworthPageState extends State<NetworthPage> {
                       if (h.isNotEmpty)
                         Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(AppSpace.md),
                             child: Column(
                               children: [
                                 const Text(
                                   'Capturas guardadas · hasta 365 capturas por moneda',
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: AppSpace.md),
                                 SizedBox(
                                   height: 240,
                                   child: LineChart(

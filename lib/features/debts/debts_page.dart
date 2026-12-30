@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import '../../widgets/app_empty_state.dart';
 import '../../widgets/page_intro.dart';
 import '../../widgets/app_motion.dart';
@@ -593,8 +593,7 @@ class _DebtsPageState extends State<DebtsPage> {
       topic: 'debts',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: responsiveAppBar(
-          context,
+        appBar: AppBar(
           title: GuideAnchor(
             id: 'title',
             child: const Text('Deudas y préstamos'),
@@ -644,7 +643,7 @@ class _DebtsPageState extends State<DebtsPage> {
               : error != null
               ? Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpace.lg),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -665,10 +664,10 @@ class _DebtsPageState extends State<DebtsPage> {
                     primary: false,
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(
-                      16,
-                      16,
-                      16,
-                      compactLayout(context) ? 24 : 100,
+                      AppSpace.md,
+                      AppSpace.md,
+                      AppSpace.md,
+                      compactLayout(context) ? AppSpace.lg : 100,
                     ),
                     children: [
                       const PageIntro(
@@ -685,7 +684,7 @@ class _DebtsPageState extends State<DebtsPage> {
                         ),
                       ),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
 
                       CollapsibleFilters(
                         children: [
@@ -714,7 +713,7 @@ class _DebtsPageState extends State<DebtsPage> {
                             ),
                           ),
 
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
 
                           DropdownButtonFormField<String>(
                             initialValue: filter,
@@ -760,7 +759,7 @@ class _DebtsPageState extends State<DebtsPage> {
                             },
                           ),
 
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpace.md),
 
                           DropdownButtonFormField<DebtSort>(
                             initialValue: sortBy,
@@ -800,10 +799,10 @@ class _DebtsPageState extends State<DebtsPage> {
                         ],
                       ),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
 
                       const Padding(
-                        padding: EdgeInsets.only(bottom: 12),
+                        padding: EdgeInsets.only(bottom: AppSpace.md),
                         child: Text(
                           'El capital pendiente no incluye intereses '
                           'ni comisiones. Registrar una deuda no '
@@ -818,7 +817,9 @@ class _DebtsPageState extends State<DebtsPage> {
 
                       if (visibleDebts.isEmpty)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpace.lg,
+                          ),
                           child: AppEmptyState(
                             icon: Icons.payments_outlined,
                             title: debts.isEmpty

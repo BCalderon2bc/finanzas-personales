@@ -1,4 +1,4 @@
-import '../../widgets/responsive_app_bar.dart';
+import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../core/supabase_client.dart';
 import '../../data/productivity_repository.dart';
@@ -70,8 +70,7 @@ class _FinancialAuditPageState extends State<FinancialAuditPage> {
     topic: 'financial_audit',
     ready: !busy && error == null,
     child: Scaffold(
-      appBar: responsiveAppBar(
-        context,
+      appBar: AppBar(
         title: const GuideAnchor(
           id: 'title',
           child: Text('Historial de cambios'),
@@ -88,7 +87,7 @@ class _FinancialAuditPageState extends State<FinancialAuditPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 850),
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppSpace.lg),
             children: [
               const Text(
                 'Registra cambios desde que instalaste esta función. No reconstruye el pasado. Las correcciones y anulaciones conservan sus valores anteriores.',
@@ -96,7 +95,7 @@ class _FinancialAuditPageState extends State<FinancialAuditPage> {
               const Text(
                 'Los cambios de cuentas compartidas conservan además su historial dentro de la cuenta. Esta vista muestra los registros de los que eres titular.',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               if (widget.table == null)
                 GuideAnchor(
                   id: 'filter',
@@ -128,7 +127,7 @@ class _FinancialAuditPageState extends State<FinancialAuditPage> {
                   children: [
                     if (rows.isEmpty && !busy && error == null)
                       const Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: EdgeInsets.all(AppSpace.lg),
                         child: Text(
                           'Todavía no hay cambios registrados para esta selección.',
                         ),
@@ -152,7 +151,7 @@ class _FinancialAuditPageState extends State<FinancialAuditPage> {
                           ),
                           children: [
                             Padding(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(AppSpace.md),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -160,7 +159,7 @@ class _FinancialAuditPageState extends State<FinancialAuditPage> {
                                   for (final k in changedAuditFields(r))
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
-                                        vertical: 6,
+                                        vertical: AppSpace.sm,
                                       ),
                                       child: Text(
                                         '${auditFields[k] ?? k}\nAntes: ${(r['before_data'] as Map?)?[k] ?? '—'}\nDespués: ${(r['after_data'] as Map?)?[k] ?? '—'}',

@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/responsive_app_bar.dart';
 import '../transactions/transactions_page.dart';
 import 'package:flutter/material.dart';
@@ -49,16 +50,19 @@ class FinanceToolsPage extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1000),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             children: [
               const GuideAnchor(
                 id: 'intro',
                 child: Text(
                   'Elige qué quieres hacer',
-                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: AppType.title,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(
                 id: 'controls',
                 child: Column(
@@ -100,7 +104,7 @@ class FinanceToolsPage extends StatelessWidget {
               const GuideAnchor(
                 id: 'results',
                 child: Padding(
-                  padding: EdgeInsets.all(12),
+                  padding: EdgeInsets.all(AppSpace.md),
                   child: Text(
                     'Las importaciones y registros pendientes se revisan antes de afectar tus cuentas. Un pendiente local todavía no cambia el saldo.',
                   ),
@@ -236,7 +240,7 @@ class _ToolCollectionPageState extends State<ToolCollectionPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 950),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.md),
             children: [
               GuideAnchor(
                 id: 'intro',
@@ -257,7 +261,7 @@ class _ToolCollectionPageState extends State<ToolCollectionPage> {
                   error!,
                   style: const TextStyle(color: Colors.red),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               GuideAnchor(
                 id: 'controls',
                 child: Align(
@@ -312,7 +316,7 @@ class _ToolCollectionPageState extends State<ToolCollectionPage> {
                       ),
                     if (items.isEmpty && !busy)
                       const Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: EdgeInsets.all(AppSpace.lg),
                         child: Text(
                           'Todavía no hay elementos. Empieza con Añadir.',
                         ),
@@ -672,7 +676,7 @@ class _SavedLineReportState extends State<SavedLineReport> {
   Widget build(BuildContext context) => Scaffold(
     appBar: responsiveAppBar(context, title: Text('${widget.data['name']}')),
     body: SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: error != null
           ? Text(error!)
           : options == null

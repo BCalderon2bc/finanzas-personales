@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import 'card_identity_artwork.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -177,7 +178,7 @@ class CreditCardFace extends StatelessWidget {
             errorBuilder: (_, error, stackTrace) => customFace(),
           );
     final artwork = AspectRatio(
-      aspectRatio: compact ? 1.586 : visual?.aspectRatio ?? 1.586,
+      aspectRatio: compact ? 4 / 3 : visual?.aspectRatio ?? 1.586,
       child: image,
     );
     if (imageOnly) return artwork;
@@ -199,7 +200,7 @@ class CreditCardFace extends StatelessWidget {
                   textAlign: TextAlign.right,
                   style: const TextStyle(
                     color: Color(0xFF64748B),
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                   ),
                 ),
               ),
@@ -211,14 +212,14 @@ class CreditCardFace extends StatelessWidget {
               Container(
                 width: 112,
                 height: 42,
-                padding: const EdgeInsets.all(7),
+                padding: const EdgeInsets.all(AppSpace.sm),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: BankLogo(name: bank),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
                   bank.isEmpty ? 'Banco sin asignar' : bank,
@@ -226,16 +227,16 @@ class CreditCardFace extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFF64748B),
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                   ),
                 ),
               ),
             ],
           ),
-        SizedBox(height: compact ? 6 : 12),
+        const SizedBox(height: AppSpace.sm),
         artwork,
         if (showProductLabel) ...[
-          SizedBox(height: compact ? 5 : 10),
+          const SizedBox(height: AppSpace.sm),
           Text(
             cardProductCaption(card),
             maxLines: 2,
@@ -249,7 +250,10 @@ class CreditCardFace extends StatelessWidget {
         if (!compact)
           Text(
             'Terminación $ending${visual == null ? ' · Diseño general' : ''}',
-            style: const TextStyle(color: Color(0xFF64748B), fontSize: 14),
+            style: const TextStyle(
+              color: Color(0xFF64748B),
+              fontSize: AppType.caption,
+            ),
           ),
       ],
     );

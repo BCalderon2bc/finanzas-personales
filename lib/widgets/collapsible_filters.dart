@@ -1,3 +1,4 @@
+import '../core/design_tokens.dart';
 import 'app_motion.dart';
 import 'package:flutter/material.dart';
 
@@ -22,13 +23,21 @@ class CollapsibleFilters extends StatelessWidget {
       collapsedBackgroundColor: Theme.of(
         context,
       ).colorScheme.primary.withAlpha(8),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      tilePadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.micro,
+      ),
       backgroundColor: Theme.of(context).colorScheme.surface,
       leading: const Icon(Icons.tune_rounded),
       title: const Text('Filtros'),
       subtitle: summary == null ? null : Text(summary!),
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      childrenPadding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      childrenPadding: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        AppSpace.micro,
+        AppSpace.md,
+        AppSpace.md,
+      ),
       children: children,
     ),
   );

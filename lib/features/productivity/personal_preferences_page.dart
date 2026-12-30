@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../widgets/responsive_app_bar.dart';
 import '../help/app_help.dart';
 import 'package:flutter/material.dart';
@@ -95,13 +96,13 @@ class _PersonalPreferencesPageState extends State<PersonalPreferencesPage> {
                     horizontal: ((MediaQuery.sizeOf(context).width - 800) / 2)
                         .clamp(20, 1000)
                         .toDouble(),
-                    vertical: 20,
+                    vertical: AppSpace.lg,
                   ),
                   children: [
                     const Text(
                       'Personalizar Inicio',
                       style: TextStyle(
-                        fontSize: 21,
+                        fontSize: AppType.section,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -155,7 +156,7 @@ class _PersonalPreferencesPageState extends State<PersonalPreferencesPage> {
                                 : ReorderableDragStartListener(
                                     index: index,
                                     child: const Padding(
-                                      padding: EdgeInsets.all(8),
+                                      padding: EdgeInsets.all(AppSpace.sm),
                                       child: Icon(Icons.drag_handle),
                                     ),
                                   ),
@@ -250,7 +251,7 @@ class _PersonalPreferencesPageState extends State<PersonalPreferencesPage> {
                             },
                       child: const Text('Restaurar avisos descartados'),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.md),
                     GuideAnchor(
                       id: 'save',
                       child: FilledButton(

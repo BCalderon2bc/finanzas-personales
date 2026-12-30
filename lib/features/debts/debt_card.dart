@@ -1,3 +1,4 @@
+import '../../core/design_tokens.dart';
 import '../../core/status_colors.dart';
 import '../../core/app_theme.dart'
     show appBorder, appMuted, appSurfaceSubtle, appText;
@@ -26,7 +27,10 @@ class DebtCard extends StatelessWidget {
       formatMoneyCents(cents, debt['currency']?.toString() ?? 'NIO');
 
   Widget badge(String text, IconData icon, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.sm,
+      vertical: AppSpace.sm,
+    ),
     decoration: BoxDecoration(
       color: color.withAlpha(15),
       borderRadius: BorderRadius.circular(10),
@@ -35,13 +39,13 @@ class DebtCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, color: color, size: 15),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpace.sm),
         Flexible(
           child: Text(
             text,
             style: TextStyle(
               color: color,
-              fontSize: 14,
+              fontSize: AppType.caption,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -53,16 +57,18 @@ class DebtCard extends StatelessWidget {
   Widget amountDetail(String label, int amount) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: TextStyle(color: appMuted, fontSize: 14)),
-      const SizedBox(height: 6),
-      FittedBox(
-        fit: BoxFit.scaleDown,
+      Text(
+        label,
+        style: TextStyle(color: appMuted, fontSize: AppType.caption),
+      ),
+      const SizedBox(height: AppSpace.sm),
+      Align(
         alignment: Alignment.centerLeft,
         child: Text(
           money(amount),
           style: TextStyle(
             color: appText,
-            fontSize: 18,
+            fontSize: AppType.section,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -113,7 +119,7 @@ class DebtCard extends StatelessWidget {
         : Icons.account_balance_outlined;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 18),
+      margin: const EdgeInsets.only(bottom: AppSpace.md),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
@@ -139,7 +145,7 @@ class DebtCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppSpace.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -147,14 +153,14 @@ class DebtCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(AppSpace.md),
                       decoration: BoxDecoration(
                         color: color.withAlpha(15),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(icon, color: color, size: 24),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,16 +168,19 @@ class DebtCard extends StatelessWidget {
                           Text(
                             debt['description']?.toString() ?? 'Deuda',
                             style: TextStyle(
-                              fontSize: 17,
+                              fontSize: AppType.body,
                               fontWeight: FontWeight.w700,
                               color: appText,
                             ),
                           ),
                           if (creditor.isNotEmpty) ...[
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpace.micro),
                             Text(
                               creditor,
-                              style: TextStyle(color: muted, fontSize: 14),
+                              style: TextStyle(
+                                color: muted,
+                                fontSize: AppType.caption,
+                              ),
                             ),
                           ],
                         ],
@@ -184,10 +193,10 @@ class DebtCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.md),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.sm,
                   children: [
                     badge(labels[status] ?? status, icon, color),
                     if (date != null)
@@ -199,45 +208,44 @@ class DebtCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: AppSpace.lg),
                 Text(
                   'CAPITAL PENDIENTE',
                   style: TextStyle(
                     color: muted,
-                    fontSize: 14,
+                    fontSize: AppType.caption,
                     letterSpacing: 1.2,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 6),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
+                const SizedBox(height: AppSpace.sm),
+                Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
                     money(pending),
                     style: TextStyle(
-                      fontSize: 32,
+                      fontSize: AppType.amount,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.8,
                       color: color,
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   'No incluye intereses ni comisiones.',
-                  style: TextStyle(color: muted, fontSize: 14),
+                  style: TextStyle(color: muted, fontSize: AppType.caption),
                 ),
                 if (pending < 0) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.sm),
                   const Text(
                     'Revisa los abonos: superan el capital original.',
-                    style: TextStyle(color: red, fontSize: 14),
+                    style: TextStyle(color: red, fontSize: AppType.caption),
                   ),
                 ],
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.lg),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(AppSpace.md),
                   decoration: BoxDecoration(
                     color: appSurfaceSubtle,
                     borderRadius: BorderRadius.circular(15),
@@ -249,13 +257,13 @@ class DebtCard extends StatelessWidget {
                           Expanded(
                             child: amountDetail('Capital original', original),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: AppSpace.md),
                           Expanded(
                             child: amountDetail('Abonado a capital', paidCents),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.md),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: LinearProgressIndicator(
@@ -265,19 +273,22 @@ class DebtCard extends StatelessWidget {
                           backgroundColor: border,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
                           '${(progress * 100).toStringAsFixed(0)}% del capital abonado',
-                          style: TextStyle(color: muted, fontSize: 14),
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: AppType.caption,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
                 if (due != DebtDueStatus.none) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.md),
                   badge(
                     due == DebtDueStatus.overdue
                         ? 'El capital tiene vencimiento pendiente'
@@ -288,20 +299,20 @@ class DebtCard extends StatelessWidget {
                 ],
                 if (nextInstallmentLabel != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.only(top: AppSpace.md),
                     child: Text(
                       nextInstallmentLabel!,
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                        fontSize: AppType.caption,
                       ),
                     ),
                   ),
                 Divider(height: 30, color: border),
                 Wrap(
                   alignment: WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 10,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.sm,
                   children: [
                     if (onInstallments != null)
                       OutlinedButton.icon(
