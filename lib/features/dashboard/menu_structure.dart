@@ -25,6 +25,7 @@ enum MenuDestination {
   reliability,
   audit,
   settings,
+  humanResources,
 }
 
 class MenuGroup {
@@ -61,7 +62,10 @@ const mainMenuGroups = [
     MenuDestination.favorites,
     MenuDestination.reliability,
   ]),
-  MenuGroup('organization', 'Organización', [MenuDestination.notes]),
+  MenuGroup('organization', 'Organización', [
+    MenuDestination.notes,
+    MenuDestination.humanResources,
+  ]),
   MenuGroup('settings', 'Configuración', [MenuDestination.settings]),
 ];
 const settingsMaintenanceDestinations = [
@@ -99,9 +103,11 @@ const menuLabels = {
   MenuDestination.reliability: 'Revisar cifras y cierre mensual',
   MenuDestination.audit: 'Historial de cambios',
   MenuDestination.settings: 'Configuración',
+  MenuDestination.humanResources: 'Recursos Humanos',
 };
 
 const menuRefreshesDashboard = {
+  MenuDestination.humanResources,
   MenuDestination.settings,
   MenuDestination.bankImport,
   MenuDestination.review,

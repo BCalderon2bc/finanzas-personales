@@ -46,3 +46,4 @@ app.*.map.json
 
 # Credenciales Web Push (solo servidor)
 .push-secrets.env
+/android.zip

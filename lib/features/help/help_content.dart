@@ -237,6 +237,10 @@ const helpArticles = <String, HelpArticle>{
         "El saldo incorpora apertura, movimientos, transferencias y pagos vinculados a esa cuenta. Las operaciones anuladas no deben seguir afectándolo.",
       ),
       HelpSection(
+        "Movimientos del mes de la cuenta",
+        "Debajo de los datos de la cuenta encontrarás sus movimientos del mes actual, con selector de mes y año. Entradas, salidas y diferencia usan el mes completo y la moneda de esa cuenta, incluyendo transferencias y pagos vinculados. Una transferencia recibida usa el importe que llegó a esa cuenta. La lista carga 25 registros por vez; toca uno para consultar el detalle y sus comprobantes. Cargar más no cambia el alcance de los totales. Ver historial completo abre Movimientos con esa cuenta seleccionada.",
+      ),
+      HelpSection(
         "3. Compara con el banco",
         "Abre Conciliar saldo desde la cuenta. Usa la misma fecha de referencia y cuenta los movimientos que ya aparecen en el banco.",
       ),
@@ -254,6 +258,10 @@ const helpArticles = <String, HelpArticle>{
     "Movimientos",
     "Registra y encuentra ingresos, gastos y transferencias sin duplicar pagos de otros módulos.",
     [
+      HelpSection(
+        "Cabecera sencilla y más opciones",
+        "Arriba aparecen regresar, el título, ayuda y actualizar. Debajo de Filtros encontrarás Más opciones: importar, reglas, registros sin conexión, revisión de movimientos, registro rápido y categorías.",
+      ),
       HelpSection(
         "1. Elige el tipo correcto",
         "Ingreso: entrada de dinero. Gasto: salida por consumo. Transferencia: paso entre tus propias cuentas. Los pagos de tarjetas, abonos y cobros asociados se administran desde su módulo de origen.",

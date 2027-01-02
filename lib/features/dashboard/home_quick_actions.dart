@@ -97,8 +97,8 @@ class HomeQuickActions extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.sm),
             AdaptiveColumns(
-              minColumnWidth: 112,
-              maxColumns: 6,
+              minColumnWidth: 160,
+              maxColumns: compactLayout(context) ? 2 : 6,
               spacing: AppSpace.sm,
               children: [
                 for (final id in actions)

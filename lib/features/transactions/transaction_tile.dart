@@ -1,3 +1,4 @@
+import '../../widgets/single_line_amount.dart';
 import '../../core/design_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -15,6 +16,9 @@ class TransactionTile extends StatelessWidget {
     required this.category,
     this.categoryStyle,
     this.onTap,
+    this.displayAmount,
+    this.displayCurrency,
+    this.displayIncoming,
   });
 
   final Map<String, dynamic> transaction;
@@ -22,19 +26,24 @@ class TransactionTile extends StatelessWidget {
   final Map<String, dynamic>? categoryStyle;
   final String label, account, destination, category;
   final VoidCallback? onTap;
+  final int? displayAmount;
+  final String? displayCurrency;
+  final bool? displayIncoming;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final type = transaction['transaction_type'];
-    final income = type == 'income' || type == 'deposit';
-    final expense = [
-      'expense',
-      'withdrawal',
-      'card_payment',
-      'debt_payment',
-    ].contains(type);
+    final income = displayIncoming ?? (type == 'income' || type == 'deposit');
+    final expense = displayIncoming != null
+        ? !displayIncoming!
+        : [
+            'expense',
+            'withdrawal',
+            'card_payment',
+            'debt_payment',
+          ].contains(type);
     final external = [
       'credit_card_payment',
       'debt_payment',
@@ -66,8 +75,9 @@ class TransactionTile extends StatelessWidget {
     final accountLabel = type == 'transfer'
         ? '$account → $destination'
         : account;
-    final currency = transaction['currency']?.toString() ?? 'NIO';
-    final cents = moneyCents(transaction['amount']);
+    final currency =
+        displayCurrency ?? transaction['currency']?.toString() ?? 'NIO';
+    final cents = displayAmount ?? moneyCents(transaction['amount']);
     final date = DateTime.tryParse(
       '${transaction['transaction_date']}',
     )?.toLocal();
@@ -116,9 +126,10 @@ class TransactionTile extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpace.md),
                       Flexible(
-                        child: Text(
-                          '$sign${formatRecordMoneyCents(cents, currency)}',
-                          textAlign: TextAlign.end,
+                        child: SingleLineAmount(
+                          text:
+                              '$sign${formatRecordMoneyCents(cents, currency)}',
+                          alignment: AlignmentDirectional.centerEnd,
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: color,
                             fontWeight: FontWeight.w700,

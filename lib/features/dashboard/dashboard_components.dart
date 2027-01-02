@@ -1,3 +1,4 @@
+import '../../widgets/single_line_amount.dart';
 import '../../core/design_tokens.dart';
 import '../../utils/money.dart' show balanceDisplayUnits;
 import '../../widgets/app_motion.dart';
@@ -566,15 +567,10 @@ class DashboardMetrics extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          cards[0],
-          const SizedBox(height: AppSpace.sm),
-          AdaptiveColumns(
-            minColumnWidth: 136,
-            spacing: AppSpace.sm,
-            children: [cards[1], cards[2]],
-          ),
-          const SizedBox(height: AppSpace.sm),
-          cards[3],
+          for (var i = 0; i < cards.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpace.sm),
+            cards[i],
+          ],
         ],
       );
     }
@@ -676,17 +672,14 @@ class _Metric extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: compact ? AppSpace.sm : AppSpace.md),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      amount,
-                      style: TextStyle(
-                        fontSize: hero ? AppType.hero : AppType.amount,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        letterSpacing: -0.8,
-                        color: hero ? Colors.white : appText,
-                      ),
+                  SingleLineAmount(
+                    text: amount,
+                    style: TextStyle(
+                      fontSize: hero ? AppType.hero : AppType.amount,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      letterSpacing: -0.8,
+                      color: hero ? Colors.white : appText,
                     ),
                   ),
                   SizedBox(height: AppSpace.sm),

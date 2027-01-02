@@ -185,7 +185,7 @@ const guideCatalog = <String, List<GuideStep>>{
     GuideStep(
       'wallet',
       'Selecciona una cuenta',
-      'Toca una tarjeta para ver sus datos. Los saldos se calculan con apertura, movimientos, transferencias y pagos.',
+      'Toca una tarjeta para ver sus datos y los movimientos de su mes actual. Cambia el mes desde el bloque inferior, consulta sus totales completos y carga más movimientos cuando lo necesites. Los saldos de arriba conservan apertura, movimientos, transferencias y pagos.',
     ),
     GuideStep(
       'details',
@@ -207,7 +207,7 @@ const guideCatalog = <String, List<GuideStep>>{
     GuideStep(
       'filters',
       'Encuentra un registro',
-      'Filtra por cuenta, tipo, fechas o texto. La fecha efectiva puede ser anterior al día de registro. Revisa las fechas y carga más resultados si los filtros lo requieren.',
+      'Filtra por cuenta, tipo, fechas o texto. La fecha efectiva puede ser anterior al día de registro. Debajo de Filtros, Más opciones reúne importar, reglas, registros sin conexión, revisión, registro rápido y categorías. Carga más resultados cuando lo necesites.',
     ),
     GuideStep(
       'add',

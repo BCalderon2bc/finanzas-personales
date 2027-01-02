@@ -58,12 +58,16 @@ Future<MovementPage> loadMovementPage(
   DateTime? until,
   String query = '',
   String receipts = 'all',
+  int pageSize = 100,
 }) async {
   _session(uid);
+  if (pageSize < 1 || pageSize > 200) {
+    throw ArgumentError.value(pageSize, 'pageSize');
+  }
   final raw = await supabase.rpc(
     'app_movement_page_v1',
     params: {
-      'p_limit': 25,
+      'p_limit': pageSize,
       'p_cursor': cursor,
       'p_type': type,
       'p_account': accountId,

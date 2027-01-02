@@ -1,6 +1,6 @@
 import '../../core/design_tokens.dart';
 import '../../widgets/app_empty_state.dart';
-import '../statistics/line_evolution_charts.dart';
+import 'account_month_panel.dart';
 import '../../widgets/app_motion.dart';
 import '../../data/finance_read_repository.dart';
 import '../transactions/transactions_page.dart';
@@ -30,6 +30,7 @@ class _AccountsPageState extends State<AccountsPage> {
   int requestId = 0;
 
   String? selectedAccountId;
+  DateTime? displayedMonth;
 
   Map<String, dynamic>? get selectedAccount {
     for (final account in accounts) {
@@ -425,15 +426,22 @@ class _AccountsPageState extends State<AccountsPage> {
                 ),
               if (selected != null) ...[
                 const SizedBox(height: AppSpace.md),
-                LineEvolutionChart(
-                  source: 'accounts',
-                  fixedEntity: '${selected['id']}',
-                  accountTransfers: true,
-                  initialCurrency: '${selected['currency']}',
-                  options: [
-                    {'id': selected['id'], 'label': selected['name']},
-                  ],
+                AccountMonthPanel(
+                  initialMonth: displayedMonth,
+                  onMonthChanged: (value) => displayedMonth = value,
+                  account: selected,
+                  accounts: accounts,
                   revision: requestId,
+                  onHistory: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TransactionsPage(
+                          initialAccountId: '${selected['id']}',
+                        ),
+                      ),
+                    );
+                    if (mounted) await loadAccounts();
+                  },
                 ),
               ],
             ],

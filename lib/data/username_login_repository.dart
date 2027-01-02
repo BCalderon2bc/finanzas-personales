@@ -45,3 +45,16 @@ Future<void> signInWithUsername(String username, String password) async {
     throw StateError('No se pudo iniciar sesión por usuario.');
   await supabase.auth.setSession(data['refresh_token'] as String);
 }
+
+Future<void> signInWithLoginIdentifier(String identifier, String password) =>
+    authenticateLoginIdentifier(
+      identifier,
+      password,
+      emailLogin: (email, password) async {
+        await supabase.auth.signInWithPassword(
+          email: email,
+          password: password,
+        );
+      },
+      usernameLogin: signInWithUsername,
+    );

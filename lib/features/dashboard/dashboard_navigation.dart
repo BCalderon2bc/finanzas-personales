@@ -19,6 +19,7 @@ import '../statistics/statistics_page.dart';
 import '../recurring_expenses/recurring_expenses_page.dart';
 import '../transactions/transactions_page.dart';
 import '../settings/settings_page.dart';
+import '../human_resources/hr_page.dart';
 import 'dashboard_overview.dart';
 import 'menu_structure.dart';
 
@@ -123,6 +124,7 @@ class _DashboardNavigationState extends State<DashboardNavigation>
   }
 
   IconData icon(MenuDestination d) => switch (d) {
+    MenuDestination.humanResources => Icons.badge_outlined,
     MenuDestination.accounts => Icons.account_balance_outlined,
     MenuDestination.cards => Icons.credit_card_outlined,
     MenuDestination.debts => Icons.money_off_outlined,
@@ -195,6 +197,7 @@ class _DashboardNavigationState extends State<DashboardNavigation>
         break;
     }
     final Widget page = switch (d) {
+      MenuDestination.humanResources => const HumanResourcesPage(),
       MenuDestination.quick => const TransactionsPage(initialQuick: true),
       MenuDestination.bankImport => const BankImportPage(),
       MenuDestination.review => const MovementReviewPage(),

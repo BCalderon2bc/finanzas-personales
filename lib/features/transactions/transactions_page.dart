@@ -1,3 +1,6 @@
+import '../tools/import_page.dart';
+import '../tools/queue_page.dart';
+import '../../widgets/responsive_app_bar.dart';
 import '../../core/design_tokens.dart';
 import '../tools/tools_repository.dart';
 import '../tools/tools_page.dart';
@@ -676,6 +679,59 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
+  Future<void> openMovementTool(String key) async {
+    if (loading || saving) return;
+    if (key == 'quick') {
+      await openQuickRegistration();
+      return;
+    }
+    final page = switch (key) {
+      'import' => const BankImportPage(),
+      'rule' => const ToolCollectionPage(kind: 'rule'),
+      'offline' => const PendingQueuePage(),
+      'review' => const MovementReviewPage(),
+      _ => const CategoriesPage(),
+    };
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+    if (mounted) await loadData();
+  }
+
+  Widget movementTools() => Align(
+    alignment: AlignmentDirectional.centerEnd,
+    child: PopupMenuButton<String>(
+      tooltip: 'Herramientas de movimientos',
+      enabled: !loading && !saving && !refreshing,
+      onSelected: openMovementTool,
+      itemBuilder: (_) => [
+        for (final key in ['import', 'rule', 'offline'])
+          PopupMenuItem(value: key, child: Text(toolTitles[key]!)),
+        const PopupMenuItem(
+          value: 'review',
+          child: Text('Revisar movimientos'),
+        ),
+        const PopupMenuItem(value: 'quick', child: Text('Registro rápido')),
+        const PopupMenuItem(value: 'categories', child: Text('Categorías')),
+      ],
+      child: const Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpace.sm,
+          vertical: AppSpace.md,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.more_horiz),
+            SizedBox(width: AppSpace.sm),
+            Text('Más opciones'),
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final compact = compactLayout(context);
@@ -699,59 +755,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
       topic: 'movements',
       ready: !loading && error == null,
       child: Scaffold(
-        appBar: AppBar(
-          title: GuideAnchor(id: 'title', child: const Text('Movimientos')),
+        appBar: responsiveAppBar(
+          context,
+          title: const GuideAnchor(id: 'title', child: Text('Movimientos')),
           actions: [
             const AppHelpButton(topic: 'movements'),
-            PopupMenuButton<String>(
-              tooltip: 'Importar, dividir o registrar sin conexión',
-              onSelected: (v) => openTool(context, v),
-              itemBuilder: (_) => [
-                for (final key in ['import', 'rule', 'offline'])
-                  PopupMenuItem(value: key, child: Text(toolTitles[key]!)),
-              ],
-            ),
-            IconButton(
-              tooltip: 'Revisar posibles duplicados y datos incompletos',
-              icon: const Icon(Icons.fact_check_outlined),
-              onPressed: loading || saving
-                  ? null
-                  : () async {
-                      await Navigator.push<void>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const MovementReviewPage(),
-                        ),
-                      );
-                      if (mounted) await loadData();
-                    },
-            ),
-
-            IconButton(
-              tooltip: 'Registro rápido',
-              icon: const Icon(Icons.bolt),
-              onPressed: loading || saving ? null : openQuickRegistration,
-            ),
-            IconButton(
-              tooltip: 'Categorías',
-              icon: const Icon(Icons.category_outlined),
-              onPressed: loading || saving
-                  ? null
-                  : () async {
-                      await Navigator.push<void>(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const CategoriesPage(),
-                        ),
-                      );
-                      if (mounted) {
-                        await loadData();
-                      }
-                    },
-            ),
             IconButton(
               tooltip: 'Actualizar',
-              onPressed: loading || saving ? null : loadData,
+              onPressed: loading || saving || refreshing ? null : loadData,
               icon: const Icon(Icons.refresh),
             ),
           ],
@@ -843,6 +854,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                   onChanged: changeFilter,
                                 ),
                               ),
+                              movementTools(),
                               Padding(
                                 padding: const EdgeInsets.only(
                                   top: AppSpace.md,
